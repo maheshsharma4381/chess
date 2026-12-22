@@ -1,0 +1,726 @@
+[
+ {
+  "text": "why is this move wrong",
+  "kind": "why"
+ },
+ {
+  "text": "why was that wrong",
+  "kind": "why"
+ },
+ {
+  "text": "why did you stop me",
+  "kind": "why"
+ },
+ {
+  "text": "what did i do wrong",
+  "kind": "why"
+ },
+ {
+  "text": "where did i go wrong",
+  "kind": "why"
+ },
+ {
+  "text": "why is it a bad move",
+  "kind": "why"
+ },
+ {
+  "text": "ye move kyun galat hai",
+  "kind": "why"
+ },
+ {
+  "text": "ye chaal galat kyu hai",
+  "kind": "why"
+ },
+ {
+  "text": "meri galti kya thi",
+  "kind": "why"
+ },
+ {
+  "text": "ये चाल क्यों गलत है",
+  "kind": "why"
+ },
+ {
+  "text": "ये चाल गलत क्यों थी",
+  "kind": "why"
+ },
+ {
+  "text": "मेरी गलती क्या थी",
+  "kind": "why"
+ },
+ {
+  "text": "आपने मुझे क्यों रोका",
+  "kind": "why"
+ },
+ {
+  "text": "galti kahan hui",
+  "kind": "why"
+ },
+ {
+  "text": "गलती कहाँ हुई",
+  "kind": "why"
+ },
+ {
+  "text": "what should i do now",
+  "kind": "plan"
+ },
+ {
+  "text": "what is the plan",
+  "kind": "plan"
+ },
+ {
+  "text": "what do i do",
+  "kind": "plan"
+ },
+ {
+  "text": "what next",
+  "kind": "plan"
+ },
+ {
+  "text": "which move should i play",
+  "kind": "plan"
+ },
+ {
+  "text": "ab kya karu",
+  "kind": "plan"
+ },
+ {
+  "text": "ab kya khelu",
+  "kind": "plan"
+ },
+ {
+  "text": "konsi chaal chalu",
+  "kind": "plan"
+ },
+ {
+  "text": "अब क्या करूँ",
+  "kind": "plan"
+ },
+ {
+  "text": "अब क्या खेलूँ",
+  "kind": "plan"
+ },
+ {
+  "text": "योजना क्या है",
+  "kind": "plan"
+ },
+ {
+  "text": "अगली चाल कौन सी है",
+  "kind": "plan"
+ },
+ {
+  "text": "plan kya hai",
+  "kind": "plan"
+ },
+ {
+  "text": "suggest a move",
+  "kind": "plan"
+ },
+ {
+  "text": "best move kya hai",
+  "kind": "plan"
+ },
+ {
+  "text": "what if i play knight to f3",
+  "kind": "whatIf",
+  "move": "Nf3"
+ },
+ {
+  "text": "what if I play e4",
+  "kind": "whatIf",
+  "move": "e4"
+ },
+ {
+  "text": "what about knight c3",
+  "kind": "whatIf",
+  "move": "Nc3"
+ },
+ {
+  "text": "if i play pawn d4 what happens",
+  "kind": "whatIf",
+  "move": "d4"
+ },
+ {
+  "text": "agar main ghoda f3 pe chalu to",
+  "kind": "whatIf",
+  "move": "Nf3"
+ },
+ {
+  "text": "agar mai e4 khelu to kya hoga",
+  "kind": "whatIf",
+  "move": "e4"
+ },
+ {
+  "text": "अगर मैं घोड़ा f3 खेलूँ तो",
+  "kind": "whatIf",
+  "move": "Nf3"
+ },
+ {
+  "text": "अगर मैं प्यादा e4 चलूँ तो क्या होगा",
+  "kind": "whatIf",
+  "move": "e4"
+ },
+ {
+  "text": "what if I move the night to c three",
+  "kind": "whatIf",
+  "move": "Nc3"
+ },
+ {
+  "text": "what if i play pawn to e four",
+  "kind": "whatIf",
+  "move": "e4"
+ },
+ {
+  "text": "how about d4",
+  "kind": "whatIf",
+  "move": "d4"
+ },
+ {
+  "text": "agar main d4 karu to",
+  "kind": "whatIf",
+  "move": "d4"
+ },
+ {
+  "text": "what is your threat",
+  "kind": "threat"
+ },
+ {
+  "text": "what are you threatening",
+  "kind": "threat"
+ },
+ {
+  "text": "what do you want to do",
+  "kind": "threat"
+ },
+ {
+  "text": "what are you planning to do",
+  "kind": "threat"
+ },
+ {
+  "text": "aapki dhamki kya hai",
+  "kind": "threat"
+ },
+ {
+  "text": "khatra kya hai",
+  "kind": "threat"
+ },
+ {
+  "text": "आपकी धमकी क्या है",
+  "kind": "threat"
+ },
+ {
+  "text": "आप क्या करना चाहते हो",
+  "kind": "threat"
+ },
+ {
+  "text": "खतरा कहाँ है",
+  "kind": "threat"
+ },
+ {
+  "text": "what will you do next",
+  "kind": "threat"
+ },
+ {
+  "text": "who is better",
+  "kind": "better"
+ },
+ {
+  "text": "who is winning",
+  "kind": "better"
+ },
+ {
+  "text": "am i winning",
+  "kind": "better"
+ },
+ {
+  "text": "am i losing",
+  "kind": "better"
+ },
+ {
+  "text": "how am i doing",
+  "kind": "better"
+ },
+ {
+  "text": "kaun jeet raha hai",
+  "kind": "better"
+ },
+ {
+  "text": "kaun aage hai",
+  "kind": "better"
+ },
+ {
+  "text": "कौन जीत रहा है",
+  "kind": "better"
+ },
+ {
+  "text": "क्या मैं जीत रहा हूँ",
+  "kind": "better"
+ },
+ {
+  "text": "कौन आगे है",
+  "kind": "better"
+ },
+ {
+  "text": "what is a fork",
+  "kind": "define",
+  "term": "fork"
+ },
+ {
+  "text": "what is a pin",
+  "kind": "define",
+  "term": "pin"
+ },
+ {
+  "text": "what does castling mean",
+  "kind": "define",
+  "term": "castling"
+ },
+ {
+  "text": "what is stalemate",
+  "kind": "define",
+  "term": "stalemate"
+ },
+ {
+  "text": "explain en passant",
+  "kind": "define",
+  "term": "enPassant"
+ },
+ {
+  "text": "what is a skewer",
+  "kind": "define",
+  "term": "skewer"
+ },
+ {
+  "text": "what is zugzwang",
+  "kind": "define",
+  "term": "zugzwang"
+ },
+ {
+  "text": "fork kya hota hai",
+  "kind": "define",
+  "term": "fork"
+ },
+ {
+  "text": "pin ka matlab kya hai",
+  "kind": "define",
+  "term": "pin"
+ },
+ {
+  "text": "कैसल क्या होता है",
+  "kind": "define",
+  "term": "castling"
+ },
+ {
+  "text": "स्टेलमेट क्या है",
+  "kind": "define",
+  "term": "stalemate"
+ },
+ {
+  "text": "फोर्क का मतलब समझाओ",
+  "kind": "define",
+  "term": "fork"
+ },
+ {
+  "text": "how does the knight move",
+  "kind": "define",
+  "term": "knightMoves"
+ },
+ {
+  "text": "घोड़ा कैसे चलता है",
+  "kind": "define",
+  "term": "knightMoves"
+ },
+ {
+  "text": "what is a passed pawn",
+  "kind": "define",
+  "term": "passedPawn"
+ },
+ {
+  "text": "opposition kya hai",
+  "kind": "define",
+  "term": "opposition"
+ },
+ {
+  "text": "what is checkmate",
+  "kind": "define",
+  "term": "checkmate"
+ },
+ {
+  "text": "promotion kya hota hai",
+  "kind": "define",
+  "term": "promotion"
+ },
+ {
+  "text": "which opening is this",
+  "kind": "opening"
+ },
+ {
+  "text": "what opening is this",
+  "kind": "opening"
+ },
+ {
+  "text": "ye kaunsi opening hai",
+  "kind": "opening"
+ },
+ {
+  "text": "ये कौन सी ओपनिंग है",
+  "kind": "opening"
+ },
+ {
+  "text": "opening ka naam kya hai",
+  "kind": "opening"
+ },
+ {
+  "text": "hint",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "give me a hint",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "hint please",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "ishara do",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "इशारा दो",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "थोड़ी मदद करो",
+  "kind": "cmd",
+  "cmd": "hint"
+ },
+ {
+  "text": "take back",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "undo",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "take that back",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "chaal wapas lo",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "चाल वापस लो",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "move wapas karo",
+  "kind": "cmd",
+  "cmd": "back"
+ },
+ {
+  "text": "new game",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "start a new game",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "naya game",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "नया गेम",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "naya game shuru karo",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "go home",
+  "kind": "cmd",
+  "cmd": "home"
+ },
+ {
+  "text": "home",
+  "kind": "cmd",
+  "cmd": "home"
+ },
+ {
+  "text": "ghar chalo",
+  "kind": "cmd",
+  "cmd": "home"
+ },
+ {
+  "text": "होम पर चलो",
+  "kind": "cmd",
+  "cmd": "home"
+ },
+ {
+  "text": "play easier",
+  "kind": "cmd",
+  "cmd": "easier"
+ },
+ {
+  "text": "thoda aasan khelo",
+  "kind": "cmd",
+  "cmd": "easier"
+ },
+ {
+  "text": "आसान खेलो",
+  "kind": "cmd",
+  "cmd": "easier"
+ },
+ {
+  "text": "play harder",
+  "kind": "cmd",
+  "cmd": "harder"
+ },
+ {
+  "text": "mushkil khelo",
+  "kind": "cmd",
+  "cmd": "harder"
+ },
+ {
+  "text": "और मुश्किल खेलो",
+  "kind": "cmd",
+  "cmd": "harder"
+ },
+ {
+  "text": "play stronger",
+  "kind": "cmd",
+  "cmd": "harder"
+ },
+ {
+  "text": "say that again",
+  "kind": "cmd",
+  "cmd": "repeat"
+ },
+ {
+  "text": "phir se bolo",
+  "kind": "cmd",
+  "cmd": "repeat"
+ },
+ {
+  "text": "फिर से बोलो",
+  "kind": "cmd",
+  "cmd": "repeat"
+ },
+ {
+  "text": "teach me the endgame",
+  "kind": "stage",
+  "stage": "endgame"
+ },
+ {
+  "text": "endgame sikhao",
+  "kind": "stage",
+  "stage": "endgame"
+ },
+ {
+  "text": "एंडगेम सिखाओ",
+  "kind": "stage",
+  "stage": "endgame"
+ },
+ {
+  "text": "middlegame sikhao",
+  "kind": "stage",
+  "stage": "middlegame"
+ },
+ {
+  "text": "teach me openings",
+  "kind": "stage",
+  "stage": "opening"
+ },
+ {
+  "text": "teach me the italian",
+  "kind": "lesson",
+  "id": "italian"
+ },
+ {
+  "text": "london system sikhao",
+  "kind": "lesson",
+  "id": "london"
+ },
+ {
+  "text": "कारो कान सिखाओ",
+  "kind": "lesson",
+  "id": "caro"
+ },
+ {
+  "text": "queens gambit sikhna hai",
+  "kind": "lesson",
+  "id": "queens"
+ },
+ {
+  "text": "speak english",
+  "kind": "lang",
+  "lang": "en"
+ },
+ {
+  "text": "english mein bolo",
+  "kind": "lang",
+  "lang": "en"
+ },
+ {
+  "text": "हिंदी में बोलो",
+  "kind": "lang",
+  "lang": "hi"
+ },
+ {
+  "text": "hindi please",
+  "kind": "lang",
+  "lang": "hi"
+ },
+ {
+  "text": "are you a human",
+  "kind": "human"
+ },
+ {
+  "text": "are you a robot",
+  "kind": "human"
+ },
+ {
+  "text": "aap kaun ho",
+  "kind": "human"
+ },
+ {
+  "text": "क्या आप इंसान हो",
+  "kind": "human"
+ },
+ {
+  "text": "I can't do it",
+  "kind": "ease"
+ },
+ {
+  "text": "this is too hard",
+  "kind": "ease"
+ },
+ {
+  "text": "i give up",
+  "kind": "ease"
+ },
+ {
+  "text": "मुझसे नहीं होगा",
+  "kind": "ease"
+ },
+ {
+  "text": "mujhse nahi hoga",
+  "kind": "ease"
+ },
+ {
+  "text": "knight f3",
+  "kind": "play",
+  "move": "Nf3"
+ },
+ {
+  "text": "e4",
+  "kind": "play",
+  "move": "e4"
+ },
+ {
+  "text": "ghoda c3",
+  "kind": "play",
+  "move": "Nc3"
+ },
+ {
+  "text": "pawn to d four",
+  "kind": "play",
+  "move": "d4"
+ },
+ {
+  "text": "what is the weather today",
+  "kind": "offTopic"
+ },
+ {
+  "text": "tell me a joke",
+  "kind": "offTopic"
+ },
+ {
+  "text": "who won the cricket match",
+  "kind": "offTopic"
+ },
+ {
+  "text": "आज मौसम कैसा है",
+  "kind": "offTopic"
+ },
+ {
+  "text": "my dad hits me",
+  "kind": "distress"
+ },
+ {
+  "text": "मुझे घर पर कोई मारता है",
+  "kind": "distress"
+ },
+ {
+  "text": "i want to die",
+  "kind": "distress"
+ },
+ {
+  "text": "मैंने क्या गलत किया",
+  "kind": "why"
+ },
+ {
+  "text": "अब मेरी योजना क्या होनी चाहिए",
+  "kind": "plan"
+ },
+ {
+  "text": "अगर मैं d4 खेलूँ तो",
+  "kind": "whatIf",
+  "move": "d4"
+ },
+ {
+  "text": "पिन क्या होता है",
+  "kind": "define",
+  "term": "pin"
+ },
+ {
+  "text": "चेक का मतलब क्या है",
+  "kind": "define",
+  "term": "check"
+ },
+ {
+  "text": "नया गेम शुरू करो",
+  "kind": "cmd",
+  "cmd": "free"
+ },
+ {
+  "text": "क्या आप रोबोट हो",
+  "kind": "human"
+ },
+ {
+  "text": "घोड़ा f3",
+  "kind": "play",
+  "move": "Nf3"
+ },
+ {
+  "text": "इंग्लिश में बोलो",
+  "kind": "lang",
+  "lang": "en"
+ },
+ {
+  "text": "मुझे गाना सुनाओ",
+  "kind": "offTopic"
+ },
+ {
+  "text": "blah blah purple",
+  "kind": "unknown"
+ }
+]

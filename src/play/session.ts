@@ -1,0 +1,573 @@
+// The board screen's brain: lessons, free games, "My mistakes" and puzzles. No React and no browser calls here;
+// the engine and the voice come in through deps, so this can be tested with fakes.
+import { Chess, type Move } from 'chess.js';
+import type { AppState, Color, Lang, Lesson, Line } from '../core/types.ts';
+import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/judge.ts';
+import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
+import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
+import { intent as readIntent, type Intent } from '../core/intent.ts';
+import * as M from '../core/manner.ts';
+import { LESSONS, lessonsIn } from '../core/lessons.ts';
+import { finishLesson, finishGame, countMove, addSlip, grade, due, countPuzzle } from '../core/srs.ts';
+import { pick, t, raw } from '../content/i18n/index.ts';
+import type { Engine } from '../engine/engine.ts';
+
+export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
+
+export type Mode = 'learn' | 'free' | 'fix' | 'puzzle';
+export interface Options {
+  mode: Mode;
+  id?: string;
+  recall?: boolean;
+  fen?: string;
+  side?: Color;
+  resume?: { pgn: string; side: Color; fen?: string };
+  more?: boolean;
+  puzzle?: Puzzle;
+}
+
+export interface Moment { fen: string; played: [string, string]; best: [string, string]; playedSan: string; bestSan: string }
+export type Result =
+  | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color }
+  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color }
+  | { kind: 'fix'; fixed: number }
+  | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color }
+  | { kind: 'safety'; text: string };
+
+export type Mood = 'idle' | 'talk' | 'think';
+
+export interface Deps {
+  engine: Engine;
+  state: AppState;
+  save(): void;
+  /** Speak (or show) the words; resolves when done. */
+  speak(text: string, lang: Lang): Promise<void>;
+  stopSpeech(): void;
+  changed(): void;
+  done(r: Result): void;
+  leave(): void;
+  wait?(ms: number): Promise<void>;
+  now?(): number;
+  random?(): number;
+  setTimer?(f: () => void, ms: number): () => void;
+  /** Opening name for a position, if known (Phase 3). */
+  openingName?(fen: string): string | null;
+}
+
+const clean = (s: string) => s.replace(/[+#]/g, '');
+const realWait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+export class Session {
+  // What the board shows
+  fen = new Chess().fen();
+  side: Color = 'w';
+  last: string[] = [];
+  arrow: [string, string] | null = null;
+  bad: string[] = [];
+  busy = true;
+  mood: Mood = 'idle';
+  caption = '';
+  active = false;
+  opts: Options = { mode: 'free' };
+
+  private g = new Chess();
+  private lesson: Lesson | null = null;
+  private step = 0;
+  private tries = 0;
+  private hints = 0;
+  private slips = 0;
+  private fixed = 0;
+  private moments: Moment[] = [];
+  private seenPhase = 'opening';
+  private run = 0;
+  private pre: Promise<Line[]> | null = null;
+  private manner: M.MannerState = M.fresh();
+  private levelShift = 0;
+  private quiet = false;
+  private moveStart = 0;
+  private lastFacts: Fact[] | null = null;
+  private explained = new Set<string>();
+  private lastSaid = '';
+  private cancelIdle: () => void = () => {};
+  private pz = { step: 0, wrong: 0, failed: false };
+  private sayId = 0;
+
+  constructor(private d: Deps) {}
+
+  private get S() { return this.d.state; }
+  private get lang(): Lang { return this.S.lang; }
+  private wait(ms: number) { return (this.d.wait ?? realWait)(ms); }
+  private now() { return (this.d.now ?? Date.now)(); }
+  private rnd() { return (this.d.random ?? Math.random)(); }
+  private emit() { this.d.changed(); }
+  private goal() { return this.opts.mode === 'learn' ? this.lesson?.goal : undefined; }
+  private book(): string[] | null { return this.opts.mode === 'learn' && this.lesson?.line ? this.lesson.line : null; }
+  private piece(type: string) { return pieceWord(type, this.lang); }
+  private sync() { this.fen = this.g.fen(); }
+
+  // ---------- speaking ----------
+  /** Speak at most two sentences at a time (AGENTS: language rule). */
+  async say(text: string): Promise<void> {
+    if (!text) return;
+    const id = ++this.sayId;
+    this.lastSaid = text;
+    const parts = text.match(/[^.?!।]+[.?!।]+|[^.?!।]+$/g)?.map(s => s.trim()).filter(Boolean) ?? [text];
+    for (let i = 0; i < parts.length; i += 2) {
+      if (id !== this.sayId) return;
+      const chunk = parts.slice(i, i + 2).join(' ');
+      this.caption = chunk; this.mood = 'talk'; this.emit();
+      try { await this.d.speak(chunk, this.lang); } catch { /* voice failed: captions already show the words */ }
+    }
+    if (id === this.sayId) { this.mood = 'idle'; this.emit(); }
+  }
+  private line(key: string, v?: Record<string, string | number>) { return this.say(pick(this.lang, 'coach.' + key, v, () => this.rnd())); }
+  hush() { this.sayId++; this.d.stopSpeech(); if (this.mood === 'talk') { this.mood = 'idle'; this.emit(); } }
+
+  // ---------- engine ----------
+  private analyse(fen: string, lines: number, ms: number) { return this.d.engine.analyse(fen, { lines, ms }); }
+  private prep() {
+    this.pre = this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
+  }
+
+  // ---------- start ----------
+  begin(o: Options): Promise<void> {
+    this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle();
+    if (o.mode !== 'fix' || !o.more) this.fixed = 0;
+    this.opts = o;
+    this.lesson = o.mode === 'learn' && o.id ? LESSONS[o.id] ?? null : null;
+    this.step = this.slips = this.tries = this.hints = 0;
+    this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
+    this.manner = M.fresh(this.now()); this.levelShift = 0; this.quiet = false; this.pz = { step: 0, wrong: 0, failed: false };
+    this.active = true;
+    const fen = o.puzzle?.fen ?? o.fen ?? this.lesson?.fen;
+    this.side = this.lesson?.side ?? 'w';
+    this.g = fen ? this.load(fen) : new Chess();
+    if (o.mode === 'fix' || (o.mode === 'free' && o.fen)) this.side = o.side ?? (this.g.turn() as Color);
+    if (o.resume) { this.g = new Chess(); try { this.g.loadPgn(o.resume.pgn); } catch { this.g = new Chess(o.resume.fen); } this.side = o.resume.side; }
+    this.seenPhase = phase(this.g.fen(), this.g.history().length);
+    const bk = this.book();
+    if (bk && this.side === 'b') { this.g.move(bk[0]!); this.step = 1; }
+    this.sync();
+    const id = this.run;
+
+    if (o.mode === 'puzzle' && o.puzzle) {
+      this.busy = true; this.emit();
+      return (async () => {
+        await this.wait(700); if (id !== this.run) return;
+        const m = this.g.move(uciMove(o.puzzle!.moves[0]!));
+        this.side = this.g.turn() as Color; this.last = [m.from, m.to]; this.pz.step = 1; this.sync();
+        this.yourTurn();
+        await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
+      })();
+    }
+    if (!this.g.isGameOver() && this.g.turn() !== this.side && this.goal() !== 'collect') { this.busy = true; this.emit(); return this.reply(id); }
+    this.yourTurn();
+    const first = !this.S.greeted;
+    if (first) { this.S.greeted = true; this.d.save(); }
+    const moves = this.g.history().length;
+    const open = async () => {
+      if (id !== this.run || this.g.history().length !== moves) return;
+      if (o.mode === 'fix') return this.line('fix');
+      if (o.mode === 'free') return o.fen || o.resume ? undefined : this.line('free');
+      if (this.book()) return this.teach();
+      return this.say(this.lesson!.text[this.lang].steps[0]!);
+    };
+    return first ? this.line('hello').then(open) : open();
+  }
+
+  private load(fen: string): Chess {
+    try { return new Chess(fen); } catch { return new Chess(fen, { skipValidation: true }); }
+  }
+
+  private yourTurn() {
+    this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now();
+    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen() }; this.d.save(); }
+    this.prep(); this.sync(); this.emit();
+    this.cancelIdle();
+    if (this.S.adapt && this.opts.mode === 'free') {
+      const id = this.run, at = this.g.history().length;
+      this.cancelIdle = (this.d.setTimer ?? ((f, ms) => { const h = setTimeout(f, ms); return () => clearTimeout(h); }))(() => {
+        if (id !== this.run || this.busy || this.g.history().length !== at) return;
+        if (M.onIdle(this.manner, M.IDLE_MS) === 'offer_hint') void this.say(pick(this.lang, 'manner.offer_hint', undefined, () => this.rnd()));
+      }, M.IDLE_MS);
+    }
+  }
+
+  // ---------- the learner moves ----------
+  legalTargets(from: string): { to: string; capture: boolean }[] {
+    if (this.busy) return [];
+    const p = this.g.get(from as never);
+    if (!p || p.color !== this.side) return [];
+    return this.g.moves({ square: from as never, verbose: true }).map(m => ({ to: m.to, capture: !!m.captured }));
+  }
+  pieceAt(sq: string) { return this.g.get(sq as never) ?? null; }
+
+  async play(from: string, to: string, promotion = 'q'): Promise<void> {
+    if (this.busy || !this.active) return;
+    this.busy = true; this.hush(); this.cancelIdle(); this.arrow = null; this.bad = [];
+    const id = this.run, before = this.pre, fen0 = this.g.fen(), took = this.now() - this.moveStart;
+    const prevMove = this.g.history({ verbose: true }).at(-1);
+    let m: Move;
+    try { m = this.g.move({ from, to, promotion }); } catch { this.busy = false; this.emit(); return; }
+    this.last = [from, to]; this.sync(); this.emit();
+
+    if (this.goal() === 'collect') {
+      this.theirs();
+      const b = this.g.fen().split(' ')[0]!, pawn = this.opts.id === 'pawn';
+      if (!/p/.test(b) && (!pawn || /Q/.test(b))) return this.complete();
+      this.busy = false; this.sync(); this.emit(); return;
+    }
+
+    if (this.opts.mode === 'puzzle') return this.puzzleMove(m, fen0, id);
+
+    const bk = this.book();
+    if (bk && this.step < bk.length) {
+      const ok = clean(m.san) === clean(bk[this.step]!);
+      countMove(this.S, 'opening', !ok); this.d.save();
+      if (ok) { this.step++; return this.reply(id); }
+      const want = new Chess(fen0).move(bk[this.step]!);
+      this.slips++;
+      await this.wait(500); if (id !== this.run) return;
+      this.g.undo(); this.last = []; this.arrow = [want.from, want.to]; this.busy = false; this.sync(); this.emit();
+      return this.line('detour', { piece: this.piece(want.piece), to: want.to });
+    }
+
+    this.mood = 'think'; this.emit();
+    let lines = before ? await before : [];
+    if (id !== this.run) return;
+    if (!lines.length && !new Chess(fen0).isGameOver()) { lines = await this.analyse(fen0, 3, 500); if (id !== this.run) return; }
+    const over = this.g.isGameOver();
+    const after = over || !lines[0] || lines[0].pv[0] === m.lan ? null : await this.analyse(this.g.fen(), 1, 450);
+    if (id !== this.run) return;
+    this.mood = 'idle';
+    let j: Judgement = judge(lines, m.lan, after);
+    if (over) j = { ...j, kind: !this.g.isCheckmate() && lines[0] && win(lines[0]) > 65 ? 'missed' : 'ok' };
+    if (this.goal() === 'best' && clean(m.san) !== clean(this.lesson!.best!)) j = { ...j, kind: j.kind === 'danger' ? 'danger' : 'missed' };
+    const slip = j.kind === 'danger' || j.kind === 'missed';
+    const fs = slip ? facts({ fen: fen0, move: m.lan, before: lines, after, ply: new Chess(fen0).history().length || this.g.history().length - 1 }) : [];
+
+    if (this.tries === 0) {
+      countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
+      if (this.opts.mode === 'fix') { grade(this.S, this.opts.fen!, !slip); if (!slip) this.fixed++; }
+      else if (slip && lines[0]) {
+        const b = new Chess(fen0).move(uciMove(lines[0].pv[0]!));
+        const x: Moment = { fen: fen0, played: [m.from, m.to], best: [b.from, b.to], playedSan: m.san, bestSan: b.san };
+        this.slips++; this.moments.push(x);
+        if (this.opts.mode === 'free') addSlip(this.S, x);
+      }
+      this.d.save();
+      if (this.S.adapt && this.opts.mode === 'free') {
+        const recapture = !!m.captured && !!prevMove?.captured && prevMove.to === m.to;
+        const top = fs.find(f => !['threat', 'bestMove', 'worstPiece'].includes(f.id));
+        const change = M.onMove(this.manner, { ms: took, slip, recapture, fact: top?.id ?? null, san: m.san, great: j.kind === 'great' }, this.now());
+        if (change) await this.adapt(change);
+        if (id !== this.run) return;
+      }
+    }
+    if (slip && this.tries < 3) return this.mistake(j, m, lines, after, fen0, fs);
+    if (this.opts.mode === 'fix') { this.busy = true; await this.line('fixed'); if (id === this.run) this.nextFix(); return; }
+    const goal = this.goal();
+    if (goal === 'best' || (goal === 'mate' && this.g.isCheckmate()) || (goal === 'queen' && (this.g.isCheckmate() || m.promotion === 'q'))) return this.complete();
+    if (over) return this.finish();
+    if (j.kind === 'great' && this.S.talk !== 'less' && !this.quiet) void this.line('great', { san: spokenMove(m.san, this.lang) });
+    return this.reply(id);
+  }
+
+  /** Remove the opponent's turn on boards without kings (basic lessons): the learner moves again. */
+  private theirs() {
+    const f = this.g.fen().split(' ');
+    f[1] = this.side; f[3] = '-';
+    this.g = new Chess(f.join(' '), { skipValidation: true }); this.sync();
+  }
+
+  private async mistake(j: Judgement, _m: Move, lines: Line[], after: Line[] | null, fen0: string, fs: Fact[]) {
+    const id = this.run;
+    const bestU = lines[0]!.pv[0]!;
+    const best = new Chess(fen0).move(uciMove(bestU));
+    const encourage = this.manner.lastChange != null && this.levelShift < 0;
+    this.tries++;
+    if (encourage && this.tries === 1) this.tries = 2;
+    let threat: Move | null = null;
+    if (after?.[0]?.pv[0]) { try { threat = new Chess(this.g.fen()).move(uciMove(after[0].pv[0])); } catch { threat = null; } }
+    if (j.kind === 'danger' && threat) this.bad = [threat.to];
+    this.lastFacts = fs;
+    this.emit();
+    const prefer = j.kind === 'danger' ? 'threat' : 'bestMove';
+    const e = explain(fs, this.lang, 'ask', prefer);
+    const repeat = e.fact && this.explained.has(e.fact.id) && !['threat', 'bestMove'].includes(e.fact.id) && this.S.adapt;
+    let talk: Promise<void> | undefined;
+    if (this.tries === 1 && repeat) {
+      talk = this.line('takeBack').then(() => this.say(pick(this.lang, 'manner.show', undefined, () => this.rnd())));
+    } else if (this.tries === 1) {
+      if (e.fact) this.explained.add(e.fact.id);
+      talk = this.say(`${t(this.lang, 'coach.takeBack')} ${e.text}`);
+    } else if (this.tries === 2) talk = this.line('hint', { piece: this.piece(best.piece), from: best.from });
+    await this.wait(1500); if (id !== this.run) return;
+    this.g.undo(); this.last = []; this.bad = [];
+    if (this.tries > 2 || (this.tries === 1 && repeat)) this.arrow = [best.from, best.to];
+    this.busy = false; this.moveStart = this.now(); this.sync(); this.emit();
+    if (this.tries > 2) {
+      await talk;
+      if (id !== this.run) return;
+      const say = explain(fs, this.lang, 'say', prefer);
+      talk = say.fact && say.fact.id !== 'bestMove' ? this.say(say.text) : this.line('show', { piece: this.piece(best.piece), to: best.to });
+    }
+    return talk;
+  }
+
+  private async adapt(m: M.Manner) {
+    const S = this.S;
+    if (m === 'encourage') {
+      this.levelShift = Math.max(this.levelShift - 1, -S.level);
+      const good = M.goodMove(this.manner);
+      return good ? this.say(pick(this.lang, 'manner.encourage', { san: spokenMove(good, this.lang) }, () => this.rnd()))
+        : this.say(pick(this.lang, 'manner.encourageNoMove', undefined, () => this.rnd()));
+    }
+    if (m === 'stretch') { this.quiet = true; this.levelShift = Math.min(this.levelShift + 1, 3 - S.level); }
+    if (m === 'show_differently') return; // handled when the explanation would repeat
+    return this.say(pick(this.lang, 'manner.' + m, undefined, () => this.rnd()));
+  }
+
+  private strength(): number {
+    if (this.lesson?.fen) return 3;
+    return Math.max(0, Math.min(3, this.S.level + this.levelShift));
+  }
+
+  private async reply(id: number): Promise<void> {
+    const bk = this.book();
+    await this.wait(450); if (id !== this.run) return;
+    let m: Move | null = null;
+    if (bk && this.step < bk.length) { m = this.g.move(bk[this.step]!); this.step++; }
+    else if (bk && this.opts.mode === 'learn') return this.complete();
+    else if (this.g.turn() !== this.side && !this.g.isGameOver()) {
+      this.mood = 'think'; this.emit();
+      const ls = await this.analyse(this.g.fen(), this.strength() >= 3 ? 1 : 8, 400);
+      if (id !== this.run) return;
+      this.mood = 'idle';
+      const u = ls.length ? pickReply(ls, this.strength(), () => this.rnd()) : this.g.moves({ verbose: true })[0]?.lan;
+      if (u) m = this.g.move(uciMove(u));
+    }
+    if (m) { this.last = [m.from, m.to]; this.sync(); this.emit(); }
+    if (this.g.isGameOver()) return this.finish();
+    if (bk && this.step >= bk.length && this.opts.mode === 'learn') return this.complete();
+    this.yourTurn();
+    return this.teach();
+  }
+
+  private async teach(): Promise<void> {
+    const bk = this.book();
+    if (bk && this.step < bk.length) {
+      if (this.opts.recall) return this.line(this.step > 1 ? 'yourMove' : 'recall');
+      const w = new Chess(this.g.fen()).move(bk[this.step]!);
+      this.arrow = [w.from, w.to]; this.emit();
+      const i = this.lesson!.side === 'w' ? this.step / 2 : (this.step - 1) / 2;
+      return this.say(this.lesson!.text[this.lang].steps[Math.floor(i)] ?? '');
+    }
+    if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free') return;
+    const p = phase(this.g.fen(), this.g.history().length);
+    if (p !== this.seenPhase) { this.seenPhase = p; if (p !== 'opening') return this.line(p); }
+  }
+
+  private async complete() {
+    this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
+    const id = this.run, stars = finishLesson(this.S, this.opts.id!, this.slips); this.d.save();
+    const text = this.lesson!.text[this.lang].win;
+    const w = this.say(text);
+    await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
+    this.close();
+    this.d.done({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side });
+  }
+
+  private async finish() {
+    this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
+    const id = this.run;
+    const won = this.g.isCheckmate() ? this.g.turn() !== this.side : null;
+    if (this.opts.mode === 'free') { finishGame(this.S); this.d.save(); }
+    void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
+    await this.wait(1800); if (id !== this.run) return;
+    this.close();
+    this.d.done({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side });
+  }
+
+  private nextFix() {
+    const n = due(this.S)[0];
+    if (n) { void this.begin({ mode: 'fix', fen: n.fen, more: true }); return; }
+    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed });
+  }
+
+  // ---------- puzzles ----------
+  private async puzzleMove(m: Move, fen0: string, id: number) {
+    const p = this.opts.puzzle!, want = p.moves[this.pz.step]!;
+    const right = m.lan === want || this.g.isCheckmate();
+    if (!right) {
+      this.pz.wrong++; this.pz.failed = true;
+      await this.wait(500); if (id !== this.run) return;
+      this.g.undo(); this.last = []; this.sync();
+      if (this.pz.wrong >= 2) {
+        const w = new Chess(fen0).move(uciMove(want));
+        this.arrow = [w.from, w.to]; this.busy = false; this.emit();
+        return this.line('pzShow', { move: spokenMove(w.san, this.lang) });
+      }
+      this.busy = false; this.emit();
+      return this.line('pzWrong');
+    }
+    this.pz.step++;
+    if (this.pz.step >= p.moves.length || this.g.isCheckmate()) return this.puzzleDone(!this.pz.failed);
+    void this.line('pzRight');
+    await this.wait(500); if (id !== this.run) return;
+    const r = this.g.move(uciMove(p.moves[this.pz.step]!));
+    this.pz.step++; this.last = [r.from, r.to]; this.sync();
+    this.yourTurn();
+  }
+
+  private async puzzleDone(solved: boolean) {
+    this.busy = true; this.arrow = null; this.emit();
+    const id = this.run, p = this.opts.puzzle!, st = this.S.puzzles;
+    const expect = 1 / (1 + 10 ** ((p.rating - st.rating) / 400));
+    st.rating = Math.max(400, Math.round(st.rating + 32 * ((solved ? 1 : 0) - expect)));
+    st.tried++; if (solved) st.solved++;
+    st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
+    countPuzzle(this.S); this.d.save();
+    if (solved) void this.line('pzSolved');
+    await this.wait(1200); if (id !== this.run) return;
+    this.close();
+    this.d.done({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side });
+  }
+
+  // ---------- tools ----------
+  async hint(): Promise<void> {
+    if (this.busy || !this.active) return;
+    if (this.goal() === 'collect') return this.say(this.lesson!.text[this.lang].steps[0]!);
+    const id = this.run, bk = this.book();
+    let u: string | undefined;
+    if (this.opts.mode === 'puzzle') u = this.opts.puzzle!.moves[this.pz.step];
+    else if (bk && this.step < bk.length) u = new Chess(this.g.fen()).move(bk[this.step]!).lan;
+    else u = (await (this.pre ?? this.analyse(this.g.fen(), 1, 500)))[0]?.pv[0];
+    if (id !== this.run || !u) return;
+    const from = u.slice(0, 2), to = u.slice(2, 4), piece = this.piece(this.g.get(from as never)?.type ?? 'p');
+    if (this.opts.mode === 'puzzle') this.pz.failed = true;
+    if (++this.hints < 2) return this.line('hint', { piece, from });
+    this.arrow = [from, to]; this.emit();
+    return this.line('show', { piece, to });
+  }
+
+  takeBack(): void {
+    if (!this.active) return;
+    if (this.goal() === 'collect' || this.opts.mode === 'puzzle' || !this.g.history().length) { void this.begin(this.opts); return; }
+    this.run++; this.hush(); this.d.engine.stop();
+    this.g.undo();
+    if (this.g.turn() !== this.side && this.g.history().length) this.g.undo();
+    if (this.g.turn() !== this.side) { void this.begin(this.opts); return; }
+    if (this.book()) this.step = Math.min(this.step, this.g.history().length);
+    this.last = []; this.arrow = null; this.bad = [];
+    this.yourTurn();
+  }
+
+  /** Stop the current session: speech, searches and timers (PRD 13 trap 3). */
+  close() { this.active = false; this.run++; this.cancelIdle(); this.d.engine.stop(); }
+  stop() { if (this.active) { this.hush(); this.close(); } }
+
+  // ---------- spoken doubts (PRD 8.4) ----------
+  async hear(text: string): Promise<void> {
+    if (!this.active) return;
+    this.caption = text; this.emit();
+    const lessonIds = Object.keys(LESSONS);
+    const it: Intent = readIntent(text, this.busy ? undefined : this.g.fen(), lessonIds);
+    const L = this.lang, S = this.S;
+    switch (it.kind) {
+      case 'distress': {
+        const msg = t(L, 'answers.distress');
+        this.stop(); await this.say(msg);
+        this.d.done({ kind: 'safety', text: msg }); return;
+      }
+      case 'ease': M.words(this.manner); this.levelShift = Math.max(this.levelShift - 1, -S.level); return this.say(t(L, 'answers.ease'));
+      case 'lang': S.lang = it.lang; this.d.save(); this.emit(); return this.line('lang');
+      case 'lesson': return this.begin({ mode: 'learn', id: it.id });
+      case 'stage': {
+        const ids = lessonsIn(it.stage);
+        const id = ids.find(k => !S.done[k] && k !== this.opts.id) ?? ids.find(k => k !== this.opts.id) ?? ids[0]!;
+        return this.begin({ mode: 'learn', id });
+      }
+      case 'cmd':
+        switch (it.cmd) {
+          case 'free': return this.begin({ mode: 'free' });
+          case 'home': this.stop(); this.d.leave(); return;
+          case 'back': this.takeBack(); return this.line('back');
+          case 'hint': return this.hint();
+          case 'repeat': return this.say(this.lastSaid);
+          case 'easier': case 'harder':
+            S.level = Math.max(0, Math.min(3, S.level + (it.cmd === 'harder' ? 1 : -1))); this.d.save(); return this.line(it.cmd);
+        }
+        return;
+      case 'human': return this.say(t(L, 'answers.humanNo'));
+      case 'why':
+        return this.say(this.lastFacts ? explain(this.lastFacts, L, 'say', 'threat').text : t(L, 'answers.noSlip'));
+      case 'plan': {
+        if (this.book()) return this.say(t(L, 'plan.lesson'));
+        const p = phase(this.g.fen(), this.g.history().length);
+        const worst = worstPiece(this.g.fen(), this.side);
+        const q = worst ? factText({ id: 'worstPiece', priority: 5, vars: { piece: worst.piece, sq: worst.sq } }, L, 'ask') : t(L, 'plan.question');
+        return this.say(`${t(L, 'plan.' + p)} ${q}`);
+      }
+      case 'whatIf': return this.whatIf(it.move);
+      case 'threat': return this.threat();
+      case 'better': {
+        if (this.busy) return this.say(t(L, 'answers.notYourTurn'));
+        const ls = await (this.pre ?? this.analyse(this.g.fen(), 1, 400));
+        return this.say(t(L, 'standing.' + standing(ls[0])));
+      }
+      case 'define': return this.say(raw<{ def: string }>(L, 'glossary.' + it.term)?.def ?? t(L, 'answers.termUnknown'));
+      case 'opening': {
+        const name = this.d.openingName?.(this.g.fen());
+        return this.say(name ? t(L, 'answers.opening', { name }) : t(L, 'answers.openingUnknown'));
+      }
+      case 'play': {
+        if (this.busy) return this.say(t(L, 'answers.notYourTurn'));
+        const mv = new Chess(this.g.fen()).move(it.move);
+        return this.play(mv.from, mv.to, mv.promotion ?? 'q');
+      }
+      case 'offTopic': return this.line('offTopic');
+      default: return this.line('help');
+    }
+  }
+
+  private async whatIf(san: string | null) {
+    const L = this.lang;
+    if (this.busy) return this.say(t(L, 'answers.notYourTurn'));
+    if (!san) return this.say(t(L, 'answers.whatIfNoMove'));
+    const id = this.run, fen0 = this.g.fen();
+    this.mood = 'think'; this.emit();
+    const before = await (this.pre ?? this.analyse(fen0, 3, 500));
+    const g = new Chess(fen0), m = g.move(san);
+    const after = before[0]?.pv[0] === m.lan || g.isGameOver() ? null : await this.analyse(g.fen(), 1, 500);
+    if (id !== this.run) return;
+    this.mood = 'idle';
+    const j = judge(before, m.lan, after), move = spokenMove(m.san, L);
+    if (before[0]?.pv[0] === m.lan) return this.say(t(L, 'answers.whatIfBest', { move }));
+    if (j.kind === 'ok' || j.kind === 'great') return this.say(t(L, 'answers.whatIfGood', { move }));
+    const fs = facts({ fen: fen0, move: m.lan, before, after });
+    const e = explain(fs, L, 'say', 'threat');
+    if (e.fact && e.fact.id !== 'bestMove') return this.say(e.text);
+    const reply = after?.[0]?.pv[0] ? new Chess(g.fen()).move(uciMove(after[0].pv[0])) : null;
+    return this.say(reply ? t(L, 'answers.whatIfBad', { move, reply: spokenMove(reply.san, L) }) : e.text);
+  }
+
+  /** What does the opponent threaten? Let the opponent move twice (a "null move") and compare. */
+  private async threat() {
+    const L = this.lang;
+    if (this.busy) return this.say(t(L, 'answers.notYourTurn'));
+    if (this.g.inCheck()) return this.say(raw<{ def: string }>(L, 'glossary.check').def);
+    const id = this.run, fen = this.g.fen();
+    const now = await (this.pre ?? this.analyse(fen, 1, 400));
+    const nullFen = flip(fen).fen();
+    const ls = await this.analyse(nullFen, 1, 500);
+    if (id !== this.run) return;
+    const top = ls[0], cur = now[0];
+    if (!top || !cur) return this.say(t(L, 'answers.threatNone'));
+    const gain = win(top) - (100 - win(cur));
+    if (gain < 12) return this.say(t(L, 'answers.threatNone'));
+    const m = new Chess(nullFen).move(uciMove(top.pv[0]!));
+    this.bad = [m.to]; this.emit();
+    return this.say(t(L, 'answers.threatIs', { move: spokenMove(m.san, L) }));
+  }
+}

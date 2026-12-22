@@ -1,0 +1,178 @@
+{
+  "facts": {
+    "hangs": {
+      "say": ["After this move I can win your {piece} on {sq}. Before you move, check which of your pieces can be taken.", "Your {piece} on {sq} is not safe there, I can take it. Every move, count who attacks a piece and who defends it.", "I can capture your {piece} on {sq} and come out ahead. Before each move, look at what I can take."],
+      "ask": ["Who is protecting your {piece} on {sq} now?", "Look at your {piece} on {sq}. Can I take it?", "Which of your pieces can I take after this move?"]
+    },
+    "allowsMate": {
+      "say": ["After this move I can checkmate you in {n}. Before every move, look at every check I could give.", "This move lets me give checkmate in {n}. Always ask first, is my king safe after my move?", "Careful, now I have a forced checkmate in {n}. Look at the squares around your king before you move."],
+      "ask": ["Look at your king. What checks can I give now?", "Is your king safe after this move?", "What is my strongest check now?"]
+    },
+    "backRankWeak": {
+      "say": ["Your king is shut in behind its own pawns, and I can mate on {to}. Give your king a window by moving one pawn in front of it.", "Your back rank is weak, my rook or queen can mate on {to}. Keep a piece guarding the back rank, or make a window for the king.", "I can give mate on your back rank, on {to}. A king behind three pawns needs a way out."],
+      "ask": ["Can your king escape if I check it on the back rank?", "Who guards your back rank now?", "Look at {to}. What happens if I check there?"]
+    },
+    "missesMate": {
+      "say": ["You had checkmate in {n} here. In every position, look at checks first.", "There was a forced checkmate in {n}. Before any other move, try every check.", "You missed a checkmate in {n}. Checks, captures, threats, always in that order."],
+      "ask": ["Is there a check that wins at once?", "Look at every check you can give. Is one of them mate?", "Can you checkmate me here?"]
+    },
+    "stalemateRisk": {
+      "say": ["That is stalemate, my king cannot move but is not in check, so it is a draw. When you are winning, always leave my king one square.", "Stalemate means a draw, even when you are far ahead. Before your move, check that I still have a legal move.", "My king has no moves and no check, so the game is drawn. Give my king room until you can mate."],
+      "ask": ["After this move, can my king go anywhere?", "Will I still have a legal move after this?", "Is my king in check, and can it move?"]
+    },
+    "allowsFork": {
+      "say": ["Now my {piece} can jump to {to} and attack two of your pieces at once. Look at the squares my pieces can reach next move.", "This lets my {piece} fork you on {to}. Keep your king and big pieces off squares one move can hit together.", "After this, my {piece} on {to} hits two targets, and you can save only one. Check where my pieces can attack two things."],
+      "ask": ["Where can my {piece} go next, and what would it attack?", "Look at my {piece}. Can it attack two of your pieces at once?", "Which square would let my {piece} hit two targets?"]
+    },
+    "missesFork": {
+      "say": ["Your {piece} could go to {to} and attack two of my pieces at once. On every move, look for a square where one piece hits two targets.", "There was a fork, {move}. One piece attacking two things wins material.", "You missed a double attack with your {piece} on {to}. Look for checks and attacks on undefended pieces."],
+      "ask": ["Can one of your pieces attack two of mine at once?", "Look at your {piece}. Is there a square where it hits two targets?", "Where can your {piece} attack my king and another piece together?"]
+    },
+    "missesPin": {
+      "say": ["From {to} you could pin my {pinned}, because my {behind} stands behind it. A pinned piece cannot run away, so attack it again.", "There was a pin, {move}. Look for my pieces standing in a line with my king or queen.", "You missed a pin with your {piece}. When two of my pieces stand on one line, put a piece on that line."],
+      "ask": ["Are two of my pieces standing on one line?", "Can your {piece} pin one of my pieces?", "Which of my pieces is standing in front of a bigger one?"]
+    },
+    "breaksPin": {
+      "say": ["When that piece moved, I could take your {target} on {to}. Before you move a piece, check what it is shielding.", "That piece was pinned in front of your {target}. Keep a pinned piece still until the piece behind it is safe.", "Moving it opened the line to your {target} on {to}. Look along a line before you move a piece off it."],
+      "ask": ["What was that piece shielding on its line?", "If that piece moves, what can I take behind it?", "Look along the line through the piece on {sq}. What is behind it?"]
+    },
+    "losesExchange": {
+      "say": ["My {by} can take your rook on {sq}, and a rook is worth more than a {by}. Before you move a rook, check if a knight or bishop can hit it.", "This gives me your rook for my {by}, which is a bad trade for you. Count the value, rook five, knight or bishop three.", "You lose the exchange here, my {by} takes your rook on {sq}. Keep rooks away from squares my small pieces attack."],
+      "ask": ["Which of my pieces can attack your rook on {sq}?", "Is that a fair trade, your rook for my {by}?", "What can my {by} take after this move?"]
+    },
+    "earlyQueen": {
+      "say": ["The queen came out very early, and I can chase it while I develop. First bring out knights and bishops, then the queen.", "Bringing the queen out now lets me attack it with my pieces and gain time. Develop the small pieces first.", "Your queen is out before your knights and bishops. Early in the game, develop the small pieces before the queen."],
+      "ask": ["Which pieces are still at home?", "Can I attack your queen while I develop?", "Should the queen come out before the knights and bishops?"]
+    },
+    "movedTwiceInOpening": {
+      "say": ["Your {piece} is moving a second time while other pieces are still at home. In the opening, move each piece once and bring out a new one.", "Moving the same {piece} again costs time. Develop a new piece instead.", "This {piece} has already moved. In the opening, give every piece a turn before moving one twice."],
+      "ask": ["Which pieces have not moved yet?", "Is it better to move this {piece} again or bring out a new piece?", "How many of your pieces are still at home?"]
+    },
+    "undevelopedPieces": {
+      "say": ["{n} of your knights and bishops are still at home. Bring them out before pushing edge pawns.", "You still have {n} pieces on their first squares. Pieces win games, so develop them first.", "This move does not bring a new piece out, and {n} are still waiting. Every opening move should help a piece join the game."],
+      "ask": ["Which of your pieces are still at home?", "Does this move bring a new piece into the game?", "How many knights and bishops have you brought out?"]
+    },
+    "givesUpCentre": {
+      "say": ["The centre matters more than the edge here, and {sq} was the square to fight for. In the opening, take the centre with pawns and pieces.", "An edge pawn move lets me take the centre. Aim at the four middle squares first.", "This pawn move does nothing for the centre. Pieces in the centre reach more squares."],
+      "ask": ["Who controls the centre after this move?", "Which squares in the middle can you fight for?", "Does this move help you in the centre?"]
+    },
+    "openFileForRook": {
+      "say": ["Your rook belonged on the open {file} file, where no pawn blocks it. Rooks are strongest on open files.", "The {file} file is open, so a rook there would attack deep into my side. Put rooks where the pawns are gone.", "There was an open file for your rook, the {file} file. Look for lines with no pawns for your rooks."],
+      "ask": ["Which file has no pawns on it?", "Where would your rook be most active?", "Is your rook on an open file?"]
+    },
+    "passedPawn": {
+      "say": ["Your pawn on {sq} has no pawn in front to stop it, so push it towards a queen. In endgames, passed pawns must be pushed.", "The pawn on {sq} is passed. Every step closer to the last row makes it more dangerous.", "You could have pushed your passed pawn on {sq}. In an endgame, a free pawn is often worth a piece."],
+      "ask": ["Which of your pawns has a free road?", "How far is your pawn on {sq} from becoming a queen?", "Can anything stop your pawn on {sq}?"]
+    },
+    "kingInactiveInEndgame": {
+      "say": ["In the endgame your king must fight, but it is waiting on {sq}. Bring it towards the centre.", "Your king on {sq} is far from the action. In endgames the king is a strong piece, so use it.", "The king should walk to the middle now. An active king often decides an endgame."],
+      "ask": ["Where is your king, and where should it go?", "Is your king helping in this endgame?", "How can your king get closer to the pawns?"]
+    },
+    "losesOpposition": {
+      "say": ["You could take the opposition with {move}, kings face to face with me to move. In king and pawn endings, the opposition decides who gets through.", "After {move} my king would have had to give way. Look for the move that puts the kings two squares apart, with me to move.", "This gives me the opposition. When kings face each other, the side that must move loses ground."],
+      "ask": ["Can you put our kings face to face with me to move?", "Where should your king stand so that mine must give way?", "Who has the opposition after this move?"]
+    },
+    "kingStuckInCentre": {
+      "say": ["Your king left its home without castling and now stays in the centre. Castle early to keep the king safe.", "Walking the king loses the right to castle. In the opening, the king is safest after castling.", "A king in the middle can be attacked from many sides. Castle first, then attack."],
+      "ask": ["Is your king safe in the middle?", "Can you still castle after this move?", "Where is the king safest in the opening?"]
+    },
+    "threat": {
+      "say": ["After this move I can play {move}. Before every move, ask what your opponent wants.", "My best answer is {move}. Always look at what my next move threatens.", "Here I would reply {move}. Check my strongest reply before you move."],
+      "ask": ["What would I play after this move?", "What is my best answer to this move?", "What do I want to do next?"]
+    },
+    "bestMove": {
+      "say": ["The computer prefers {move}. Compare where each move puts your pieces.", "{move} is stronger here, though I cannot point to one simple reason. Compare what each move does.", "The engine likes {move} better. Look at both moves and see which pieces they help."],
+      "ask": ["There is a stronger move here. Can you find it?", "Look again. Is there a more active move?", "Try once more. Which move helps your pieces most?"]
+    },
+    "worstPiece": {
+      "say": ["Your {piece} on {sq} is doing the least. Find a better square for it.", "Look at your {piece} on {sq}, it has few moves. Improve that piece first.", "The plan is to improve your worst piece, the {piece} on {sq}."],
+      "ask": ["Which of your pieces is doing the least?", "Which piece has the fewest moves?", "Which piece would you like to improve?"]
+    }
+  },
+  "plan": {
+    "opening": "In the opening, bring out knights and bishops, take the centre and castle.",
+    "middlegame": "In the middlegame, find your worst piece and improve it, and watch what I want.",
+    "endgame": "In the endgame, bring your king to the centre and push your passed pawns.",
+    "lesson": "In this lesson, follow the arrow and listen to why each move is played.",
+    "question": "Which of your pieces would you move first?"
+  },
+  "standing": {
+    "winning": "You are winning here. Keep it simple and stay careful.",
+    "better": "You are a little better here. Keep improving your pieces.",
+    "equal": "The position is about equal. The next good plan decides it.",
+    "worse": "I am a little better here, so look for active moves.",
+    "losing": "I am winning here, but keep fighting and look for my mistakes."
+  },
+  "answers": {
+    "noSlip": "That move was fine. Ask me after a move I stop you on, and I will tell you why.",
+    "threatNone": "Right now I have no big threat. Use the time to improve your worst piece.",
+    "threatIs": "I want to play {move}. What will you do about it?",
+    "whatIfIllegal": "That move is not possible here. Say the piece and the square, for example knight to f3.",
+    "whatIfGood": "{move} is a good move here. Try it on the board.",
+    "whatIfBest": "{move} is the best move here. Well found.",
+    "whatIfBad": "If you play {move}, I answer {reply}.",
+    "whatIfNoMove": "Say the move you want to check, for example, what if I play knight to f3.",
+    "opening": "This is the {name}.",
+    "openingUnknown": "I do not know a name for this position.",
+    "notYourTurn": "Wait for my move first, then ask again.",
+    "ease": "This was a hard position. You can try an easier one, take a short break, or go on.",
+    "distress": "What you said matters. Please tell your parent, a teacher or another adult you trust, right now. In India you can call Childline on 1098.",
+    "termUnknown": "I do not know that word yet. Ask me about fork, pin, castling or stalemate.",
+    "humanNo": "No, I am a computer program that plays and teaches chess. I can make mistakes too."
+  },
+  "manner": {
+    "slow_down": ["Take your time. Before this move, look at the whole board.", "Slowly now. Look at all my pieces before you move.", "No hurry. Check my last move first, then choose yours."],
+    "encourage": ["Earlier, {san} was a really good move. Let us find another one like it.", "Remember {san}? That was strong. Look for a move like that again.", "Your move {san} was good. Take the same care now."],
+    "encourageNoMove": ["Let us look at this together. I will play a little easier.", "We will take this one step at a time.", "I will help sooner from now on."],
+    "offer_hint": ["Would you like a hint? Say hint.", "Need a hint? Touch outside the board and say hint.", "A hint is ready when you want it."],
+    "break": ["We have played for half an hour. A short break helps your brain remember.", "Time for a short break? You can continue afterwards.", "Half an hour of chess, good work. A short break would help."],
+    "stretch": ["Good moves in a row. I will play a little stronger.", "You are playing well. Let us make it harder.", "Nice run of good moves. I will raise my level a little."],
+    "show": ["Look at the arrow.", "The arrow shows the idea.", "See the arrow on the board."]
+  },
+  "glossary": {
+    "fork": { "names": ["fork", "forking", "फोर्क", "fok"], "def": "A fork is one piece attacking two pieces at once. The other side can save only one." },
+    "pin": { "names": ["pin", "pinned", "पिन"], "def": "A pin is when a piece cannot move because a bigger piece, or the king, stands behind it on the same line." },
+    "skewer": { "names": ["skewer", "स्क्यूअर", "skewar"], "def": "A skewer attacks a big piece that must move, and then you take the piece behind it." },
+    "castling": { "names": ["castling", "castle", "castles", "कैसल", "कैसलिंग", "kesal"], "def": "Castling moves the king two squares to the side and the rook jumps over it. It keeps the king safe and brings the rook out." },
+    "stalemate": { "names": ["stalemate", "stale mate", "स्टेलमेट", "steelmate"], "def": "Stalemate is when the side to move is not in check but has no legal move. The game is a draw." },
+    "checkmate": { "names": ["checkmate", "check mate", "mate", "चेकमेट", "शह और मात", "मात"], "def": "Checkmate is when the king is in check and cannot escape. The game is over." },
+    "check": { "names": ["check", "चेक", "शह"], "def": "Check means the king is attacked. You must move it, block the attack or take the attacker." },
+    "enPassant": { "names": ["en passant", "enpassant", "एन पासां", "एन पसां", "on passant"], "def": "En passant is a special pawn capture. If a pawn moves two squares and lands beside your pawn, you may take it as if it had moved one square, but only right away." },
+    "promotion": { "names": ["promotion", "promote", "प्रमोशन", "queen banna", "क्वीन बनना"], "def": "When a pawn reaches the last row it becomes a queen, rook, bishop or knight. Usually a queen." },
+    "opposition": { "names": ["opposition", "अपोज़ीशन", "अपोजीशन"], "def": "Opposition is when the two kings face each other with one square between them. The side that must move has to give way." },
+    "discoveredAttack": { "names": ["discovered attack", "discovery", "छुपा हमला", "discovered"], "def": "A discovered attack is when one piece moves away and opens a line for another piece to attack." },
+    "doubleCheck": { "names": ["double check", "डबल चेक"], "def": "Double check is check from two pieces at once. The king must move." },
+    "zugzwang": { "names": ["zugzwang", "ज़ुगज़्वांग", "zugzwang kya"], "def": "Zugzwang is when any move you make makes your position worse, but you must move." },
+    "passedPawn": { "names": ["passed pawn", "पास्ड पॉन", "खुला प्यादा", "free pawn"], "def": "A passed pawn has no enemy pawn in front of it or on the files next to it. It can run to become a queen." },
+    "openFile": { "names": ["open file", "खुली लाइन", "ओपन फ़ाइल"], "def": "An open file is a column with no pawns on it. Rooks love open files." },
+    "backRank": { "names": ["back rank", "आखिरी लाइन", "back rank mate"], "def": "The back rank is your first row. A king stuck there behind its pawns can be mated by a rook or queen." },
+    "exchange": { "names": ["exchange", "the exchange", "एक्सचेंज", "trade", "trading"], "def": "An exchange is a trade of pieces. Winning the exchange means getting a rook for a knight or bishop." },
+    "development": { "names": ["development", "develop", "डेवलपमेंट", "मोहरे निकालना"], "def": "Development means bringing your knights and bishops out from their first squares early in the game." },
+    "centre": { "names": ["centre", "center", "बीच", "सेंटर"], "def": "The centre is the four middle squares, d4, e4, d5 and e5. Pieces there control more of the board." },
+    "gambit": { "names": ["gambit", "गैम्बिट", "गैंबिट"], "def": "A gambit is an opening where you give a pawn to get faster development or the centre." },
+    "sacrifice": { "names": ["sacrifice", "sac", "सैक्रिफ़ाइस", "कुर्बानी", "बलिदान"], "def": "A sacrifice is giving up material on purpose to get something bigger, like an attack or mate." },
+    "tempo": { "names": ["tempo", "टेम्पो", "time"], "def": "A tempo is one move of time. Gaining a tempo means making a useful move while your opponent has to react." },
+    "outpost": { "names": ["outpost", "आउटपोस्ट"], "def": "An outpost is a square where your piece cannot be chased away by enemy pawns. Knights love outposts." },
+    "fianchetto": { "names": ["fianchetto", "फ़ियानकेटो", "फियानचेटो"], "def": "A fianchetto is putting a bishop on the long diagonal, on b2, g2, b7 or g7, after moving the pawn in front of it." },
+    "isolatedPawn": { "names": ["isolated pawn", "अकेला प्यादा", "isolani"], "def": "An isolated pawn has no friendly pawns on the files next to it, so no pawn can protect it." },
+    "doubledPawns": { "names": ["doubled pawns", "doubled pawn", "दोहरे प्यादे"], "def": "Doubled pawns are two of your pawns on the same file. They are usually weak." },
+    "pawnStructure": { "names": ["pawn structure", "pawn chain", "प्यादों की बनावट", "pawn chain kya"], "def": "The pawn structure is how your pawns stand. It shows where your pieces should go and where to attack." },
+    "kingSafety": { "names": ["king safety", "safe king", "किंग की सुरक्षा"], "def": "King safety means keeping your king away from attacks, usually by castling and keeping pawns in front of it." },
+    "opening": { "names": ["opening", "ओपनिंग"], "def": "The opening is the first part of the game. Take the centre, develop your pieces and castle." },
+    "middlegame": { "names": ["middlegame", "middle game", "मिडिलगेम", "मिडलगेम"], "def": "The middlegame comes after the opening. Here you make plans and attack." },
+    "endgame": { "names": ["endgame", "end game", "एंडगेम"], "def": "The endgame is when few pieces are left. Kings become active and pawns try to become queens." },
+    "draw": { "names": ["draw", "ड्रॉ", "बराबरी"], "def": "A draw is a game nobody wins, for example by stalemate, repetition or too few pieces to mate." },
+    "repetition": { "names": ["repetition", "threefold", "तीन बार", "same position three times"], "def": "If the same position comes three times with the same player to move, the game can be a draw." },
+    "fiftyMove": { "names": ["fifty move", "50 move", "पचास चाल"], "def": "If fifty moves pass with no capture and no pawn move, the game can be a draw." },
+    "perpetual": { "names": ["perpetual", "perpetual check", "लगातार चेक"], "def": "Perpetual check is giving check again and again so that the game ends in a draw." },
+    "hanging": { "names": ["hanging", "hanging piece", "अकेला मोहरा", "loose piece"], "def": "A hanging piece is one that can be taken for free because nothing defends it." },
+    "deflection": { "names": ["deflection", "डिफ़्लेक्शन"], "def": "Deflection forces a defending piece away from the square or piece it is guarding." },
+    "luft": { "names": ["luft", "window", "खिड़की"], "def": "Luft is a window for your king, made by moving one pawn in front of it, so it cannot be mated on the back rank." },
+    "rookMoves": { "names": ["rook", "रूक", "हाथी"], "def": "The rook moves in straight lines, up, down and sideways, as far as it likes." },
+    "bishopMoves": { "names": ["bishop", "बिशप", "ऊँट", "ऊंट"], "def": "The bishop moves diagonally as far as it likes, always on squares of one colour." },
+    "knightMoves": { "names": ["knight", "घोड़ा", "घोड़े", "नाइट"], "def": "The knight moves two squares straight and one to the side, like the letter L. It can jump over pieces." },
+    "queenMoves": { "names": ["queen", "क्वीन", "रानी", "वज़ीर", "वजीर"], "def": "The queen moves like a rook and a bishop together. She is the strongest piece." },
+    "kingMoves": { "names": ["king", "किंग", "राजा"], "def": "The king moves one square in any direction. It must never move into check." },
+    "pawnMoves": { "names": ["pawn", "प्यादा", "प्यादे"], "def": "The pawn moves one square forward, two on its first move, and captures one square diagonally forward." }
+  }
+}

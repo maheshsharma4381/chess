@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import type { Line, GamePhase } from './types.ts';
 
 /** Win chance 0..100 for the side to move. */
-export const win = (s: Pick<Line, 'cp' | 'mate'>): number =>
+export const win = (s: { cp?: number; mate?: number; pv?: string[] }): number =>
   s.mate != null ? (s.mate > 0 ? 100 : 0) : 100 / (1 + Math.exp(-0.00368208 * (s.cp ?? 0)));
 
 export type Verdict = 'great' | 'ok' | 'missed' | 'danger';
