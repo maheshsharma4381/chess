@@ -22,14 +22,14 @@ function fakeEngine(script: Record<string, Line[]> = {}): Engine & { calls: stri
   };
 }
 
-function setup(state: AppState = { ...fresh(), ready: true, greeted: true }, engine = fakeEngine()) {
+function setup(state: AppState = { ...fresh(), ready: true, greeted: true }, engine = fakeEngine(), extra: Partial<Deps> = {}) {
   const said: string[] = [], results: Result[] = [];
   let left = 0;
   const deps: Deps = {
     engine, state, save: () => {}, changed: () => {},
     speak: async t => { said.push(t); }, stopSpeech: () => {},
     done: r => { results.push(r); }, leave: () => { left++; },
-    wait: async () => {}, now: () => 0, random: () => 0, setTimer: () => () => {}
+    wait: async () => {}, now: () => 0, random: () => 0, setTimer: () => () => {}, ...extra
   };
   const s = new Session(deps);
   return { s, said, results, state, engine, left: () => left };
@@ -187,5 +187,22 @@ describe('privacy while coaching', () => {
     await s.hear('who is winning');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(JSON.stringify(st)).not.toMatch(/manner|slow_down|encourage|stretch/);
+  });
+});
+
+describe('naming the opening (PRD 6.7)', () => {
+  test('a free game names the opening family once, and not when the coach talks less', async () => {
+    const name = () => 'Italian Game: Giuoco Piano';
+    const { s, said } = setup(undefined, fakeEngine(), { openingName: name });
+    await s.begin({ mode: 'free' });
+    await s.play('e2', 'e4'); await flush();
+    await s.play('d2', 'd3'); await flush();
+    expect(said.filter(x => x.includes('Italian Game')).length).toBe(1);
+    expect(said.some(x => x.includes('Giuoco'))).toBe(false);
+
+    const quiet = setup({ ...fresh(), ready: true, greeted: true, talk: 'less' }, fakeEngine(), { openingName: name });
+    await quiet.s.begin({ mode: 'free' });
+    await quiet.s.play('e2', 'e4'); await flush();
+    expect(quiet.said.some(x => x.includes('Italian'))).toBe(false);
   });
 });

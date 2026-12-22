@@ -133,3 +133,8 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .page .mini { justify-self: start }
 label { font-weight: 600 }
+/* Phones with a notch or gesture bar (Android app): keep controls out of the system areas. */
+header.top { padding-top: max(8px, env(safe-area-inset-top)) }
+#game { padding-top: max(56px, calc(env(safe-area-inset-top) + 48px)); padding-bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px)) }
+#tools { top: max(8px, env(safe-area-inset-top)) }
+.page, .path { padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px)) }

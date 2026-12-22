@@ -91,6 +91,7 @@ export class Session {
   private cancelIdle: () => void = () => {};
   private pz = { step: 0, wrong: 0, failed: false };
   private sayId = 0;
+  private named = false;
 
   constructor(private d: Deps) {}
 
@@ -136,7 +137,7 @@ export class Session {
     this.opts = o;
     this.lesson = o.mode === 'learn' && o.id ? LESSONS[o.id] ?? null : null;
     this.step = this.slips = this.tries = this.hints = 0;
-    this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
+    this.named = !!o.resume; this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
     this.manner = M.fresh(this.now()); this.levelShift = 0; this.quiet = false; this.pz = { step: 0, wrong: 0, failed: false };
     this.active = true;
     const fen = o.puzzle?.fen ?? o.fen ?? this.lesson?.fen;
@@ -364,6 +365,10 @@ export class Session {
       return this.say(this.lesson!.text[this.lang].steps[Math.floor(i)] ?? '');
     }
     if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free') return;
+    if (!this.named && this.g.history().length <= 20) {
+      const name = this.d.openingName?.(this.g.fen());
+      if (name) { this.named = true; return this.say(t(this.lang, 'answers.opening', { name: name.split(':')[0]!.trim() })); }
+    }
     const p = phase(this.g.fen(), this.g.history().length);
     if (p !== this.seenPhase) { this.seenPhase = p; if (p !== 'opening') return this.line(p); }
   }
