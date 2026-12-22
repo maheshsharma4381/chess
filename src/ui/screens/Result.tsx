@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { LESSONS } from '../../core/lessons.ts';
+import { due, nextLesson } from '../../core/srs.ts';
+import { loadTheme, choosePuzzle } from '../../content/puzzles.ts';
+import { useApp } from '../ctx.tsx';
+import { MiniBoard, Stars, Top } from '../bits.tsx';
+
+export function ResultScreen() {
+  const { s, lang, tr, result: r, start, go } = useApp();
+  const [err, setErr] = useState(false);
+  if (!r) return null;
+  const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
+  const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
+  let body, board = <MiniBoard />, extra = null;
+
+  if (r.kind === 'lesson') {
+    const L = LESSONS[r.id]!, n = nextLesson(s), rec = !!L.line && !r.recall;
+    body = <>
+      <Stars n={r.stars} label={tr('ui.starsLabel', { n: r.stars })} />
+      <h1>{tr('ui.learned', { title: title(r.id) })}</h1>
+      <p className="tag">{tr('ui.slips', { n: r.slips })}</p>
+      <p>{r.text}</p>
+      <div className="row">
+        {rec ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id, recall: true })}>{tr('ui.recall')}</button>
+          : n ? <button className="main" onClick={() => start({ mode: 'learn', id: n })}>{tr('ui.nextL', { title: title(n) })}</button>
+            : <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.free')}</button>}
+        {L.line ? <button onClick={() => start({ mode: 'free', fen: r.fen, side: r.side })}>{tr('ui.on')}</button>
+          : <button onClick={() => start({ mode: 'learn', id: r.id })}>{tr('ui.again')}</button>}
+        {home}
+      </div>
+    </>;
+    board = <MiniBoard fen={r.fen} side={r.side} />;
+  } else if (r.kind === 'fix') {
+    body = <>
+      <h1>{tr('ui.fixed', { n: r.fixed })}</h1><p>{tr('ui.fixedN')}</p>
+      <div className="row"><button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.free')}</button>{home}</div>
+    </>;
+  } else if (r.kind === 'puzzle') {
+    const next = async () => {
+      try {
+        const p = choosePuzzle(await loadTheme(r.theme), s.puzzles);
+        if (p) start({ mode: 'puzzle', puzzle: p }); else setErr(true);
+      } catch { setErr(true); }
+    };
+    body = <>
+      <h1>{tr(r.solved ? 'ui.pzDone' : 'ui.pzFail')}</h1>
+      <p className="tag">{tr('ui.pzRating', { n: r.rating })}</p>
+      {err && <p role="alert">{tr('ui.pzOffline')}</p>}
+      <div className="row"><button className="main" onClick={() => void next()}>{tr('ui.pzNext')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>
+    </>;
+    board = <MiniBoard fen={r.fen} side={r.side} />;
+  } else if (r.kind === 'safety') {
+    body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p><div className="row">{home}</div></>;
+  } else {
+    const d = due(s).length;
+    body = <>
+      <h1>{r.won == null ? tr('ui.draw') : r.won ? tr('ui.won') : tr('ui.lost')}</h1>
+      <p>{tr('ui.gameN', { n: r.slips.length })}</p>
+      <div className="row">
+        {r.id ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id! })}>{tr('ui.again')}</button>
+          : d ? <button className="main" onClick={() => start({ mode: 'fix', fen: due(s)[0]!.fen })}>{tr('ui.fixNow')}</button>
+            : <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.newGame')}</button>}
+        {home}
+      </div>
+    </>;
+    board = <MiniBoard fen={r.fen} side={r.side} />;
+    if (r.slips.length) extra = (
+      <section className="moments">
+        {r.slips.slice(0, 6).map((m, i) => {
+          const text = tr('ui.momentLabel', { played: m.playedSan, best: m.bestSan });
+          return (
+            <figure key={i}>
+              <MiniBoard fen={m.fen} side={r.side} arrows={[[...m.played, '#d63a2e'], [...m.best, '#2f9e6e']]} label={text} />
+              <figcaption>{text}</figcaption>
+            </figure>
+          );
+        })}
+      </section>
+    );
+  }
+  return <><Top /><main id="main"><section className="hero"><div>{body}</div>{board}</section>{extra}</main></>;
+}

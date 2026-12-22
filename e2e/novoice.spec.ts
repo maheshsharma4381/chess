@@ -1,0 +1,47 @@
+// A device with no voice and no microphone: captions show the coach's words and a text box replaces the mic (PRD 6.3).
+import { test, expect } from '@playwright/test';
+import { noVoice, piece, noOverflow, watchErrors } from './helpers.ts';
+
+test('works without voice: captions, text box, keyboard play, 360 px', async ({ page }) => {
+  const errs = watchErrors(page);
+  await noVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.locator('.opts button').nth(1).click();
+  await expect(page.locator('ol')).toContainText('A box opens');
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  // The coach's words appear as a caption under the board
+  await piece(page, 'e2', 'wp');
+  await expect(page.locator('#cap')).not.toHaveClass(/quiet/);
+  await expect(page.locator('#cap')).toContainText(/chess coach/i, { timeout: 15_000 });
+  await noOverflow(page);
+
+  // Keyboard: every square reachable; Enter picks and moves
+  await page.locator('#board [data-s=e2]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#board [data-s=e4]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await piece(page, 'e4', 'wp');
+  await expect(page.locator('#board [data-s=e4]')).toHaveAttribute('aria-label', /e4, white pawn/);
+
+  // Touch outside: a text box, then a typed question
+  await page.mouse.click(4, 30);
+  await expect(page.locator('#txt')).toBeVisible();
+  await expect(page.locator('#tools')).toBeVisible();
+  await page.locator('#txt').fill('what is the threat');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#txt')).toBeHidden();
+  await expect(page.locator('#cap')).not.toHaveText('what is the threat', { timeout: 15_000 });
+
+  // Escape goes home
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.path')).toBeVisible();
+  await noOverflow(page);
+  expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});

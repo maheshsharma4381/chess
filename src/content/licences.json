@@ -1,0 +1,13 @@
+[
+  ["Stockfish.js 19 lite", "GPLv3", "https://github.com/nmrugg/stockfish.js"],
+  ["chess.js", "BSD-2-Clause", "https://github.com/jhlywa/chess.js"],
+  ["React, React DOM", "MIT", "https://github.com/facebook/react"],
+  ["Chessnut pieces, Alexis Luengas", "Apache 2.0", "https://github.com/lichess-org/lila/tree/master/public/piece/chessnut"],
+  ["Fantasy, Celtic, Spatial pieces, Maurizio Monge", "MIT", "https://github.com/lichess-org/lila/tree/master/public/piece"],
+  ["RhosGFX pieces", "CC0 1.0", "https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx"],
+  ["Cburnett pieces, Colin M.L. Burnett", "GPLv2+", "https://github.com/lichess-org/lila/tree/master/public/piece/cburnett"],
+  ["Baloo 2 font", "SIL OFL 1.1", "https://fonts.google.com/specimen/Baloo+2"],
+  ["Mukta font", "SIL OFL 1.1", "https://fonts.google.com/specimen/Mukta"],
+  ["Lichess chess-openings (names)", "CC0 1.0", "https://github.com/lichess-org/chess-openings"],
+  ["Lichess puzzle database", "CC0 1.0", "https://database.lichess.org/#puzzles"]
+]

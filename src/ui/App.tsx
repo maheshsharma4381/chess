@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AppState } from '../core/types.ts';
+import { fresh } from '../core/srs.ts';
+import { t } from '../content/i18n/index.ts';
+import { idbStore, type Store } from '../data/store.ts';
+import { Session, type Options, type Result } from '../play/session.ts';
+import type { Engine } from '../engine/engine.ts';
+import type { Listener, Voice } from '../voice/voice.ts';
+import { openingName } from '../content/openings.ts';
+import { AppCtx, type Ctx, type Route } from './ctx.tsx';
+import { Welcome } from './screens/Welcome.tsx';
+import { Home } from './screens/Home.tsx';
+import { BoardScreen } from './screens/BoardScreen.tsx';
+import { ResultScreen } from './screens/Result.tsx';
+import { Progress } from './screens/Progress.tsx';
+import { Settings } from './screens/Settings.tsx';
+import { Licences, Privacy } from './screens/Info.tsx';
+import { Puzzles } from './screens/Puzzles.tsx';
+import { Openings } from './screens/Openings.tsx';
+
+const ROUTES: Route[] = ['home', 'board', 'result', 'progress', 'prefs', 'licences', 'privacy', 'puzzles', 'openings'];
+const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
+
+export interface Platform { engine: Engine; voice: Voice; listener: Listener; store?: Store; onBack?(f: () => void): void }
+
+export function App({ platform }: { platform: Platform }) {
+  const store = useMemo(() => platform.store ?? idbStore(), [platform]);
+  const state = useRef<AppState>(fresh());
+  const [loaded, setLoaded] = useState(false);
+  const [, setVersion] = useState(0);
+  const [tick, setTick] = useState(0);
+  const [hash, setHash] = useState<Route>(readHash);
+  const [result, setResult] = useState<Result | null>(null);
+  const [voiceOk, setVoiceOk] = useState(false);
+  const [micOk, setMicOk] = useState(false);
+  const s = state.current;
+
+  const save = useCallback(() => { void store.save(state.current); }, [store]);
+  const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
+  const go = useCallback((r: Route) => {
+    if (location.hash.slice(1) === r) { setHash(r); return; }
+    if (r === 'board' && location.hash.slice(1) === 'result') location.replace('#board');
+    else location.hash = r;
+  }, []);
+
+  const session = useMemo(() => new Session({
+    engine: platform.engine,
+    state: state.current,
+    save,
+    changed: () => setTick(x => x + 1),
+    speak: async (text, lang) => {
+      const st = state.current;
+      if (await platform.voice.ready(lang) === 'ok') {
+        try { return await platform.voice.speak(text, { lang, rate: st.rate }); } catch { /* fall through to reading time */ }
+      }
+      await new Promise(r => setTimeout(r, Math.min(6000, 1200 + text.length * 35)));
+    },
+    stopSpeech: () => platform.voice.stop(),
+    done: r => { setResult(r); go('result'); },
+    leave: () => go('home'),
+    openingName
+  }), [platform, save, go]);
+
+  // The session keeps the same state object; after a reset we copy into it.
+  useEffect(() => {
+    let live = true;
+    void store.load().then(x => { if (!live) return; Object.assign(state.current, x); setLoaded(true); setVersion(v => v + 1); });
+    return () => { live = false; };
+  }, [store]);
+
+  useEffect(() => {
+    const on = () => { const r = readHash(); setHash(r); if (r !== 'board') session.stop(); };
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, [session]);
+
+  useEffect(() => { platform.onBack?.(() => { if (readHash() === 'home') return; session.stop(); go('home'); }); }, [platform, session, go]);
+
+  useEffect(() => {
+    let live = true;
+    void platform.voice.ready(s.lang).then(r => live && setVoiceOk(r === 'ok'));
+    void platform.listener.available(s.lang).then(r => live && setMicOk(r));
+    if (s.voiceName) platform.voice.choose(s.voiceName);
+    document.documentElement.lang = s.lang;
+    return () => { live = false; };
+  }, [platform, s.lang, s.voiceName]);
+
+  useEffect(() => {
+    document.documentElement.dataset.wood = s.wood;
+    document.documentElement.dataset.set = s.set;
+  });
+
+  // Warm up the engine in the background after the first screen (PRD 13 "Size").
+  useEffect(() => { const h = setTimeout(() => { void platform.engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { lines: 1, ms: 10 }); }, 1200); return () => clearTimeout(h); }, [platform]);
+
+  const start = useCallback((o: Options) => { setResult(null); void session.begin(o); go('board'); }, [session, go]);
+  const erase = useCallback(async () => { await store.clear(); Object.assign(state.current, fresh()); update(); go('home'); }, [store, update, go]);
+
+  const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : hash === 'board' && !session.active ? 'home' : hash === 'result' && !result ? 'home' : hash;
+  const ctx: Ctx = {
+    s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
+    voiceOk, micOk, route, go, session, start, result, tick, erase
+  };
+
+  useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);
+  useEffect(() => {
+    if (route === 'board') return;
+    scrollTo(0, 0);
+    const h = document.querySelector<HTMLElement>('#main h1');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }, [route]);
+
+  if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
+  const Screen = { welcome: Welcome, home: Home, board: BoardScreen, result: ResultScreen, progress: Progress, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings }[route];
+  return (
+    <AppCtx.Provider value={ctx}>
+      {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}
+      <Screen />
+    </AppCtx.Provider>
+  );
+}

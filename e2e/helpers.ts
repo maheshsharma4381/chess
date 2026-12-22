@@ -1,0 +1,75 @@
+import { expect, type Page } from '@playwright/test';
+
+/** A fake voice and microphone, so tests can hear what the coach says and "speak" to it. */
+export async function fakeVoice(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.said = [] as string[]; w.nextHeard = '';
+    const voices = [{ name: 'Test Hindi', lang: 'hi-IN', localService: true, default: true, voiceURI: 'hi' }, { name: 'Test English', lang: 'en-IN', localService: true, default: false, voiceURI: 'en' }];
+    class U { text: string; onend?: () => void; constructor(t: string) { this.text = t; } }
+    w.SpeechSynthesisUtterance = U;
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => voices,
+        speak(u: U) { (w.said as string[]).push(u.text); setTimeout(() => u.onend?.(), 40); },
+        cancel() {}, addEventListener() {}, removeEventListener() {}
+      }
+    });
+    class Rec {
+      onresult: ((e: unknown) => void) | null = null; onend: (() => void) | null = null; onerror = null;
+      start() {
+        setTimeout(() => {
+          const t = w.nextHeard as string;
+          if (t) this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: t } }] });
+          setTimeout(() => this.onend?.(), 30);
+        }, 60);
+      }
+      stop() {} abort() {}
+    }
+    w.SpeechRecognition = Rec;
+  });
+}
+
+/** No voice and no microphone at all: captions and a text box must take over (PRD 6.3). */
+export async function noVoice(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    delete w.speechSynthesis; delete w.SpeechSynthesisUtterance; delete w.SpeechRecognition; delete w.webkitSpeechRecognition;
+    Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined, configurable: true });
+  });
+}
+
+export const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
+export const lastSaid = async (page: Page) => (await said(page)).at(-1) ?? '';
+
+export async function move(page: Page, from: string, to: string) {
+  const a = page.locator(`#board [data-s=${from}]`);
+  await expect(a).toBeEnabled();
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('#board .q').length)).toBe(64);
+  await page.waitForTimeout(100);
+  await a.click();
+  await expect(page.locator(`#board [data-s=${to}].to`)).toHaveCount(1, { timeout: 15_000 });
+  await page.locator(`#board [data-s=${to}]`).click();
+}
+
+export const piece = (page: Page, sq: string, p: string) => expect(page.locator(`#board [data-s=${sq}] i.${p}`)).toHaveCount(1, { timeout: 20_000 });
+
+export const state = (page: Page) => page.evaluate(() => new Promise<Record<string, any>>((ok, no) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const r = indexedDB.open('chess-coach', 1);
+  r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); };
+  r.onerror = () => no(r.error);
+}));
+
+export async function noOverflow(page: Page) {
+  const x = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(x, 'horizontal overflow in px').toBeLessThanOrEqual(0);
+}
+
+export function watchErrors(page: Page): string[] {
+  const errs: string[] = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  return errs;
+}

@@ -1,5 +1,5 @@
-import { test, expect, afterAll } from 'vitest';
-import { parseInfo, uciEngine } from './engine.ts';
+import { test, expect, afterAll, describe, it, vi } from 'vitest';
+import { parseInfo, uciEngine, WATCHDOG_MS } from './engine.ts';
 import { nodeEngine } from './node.ts';
 import { judge, toSan } from '../core/judge.ts';
 import { Chess } from 'chess.js';
@@ -36,4 +36,27 @@ test('real Stockfish: taking the e5 pawn in the Italian is a danger slip (protot
   const j = judge(before, 'f3e5', after);
   expect(j.kind).toBe('danger');
   expect(toSan(g.fen(), after[0]!.pv)[0]).toBe('Nxe5');
+});
+
+describe('uciEngine watchdog', () => {
+  it('gives up on a search that never ends, restarts the engine, and keeps serving later searches', async () => {
+    vi.useFakeTimers();
+    try {
+      let cb: (l: string) => void = () => {};
+      const posted: string[] = [];
+      let restarts = 0, alive = false;
+      const e = uciEngine({
+        post: c => { posted.push(c); if (alive && c.startsWith('go')) setTimeout(() => { cb('info depth 5 multipv 1 score cp 30 pv e2e4'); cb('bestmove e2e4'); }, 5); },
+        listen: f => { cb = f; },
+        restart: () => { restarts++; alive = true; }
+      });
+      const first = e.analyse('fen-a', { lines: 1, ms: 50 });
+      await vi.advanceTimersByTimeAsync(WATCHDOG_MS + 100);
+      expect(await first).toEqual([]);
+      expect(restarts).toBe(1);
+      const second = e.analyse('fen-b', { lines: 1, ms: 50 });
+      await vi.advanceTimersByTimeAsync(20);
+      expect(await second).toEqual([{ cp: 30, pv: ['e2e4'] }]);
+    } finally { vi.useRealTimers(); }
+  });
 });

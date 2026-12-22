@@ -8,7 +8,15 @@ export interface Engine {
   stop(): void;
 }
 
-export interface UciPort { post(cmd: string): void; listen(cb: (line: string) => void): void }
+export interface UciPort {
+  post(cmd: string): void;
+  listen(cb: (line: string) => void): void;
+  /** Start a fresh engine process after a crash or a hang. */
+  restart?(): void;
+}
+
+/** A search that runs this much longer than asked is treated as a crashed engine (PRD 13 trap 3). */
+export const WATCHDOG_MS = 8000;
 
 const INFO = /multipv (\d+) .*?score (cp|mate) (-?\d+)(.*?) pv (.+)$/;
 
@@ -39,7 +47,12 @@ export function uciEngine(port: UciPort): Engine {
       const my = gen;
       const job = () => new Promise<Line[]>(done => {
         if (my !== gen) return done([]);
-        current = { out: [], done };
+        const timer = setTimeout(() => {
+          if (current?.done !== finish) return;
+          current = null; port.restart?.(); finish([]);
+        }, (o.depth ? 30_000 : (o.ms ?? 400)) + WATCHDOG_MS);
+        function finish(l: Line[]) { clearTimeout(timer); done(l); }
+        current = { out: [], done: finish };
         port.post('setoption name MultiPV value ' + Math.max(1, o.lines));
         port.post('position fen ' + fen);
         port.post(o.depth ? 'go depth ' + o.depth : 'go movetime ' + (o.ms ?? 400));

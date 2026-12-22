@@ -1,0 +1,33 @@
+import { createContext, useContext } from 'react';
+import type { AppState, Lang } from '../core/types.ts';
+import type { Listener, Voice } from '../voice/voice.ts';
+import type { Options, Result, Session } from '../play/session.ts';
+
+export type Route = 'welcome' | 'home' | 'board' | 'result' | 'progress' | 'prefs' | 'licences' | 'privacy' | 'puzzles' | 'openings';
+
+export interface Ctx {
+  s: AppState;
+  /** Change state (optional), save it and re-render. */
+  update(f?: (s: AppState) => void): void;
+  lang: Lang;
+  tr(path: string, v?: Record<string, string | number | undefined>): string;
+  voice: Voice;
+  listener: Listener;
+  voiceOk: boolean;
+  micOk: boolean;
+  route: Route;
+  go(r: Route): void;
+  session: Session;
+  start(o: Options): void;
+  result: Result | null;
+  /** Bumped on every session change, so the board re-renders. */
+  tick: number;
+  erase(): Promise<void>;
+}
+
+export const AppCtx = createContext<Ctx | null>(null);
+export function useApp(): Ctx {
+  const c = useContext(AppCtx);
+  if (!c) throw new Error('useApp outside AppCtx');
+  return c;
+}
