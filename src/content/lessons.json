@@ -1,0 +1,540 @@
+[
+  {
+    "id": "rook",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wr",
+    "goal": "collect",
+    "fen": "8/3p3p/8/8/8/3p4/8/R7 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "रूक",
+        "steps": [
+          "ये रूक है। ये सीधा चलता है, ऊपर नीचे और दाएँ बाएँ, जितने घर चाहो। रूक से सारे काले प्यादे मारो।"
+        ],
+        "win": "रूक सीधी खुली लाइन में सबसे ताकतवर होता है।"
+      },
+      "en": {
+        "title": "Rook",
+        "steps": [
+          "This is the rook. It moves in straight lines, as far as you like. Capture all the black pawns with it."
+        ],
+        "win": "A rook is strongest on an open straight line."
+      }
+    }
+  },
+  {
+    "id": "bishop",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wb",
+    "goal": "collect",
+    "fen": "8/6p1/8/2p5/8/8/8/2B5 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "बिशप",
+        "steps": [
+          "ये बिशप है। ये तिरछा चलता है, और हमेशा अपने ही रंग के घर पर रहता है। दोनों प्यादे मारो।"
+        ],
+        "win": "बिशप को लंबी खुली तिरछी लाइन पसंद है।"
+      },
+      "en": {
+        "title": "Bishop",
+        "steps": [
+          "This is the bishop. It moves diagonally and always stays on one colour. Capture both pawns."
+        ],
+        "win": "A bishop loves a long open diagonal."
+      }
+    }
+  },
+  {
+    "id": "queen",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wq",
+    "goal": "collect",
+    "fen": "8/1p5p/8/4p3/8/8/1p6/3Q4 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "क्वीन",
+        "steps": [
+          "ये क्वीन है, सबसे ताकतवर मोहरा। ये रूक और बिशप, दोनों की तरह चलती है। सारे प्यादे मारो।"
+        ],
+        "win": "क्वीन ताकतवर है, इसलिए उसे बहुत जल्दी बाहर मत निकालो।"
+      },
+      "en": {
+        "title": "Queen",
+        "steps": [
+          "This is the queen, the strongest piece. She moves like a rook and a bishop together. Capture all the pawns."
+        ],
+        "win": "The queen is strong, so do not bring her out too early."
+      }
+    }
+  },
+  {
+    "id": "king",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wk",
+    "goal": "collect",
+    "fen": "8/8/8/2p5/8/4p3/8/4K3 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "किंग",
+        "steps": [
+          "ये किंग है। ये हर तरफ़ चलता है, पर सिर्फ़ एक घर। जिस घर पर हमला हो, वहाँ किंग नहीं जा सकता। दोनों प्यादे मारो।"
+        ],
+        "win": "किंग को बचाना ही पूरा खेल है।"
+      },
+      "en": {
+        "title": "King",
+        "steps": [
+          "This is the king. It moves in any direction, but only one square, and never onto an attacked square. Capture both pawns."
+        ],
+        "win": "Keeping the king safe is what the game is about."
+      }
+    }
+  },
+  {
+    "id": "knight",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wn",
+    "goal": "collect",
+    "fen": "8/8/3p4/8/2p1p3/8/8/1N6 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "घोड़ा",
+        "steps": [
+          "ये घोड़ा है। ये ढाई घर चलता है, दो घर सीधा और एक घर मुड़कर। यही अकेला मोहरा है जो कूद सकता है। सारे प्यादे मारो।"
+        ],
+        "win": "घोड़ा बीच में सबसे ज़्यादा घरों पर नज़र रखता है।"
+      },
+      "en": {
+        "title": "Knight",
+        "steps": [
+          "This is the knight. It goes two squares straight and one to the side, and it can jump. Capture all the pawns."
+        ],
+        "win": "A knight controls the most squares from the centre."
+      }
+    }
+  },
+  {
+    "id": "pawn",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wp",
+    "goal": "collect",
+    "fen": "8/8/2p5/8/8/3p4/4P3/8 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "प्यादा",
+        "steps": [
+          "ये प्यादा है। ये सीधा आगे चलता है, पर तिरछा मारता है। दोनों प्यादे मारो, और आखिरी लाइन तक पहुँचकर क्वीन बनो।"
+        ],
+        "win": "हर प्यादे में एक क्वीन छुपी होती है।"
+      },
+      "en": {
+        "title": "Pawn",
+        "steps": [
+          "This is the pawn. It moves straight ahead but captures diagonally. Capture both pawns, then reach the last row and become a queen."
+        ],
+        "win": "Every pawn has a queen hidden inside."
+      }
+    }
+  },
+  {
+    "id": "italian",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "c3",
+      "Nf6",
+      "d3",
+      "d6",
+      "O-O",
+      "O-O"
+    ],
+    "previewPly": 6,
+    "text": {
+      "hi": {
+        "title": "इटैलियन गेम",
+        "steps": [
+          "इटैलियन गेम सीखते हैं। पहला नियम, बीच पर कब्ज़ा। प्यादा e4 पर लाओ। इससे बिशप और क्वीन का रास्ता भी खुलता है।",
+          "अब घोड़ा f3 पर। एक ही चाल में मोहरा बाहर आया, और मेरे e5 पर हमला भी हो गया।",
+          "अब बिशप c4 पर। इसकी नज़र f7 पर है, जो मेरे किंग के पास सबसे कमज़ोर घर है।",
+          "अब छोटा प्यादा c3 पर। ये आगे d4 खेलने की तैयारी है, ताकि बीच आपका हो जाए।",
+          "अब d3। जल्दी मत करो। e4 को मज़बूत करो और दूसरे बिशप का रास्ता खोलो।",
+          "अब कैसल करो। किंग को दो घर दाईं तरफ़ ले जाओ। हमला करने से पहले किंग सुरक्षित होना चाहिए।"
+        ],
+        "win": "ओपनिंग पूरी हुई। अब योजना ये है, b1 का घोड़ा d2 होकर f1 और फिर g3 जाएगा, और सही समय पर d4 खेलोगे। अब आप खुद सोचकर खेलो।"
+      },
+      "en": {
+        "title": "Italian Game",
+        "steps": [
+          "Let us learn the Italian Game. Rule one, take the centre. Move the pawn to e4. It also opens the bishop and the queen.",
+          "Now the knight to f3. One move, two jobs. It comes out and attacks my pawn on e5.",
+          "Now the bishop to c4. It looks at f7, the weakest square near my king.",
+          "Now the pawn to c3. This prepares d4, so that the centre becomes yours.",
+          "Now d3. No hurry. Support e4 and open the way for your other bishop.",
+          "Now castle. Move the king two squares to the right. Make the king safe before you attack."
+        ],
+        "win": "The opening is done. The plan now is knight from b1 to d2, f1 and g3, and d4 at the right time. Now think and play on your own."
+      }
+    }
+  },
+  {
+    "id": "london",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "line": [
+      "d4",
+      "d5",
+      "Bf4",
+      "Nf6",
+      "e3",
+      "e6",
+      "Nf3",
+      "c5",
+      "c3",
+      "Nc6",
+      "Nbd2",
+      "Bd6",
+      "Bg3",
+      "O-O"
+    ],
+    "previewPly": 5,
+    "text": {
+      "hi": {
+        "title": "लंदन सिस्टम",
+        "steps": [
+          "लंदन सिस्टम सीखते हैं। इसमें रटना कम है। प्यादा d4 पर लाओ।",
+          "अब बिशप f4 पर। e3 खेलने से पहले इसे बाहर लाते हैं, वरना ये अंदर बंद हो जाएगा।",
+          "अब e3। इससे d4 मज़बूत हुआ और दूसरा बिशप खुल गया।",
+          "अब घोड़ा f3 पर। ये e5 घर पर नज़र रखता है।",
+          "अब c3। मैंने c5 से d4 पर दबाव डाला, आप उसे सहारा दो। ये प्यादों का पिरामिड है।",
+          "अब b1 वाला घोड़ा d2 पर। यहाँ से ये e4 में मदद करेगा।",
+          "बिशप को g3 पर हटाओ। मैं इसे मारूँ तो h वाला प्यादा लेगा, और आपका रूक खुल जाएगा।"
+        ],
+        "win": "लंदन की जमावट पूरी। योजना है घोड़ा e5 पर, बिशप d3 पर, और फिर किंग की तरफ़ हमला। अब आप खेलो।"
+      },
+      "en": {
+        "title": "London System",
+        "steps": [
+          "Let us learn the London System. It needs little memory. Move the pawn to d4.",
+          "Now the bishop to f4. Bring it out before e3, or it gets locked in.",
+          "Now e3. It supports d4 and opens the other bishop.",
+          "Now the knight to f3. It watches the e5 square.",
+          "Now c3. I pressed d4 with c5, so support it. This is the pawn pyramid.",
+          "Now the knight from b1 to d2. From there it helps with e4.",
+          "Move the bishop back to g3. If I take it, your h pawn takes back and your rook opens up."
+        ],
+        "win": "The London setup is ready. The plan is knight to e5, bishop to d3, then attack the king side. Now you play."
+      }
+    }
+  },
+  {
+    "id": "queens",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wp",
+    "goal": "line",
+    "line": [
+      "d4",
+      "d5",
+      "c4",
+      "e6",
+      "Nc3",
+      "Nf6",
+      "Bg5",
+      "Be7",
+      "e3",
+      "O-O",
+      "Nf3",
+      "Nbd7"
+    ],
+    "previewPly": 3,
+    "text": {
+      "hi": {
+        "title": "क्वीन्स गैम्बिट",
+        "steps": [
+          "क्वीन्स गैम्बिट सीखते हैं। प्यादा d4 पर लाओ।",
+          "अब c4। आप किनारे का प्यादा देकर मेरा बीच वाला प्यादा हटाना चाहते हो।",
+          "अब घोड़ा c3 पर। d5 पर दबाव बढ़ाओ।",
+          "अब बिशप g5 पर। मेरा f6 वाला घोड़ा d5 को बचा रहा है, आप उसी को बाँध रहे हो।",
+          "अब e3। c4 को सहारा मिला और दूसरा बिशप खुला।",
+          "अब घोड़ा f3 पर। लगभग सारे मोहरे बाहर, अब कैसल की तैयारी।"
+        ],
+        "win": "ओपनिंग पूरी। योजना है रूक को c1 पर लाना और c लाइन पर दबाव बनाना। अब आप खेलो।"
+      },
+      "en": {
+        "title": "Queen's Gambit",
+        "steps": [
+          "Let us learn the Queen's Gambit. Move the pawn to d4.",
+          "Now c4. You offer a side pawn to remove my centre pawn.",
+          "Now the knight to c3. Add pressure on d5.",
+          "Now the bishop to g5. My knight on f6 defends d5, and you pin it.",
+          "Now e3. It supports c4 and opens the other bishop.",
+          "Now the knight to f3. Your pieces are nearly all out. Get ready to castle."
+        ],
+        "win": "The opening is done. The plan is rook to c1 and pressure on the c file. Now you play."
+      }
+    }
+  },
+  {
+    "id": "caro",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bp",
+    "goal": "line",
+    "line": [
+      "e4",
+      "c6",
+      "d4",
+      "d5",
+      "Nc3",
+      "dxe4",
+      "Nxe4",
+      "Bf5",
+      "Ng3",
+      "Bg6",
+      "h4",
+      "h6"
+    ],
+    "previewPly": 4,
+    "text": {
+      "hi": {
+        "title": "कारो कान",
+        "steps": [
+          "कारो कान सीखते हैं। इस बार आप काले हो। मैंने e4 खेला, आप c6 खेलो। ये अगली चाल d5 की तैयारी है।",
+          "अब d5। मेरे बीच पर सीधा हमला, और पीछे c6 का सहारा।",
+          "अब d5 वाले प्यादे से e4 पर मारो।",
+          "अब बिशप f5 पर। ये खुलकर बाहर आया और मेरे घोड़े पर हमला भी किया।",
+          "मैंने बिशप पर हमला किया। उसे g6 पर हटाओ।",
+          "ध्यान दो, मैं h5 खेलकर आपका बिशप फँसाना चाहता हूँ। h6 खेलो, ताकि बिशप के पास h7 पर जगह रहे।"
+        ],
+        "win": "ओपनिंग पूरी। आपकी जमावट मज़बूत है। योजना है घोड़े d7 और f6 पर, फिर e6 और कैसल। अब आप खेलो।"
+      },
+      "en": {
+        "title": "Caro-Kann",
+        "steps": [
+          "Let us learn the Caro-Kann. This time you are Black. I played e4, you play c6. It prepares d5.",
+          "Now d5. A direct hit on my centre, with c6 behind it.",
+          "Now take on e4 with the d5 pawn.",
+          "Now the bishop to f5. It comes out freely and attacks my knight.",
+          "I attacked your bishop. Move it back to g6.",
+          "Careful, I want to play h5 and trap your bishop. Play h6, so that it has the h7 square."
+        ],
+        "win": "The opening is done. Your position is solid. The plan is knights to d7 and f6, then e6 and castle. Now you play."
+      }
+    }
+  },
+  {
+    "id": "fork",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "best",
+    "fen": "r3k2r/ppp2ppp/2n5/3N4/8/8/PPP2PPP/R3K2R w KQkq - 0 1",
+    "best": "Nxc7+",
+    "text": {
+      "hi": {
+        "title": "फोर्क",
+        "steps": [
+          "मिडिलगेम का पहला हथियार, फोर्क। एक मोहरा, दो निशाने। देखो, आपका घोड़ा कहाँ जाकर मेरे किंग और रूक दोनों पर हमला करेगा?"
+        ],
+        "win": "फोर्क में सामने वाला एक ही मोहरा बचा सकता है। हर चाल पर देखो, घोड़ा कहाँ दो निशाने लगा सकता है।"
+      },
+      "en": {
+        "title": "Fork",
+        "steps": [
+          "The first weapon of the middlegame is the fork. One piece, two targets. Where can your knight attack my king and rook together?"
+        ],
+        "win": "In a fork only one piece can be saved. On every move, look for a square where your knight hits two targets."
+      }
+    }
+  },
+  {
+    "id": "pin",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "best",
+    "fen": "4k2r/8/3p4/4n3/8/8/3P2PP/4R1K1 w - - 0 1",
+    "best": "d4",
+    "text": {
+      "hi": {
+        "title": "पिन",
+        "steps": [
+          "मेरा घोड़ा बँधा हुआ है। वो हटा, तो पीछे मेरा किंग रूक के सामने आ जाएगा। अब इस बँधे घोड़े पर सबसे सस्ते मोहरे से हमला करो।"
+        ],
+        "win": "जो मोहरा हिल नहीं सकता, उस पर और हमला करो। पिन का यही फ़ायदा है।"
+      },
+      "en": {
+        "title": "Pin",
+        "steps": [
+          "My knight is pinned. If it moves, my king is open to your rook. Attack the pinned knight with your cheapest piece."
+        ],
+        "win": "When a piece cannot move, attack it again. That is the power of a pin."
+      }
+    }
+  },
+  {
+    "id": "backrank",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "mate",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "best": "Rd8#",
+    "text": {
+      "hi": {
+        "title": "आखिरी लाइन की मात",
+        "steps": [
+          "मेरा किंग अपने ही प्यादों के पीछे बंद है। एक चाल में मात ढूँढो।"
+        ],
+        "win": "मेरा किंग अपने ही प्यादों के पीछे फँस गया। अपने गेम में एक प्यादा आगे करके किंग के लिए खिड़की बनाओ।"
+      },
+      "en": {
+        "title": "Back rank mate",
+        "steps": [
+          "My king is shut in behind its own pawns. Find mate in one."
+        ],
+        "win": "My king was trapped behind its own pawns. In your games, push one pawn to give your king a window."
+      }
+    }
+  },
+  {
+    "id": "opera",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wq",
+    "goal": "mate",
+    "fen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16",
+    "best": "Qb8+",
+    "text": {
+      "hi": {
+        "title": "ओपेरा गेम",
+        "steps": [
+          "ये मशहूर ओपेरा गेम है, पॉल मॉर्फी ने अठारह सौ अट्ठावन में खेला था। दो चाल में मात है। इशारा, सबसे महँगा मोहरा देने से मत डरो।"
+        ],
+        "win": "मॉर्फी ने क्वीन दे दी, क्योंकि मात सबसे बड़ी चीज़ है। हर मोहरा हमले में शामिल था।"
+      },
+      "en": {
+        "title": "Opera Game",
+        "steps": [
+          "This is the famous Opera Game, played by Paul Morphy in 1858. There is mate in two. Hint, do not fear giving up your most valuable piece."
+        ],
+        "win": "Morphy gave up his queen because checkmate is worth more than any piece. Every piece joined the attack."
+      }
+    }
+  },
+  {
+    "id": "sacrifice",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wb",
+    "goal": "best",
+    "fen": "r1bq1rk1/pppn1ppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1",
+    "best": "Bxh7+",
+    "text": {
+      "hi": {
+        "title": "किंग पर हमला",
+        "steps": [
+          "अब किंग पर हमला। मेरे किंग के पास बचाव का घोड़ा नहीं है। आपके बिशप, घोड़ा और क्वीन, तीनों वहाँ पहुँच सकते हैं। पहली चाल कौन सी होगी?"
+        ],
+        "win": "बिशप देकर किंग बाहर आ गया। अब घोड़ा g5 पर और क्वीन h5 पर आती है। हमला तभी करो जब तीन मोहरे साथ हों।"
+      },
+      "en": {
+        "title": "King attack",
+        "steps": [
+          "Now an attack on the king. No knight guards my king. Your bishop, knight and queen can all get there. What is the first move?"
+        ],
+        "win": "The bishop dragged the king out. Next come the knight to g5 and the queen to h5. Attack when three pieces can join."
+      }
+    }
+  },
+  {
+    "id": "opposition",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wk",
+    "goal": "queen",
+    "fen": "8/4k3/8/3K4/8/4P3/8/8 w - - 0 1",
+    "best": "Ke5",
+    "text": {
+      "hi": {
+        "title": "अपोज़ीशन",
+        "steps": [
+          "एंडगेम का सबसे ज़रूरी सबक, अपोज़ीशन। जब दोनों किंग आमने सामने हों, तो जिसकी बारी है उसी को हटना पड़ता है। ऐसी चाल ढूँढो कि हमारे किंग आमने सामने आ जाएँ और बारी मेरी हो। यहाँ सिर्फ़ एक चाल जीतती है।"
+        ],
+        "win": "किंग आगे, प्यादा पीछे। अपोज़ीशन लेकर ही रास्ता खुलता है।"
+      },
+      "en": {
+        "title": "Opposition",
+        "steps": [
+          "The most important endgame lesson, the opposition. When the kings face each other, whoever must move has to give way. Find the move that puts our kings face to face with me to move. Only one move wins here."
+        ],
+        "win": "King in front, pawn behind. The opposition is what opens the road."
+      }
+    }
+  },
+  {
+    "id": "lucena",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "queen",
+    "fen": "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "रूक का पुल",
+        "steps": [
+          "रूक एंडगेम, लुसेना पोज़ीशन। आपका प्यादा क्वीन बनने से एक कदम दूर है, पर आपका किंग रास्ते में है। पहले मेरे किंग को दूर भगाओ, फिर रूक से पुल बनाओ।"
+        ],
+        "win": "पुल बनाकर रूक ने चेक रोक लिए। रूक एंडगेम में ये तरीका बार बार काम आता है।"
+      },
+      "en": {
+        "title": "Rook bridge",
+        "steps": [
+          "A rook endgame, the Lucena position. Your pawn is one step from becoming a queen, but your own king is in the way. First push my king away, then build a bridge with the rook."
+        ],
+        "win": "The rook built a bridge and stopped the checks. You will use this again and again."
+      }
+    }
+  },
+  {
+    "id": "queenmate",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wq",
+    "goal": "mate",
+    "fen": "8/8/8/4k3/8/8/4K3/1Q6 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "क्वीन से मात",
+        "steps": [
+          "क्वीन और किंग से मात देना सीखो। क्वीन से मेरे किंग का डिब्बा छोटा करते जाओ, फिर अपना किंग पास लाओ। ध्यान रहे, मेरे पास चलने की जगह बचे, वरना स्टेलमेट हो जाएगा।"
+        ],
+        "win": "डिब्बा छोटा करो, किंग को पास लाओ, फिर मात। यही तरीका हर बार चलेगा।"
+      },
+      "en": {
+        "title": "Queen mate",
+        "steps": [
+          "Learn to mate with queen and king. Use the queen to shrink the box around my king, then bring your own king closer. Leave me a move, or it is stalemate."
+        ],
+        "win": "Shrink the box, bring the king, give mate. It works every time."
+      }
+    }
+  }
+]

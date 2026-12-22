@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prototype": "node scripts/serve-prototype.mjs",
-    "licences": "node scripts/check-licences.mjs"
+    "licences": "node scripts/check-licences.mjs",
+    "verify-content": "node scripts/verify-content.ts"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^5.3.1",
