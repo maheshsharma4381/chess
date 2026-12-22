@@ -1,0 +1,24 @@
+# Licences
+
+Every component shipped in the app, its licence and where it comes from (PRD section 4).
+The app shows the same list in Settings → Licences. Re-check before launch.
+
+The client app code in this repository is offered under the **GNU GPL v3 or later**, because it ships Stockfish (owner decision D1, default "open").
+The server, the academy dashboard, the brand and the reviewed lesson text are kept separate.
+
+| Component | Used for | Licence | Source |
+|---|---|---|---|
+| Stockfish.js 19 lite, single-threaded | Engine, in a Web Worker | GPLv3 | https://github.com/nmrugg/stockfish.js |
+| chess.js | Rules, legal moves, PGN | BSD-2-Clause | https://github.com/jhlywa/chess.js |
+| React, React DOM | Interface | MIT | https://github.com/facebook/react |
+| Chessnut pieces (default) | Piece design | Apache 2.0, by Alexis Luengas | https://github.com/lichess-org/lila/tree/master/public/piece/chessnut |
+| Fantasy, Celtic, Spatial pieces | Piece designs | MIT, by Maurizio Monge | https://github.com/lichess-org/lila/tree/master/public/piece |
+| RhosGFX pieces | Piece design | CC0 1.0 | https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx |
+| Cburnett pieces ("Classic") | Piece design, only while the app is open source | GPLv2+, by Colin M.L. Burnett | https://github.com/lichess-org/lila/tree/master/public/piece/cburnett |
+| Baloo 2 (via @fontsource/baloo-2) | Heading font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Baloo+2 |
+| Mukta (via @fontsource/mukta) | Text font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Mukta |
+
+Development only (not shipped): Vite, Vitest, Playwright, TypeScript, fake-indexeddb (MIT / Apache 2.0).
+
+`npm run licences` checks every production dependency against the allowed list and fails CI otherwise.
+Nothing marked NC (non-commercial) may be added.

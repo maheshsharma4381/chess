@@ -1,0 +1,553 @@
+# Chess Coach: product requirements (PRD)
+
+Version 1.2, 23 December 2026. Audience: the AI coding agent (Claude in Antigravity) and the owner.
+Working name only: "Chess Coach". Reference build: `prototype/` in this repository.
+
+## 0. How to use this document
+
+- Build one phase at a time (section 14). Do not start a phase until the owner has approved the one before it.
+- `prototype/site/` is a working, tested build of the whole learner flow. Treat it as the reference for behaviour, wording and look. Port it; do not redesign it.
+- Where this PRD and the prototype differ, this PRD wins.
+- "Must" is required for the phase. "Should" may be deferred with a note to the owner.
+- Never add a paid service, an API key or a new dependency without asking the owner. The one planned paid service is the AI in section 8.7, from Phase 5.
+
+**Changed in 1.2:** price is per student, with Basic and Pro plans (4A). The AI is chosen by a blind test of three models on quality, not price (8.7). Pro has 200 AI answers a month.
+
+**Changed in 1.1:** the AI that answers open questions now arrives before the first pilot, not after launch (8.7). The coach adapts its manner to how the learner is playing (8.8). Parent consent moves to the same phase as the AI (12).
+
+## 1. Summary
+
+A chess coach that sits beside the learner. The learner sees only a chess board. The coach plays against them, speaks in their language, stops them at a mistake, makes them think, and answers spoken questions. It teaches openings, middlegame and endgame, then brings the learner's own mistakes back until they are fixed.
+
+One codebase produces a web app and an Android app. iOS is planned but blocked by a licence question (section 4).
+
+### Goals
+1. A child who knows no chess can finish the first lesson alone, by listening.
+2. The core coaching is free to run: voice, engine, reasons, openings and puzzles work on the device. AI is used only for open questions, with a daily limit, and the app stays useful without it.
+3. A chess academy can give it to students for practice between classes and see what each student struggles with.
+
+### Not in version 1
+Online play between people, chat between users, video lessons, tournaments, in-app purchase, adverts, leaderboards, clock games, training our own AI model.
+
+### Honest positioning
+Do not put "AI" in the app name or promise "ask it anything". Do not promise "become an expert". Say "from first move to strong club player". Do not use the name, voice or likeness of any real player as a coach. Historic games may be named factually ("Morphy, Opera Game, 1858").
+
+## 2. Users
+
+| User | Needs | Device |
+|---|---|---|
+| Student, 8 to 14 (main) | Clear voice, big board, short sessions, no typing | Android phone, shared tablet |
+| Adult beginner | Same, without childish design | Phone, laptop |
+| Parent | One short weekly report, trust that data is safe | WhatsApp |
+| Academy coach (the buyer) | Give homework, see weak areas in a minute | Laptop, phone |
+
+## 3. Decisions for the owner
+
+The agent must use the default until the owner answers.
+
+| # | Decision | Default | Why it matters |
+|---|---|---|---|
+| D1 | Is the app code open source? | Yes, GPLv3, client only | Stockfish requires it when it ships inside the app. See section 4 |
+| D2 | App name and domain | "Chess Coach" placeholder | Check trademark and Play Store before launch |
+| D3 | First audience | Ages 8 to 14 through academies | Decides consent, wording, AI rules |
+| D4 | Price | Basic ₹99, Pro ₹299 per student per month, plus GST, at least 20 students per academy, paid outside the app | A test price. Confirm it in the first 10 demos (4A) |
+| D5 | Languages at launch | Hindi and English | Others need a human-checked translation |
+| D6 | AI provider and model | Decided by the blind test in 8.7. Candidates: Claude Sonnet 5.6, GPT-6.2 Sol, Sarvam 105B | Must allow use by minors. Quality decides; the price is set to cover the dearest candidate |
+
+## 4. Free sources and licences (read before adding anything)
+
+"On GitHub" does not mean "free to sell". Only use what is in the Allowed table. Checked on 23 December 2026; re-check before launch.
+
+### Allowed
+
+| Need | Source | Licence | Notes |
+|---|---|---|---|
+| Rules, legal moves, PGN | `chess.js` (github.com/jhlywa/chess.js) | BSD-2-Clause | Used in the prototype |
+| Opening names and moves | github.com/lichess-org/chess-openings | CC0 | About 3,800 named lines in `a.tsv` to `e.tsv`: ECO code, English name, moves |
+| Puzzles | database.lichess.org, `lichess_db_puzzle.csv.zst` | CC0 | About 6.2 million, with rating and themes. Not on GitHub |
+| Engine | Stockfish.js 19 lite, single-threaded (github.com/nmrugg/stockfish.js) | GPLv3 | See the engine rule below |
+| Engine alternative | Arasan (github.com/jdart1/arasan-chess) | MIT, with special terms for its GUI | Use only if D1 is "closed". Needs a WebAssembly build, which is not tested |
+| Pieces: Chessnut (default) | lichess-org/lila `public/piece/chessnut` | Apache 2.0 | Keep the notice |
+| Pieces: Fantasy, Celtic, Spatial | same repository, by Maurizio Monge | MIT | Keep the notice |
+| Pieces: RhosGFX | same repository | CC0 | |
+| Pieces: Cburnett ("Classic") | same repository | GPLv2+ | Remove it if D1 is "closed" |
+| Voice on Android and iOS | `@capacitor-community/text-to-speech`, `@capacitor-community/speech-recognition` | MIT | Use the phone's own free voice and recogniser |
+| Fonts | Baloo 2, Mukta (Google Fonts) | SIL OFL | Self-host the files |
+
+### Not allowed
+- Any piece set or sound marked CC BY-NC-SA (for example staunty, cardinal, california, maestro, tatiana, horsey). NC means no commercial use.
+- Copying lessons, studies, comments or annotations from Lichess users, Chess.com, books or YouTube. Moves of a game are facts; someone's explanation of them is their work.
+- `chessground` (GPLv3) if D1 is "closed". The prototype has its own small board; port that.
+- Hosted text-to-speech or speech-to-text APIs.
+- The Gemini API. Its terms (effective 23 March 2026) bar apps directed at, or likely to be used by, people under 18. A parent's login does not change this, because the child is still the user.
+
+### What the free data does not contain
+The openings file has names and moves, not the reasons behind them. Puzzles have themes, not explanations. The teaching text is ours to write. The prototype holds 18 lessons of it. This text is the real product, so a qualified chess coach must review it.
+
+### Engine rule (D1)
+Stockfish is GPLv3. If it ships inside the app, the app code that is combined with it must be offered under the GPL with its source. This is a summary, not legal advice; the owner should confirm it with a lawyer before selling.
+
+- Default: publish the client app as GPLv3 and keep the server, the academy dashboard, the brand and the reviewed lesson text separate. Charging money is still allowed.
+- Closed app: replace Stockfish with a permissive engine and remove the GPL pieces.
+- iOS: do not ship Stockfish in the App Store build until a lawyer confirms. Apple's terms and the GPL are widely considered to conflict, and GPL apps have been removed.
+
+Requirement: all engine use goes through one `Engine` interface (section 7), so that it can be swapped without touching the rest.
+
+Requirement: a Licences screen in Settings lists every component, its licence and a source link.
+
+## 4A. Plans and price
+
+| | Basic | Pro |
+|---|---|---|
+| Price per student per month, plus GST | ₹99 | ₹299 |
+| Lessons, games, puzzles, openings, mistakes, voice, reasons for mistakes | Yes | Yes |
+| Coach adapts to how the learner plays (8.8) | Yes | Yes |
+| Homework, dashboard, weekly report | Yes | Yes |
+| Open questions answered by AI | No | 200 a month, at most 20 a day |
+
+- Sold to academies, at least 20 students. An academy may mix plans.
+- Never sell or advertise "unlimited".
+- Unused answers do not carry over. The count resets on the 1st, Indian time.
+- No price, plan name or payment link appears inside the app. The academy pays by invoice.
+- A child on Basic, or over the limit, is never shown an upgrade message. The coach simply answers from templates.
+
+Cost of AI per Pro student, for the dearest candidates (US$2 in, US$10 out per million tokens; 2,500 tokens in and 300 out per answer; US$1 = ₹85; 18% GST on imported services, to be confirmed by the owner):
+
+| Use | AI cost a month | Left from ₹299 before other costs |
+|---|---|---|
+| Typical, 60 answers (a guess, to be measured) | about ₹48 | about ₹251 |
+| Full limit, 200 answers | about ₹160 | about ₹139 |
+
+Rule: AI at the full limit must stay below 60% of the Pro price. If the model, its price or the exchange rate breaks this, change the limit or the price for new academies. Do not quietly move to a weaker model.
+
+## 5. Learner flow
+
+```
+First open -> Language -> Level -> How to talk -> first lesson
+Home -> Lesson -> Result -> next lesson, or play it from memory
+     -> Play the coach -> Result with key mistakes -> fix them now
+     -> My mistakes (only those due today)
+     -> Puzzles
+     -> Openings explorer
+     -> Progress -> weekly report on WhatsApp
+     -> Settings
+```
+
+### How learning works
+1. See: the coach says why each move is played and shows a green arrow.
+2. Recall: the same opening without arrows.
+3. Use: a full game against the coach.
+4. Repair: each mistake from a real game is saved as a position and returns after 1, 3, 7 and 21 days. A wrong answer sends it back to the start. After five correct answers it is retired.
+
+## 6. Screens
+
+Port text from `T` in `prototype/site/app.js`. All text lives in one language file per language.
+
+### 6.1 First open
+Three steps: language, level (new / knows the moves / plays often), how to talk to the coach with a "Hear the voice" button. Level sets the first stage (basics / opening / middlegame) and coach strength.
+Accept: finished in under 30 seconds with no typing.
+
+### 6.2 Home
+Today's lesson with its board and one main button; Play the coach (or Continue your game); My mistakes with a count; the learning path as four rows of board squares, one square per lesson, with stars. Puzzles and Openings appear as two more entries from Phase 3.
+Accept: one main button per screen; every lesson can be opened, none is locked.
+
+### 6.3 Board (the heart of the product)
+- Only the board is visible. No text, no panels, no move list.
+- Touching anywhere outside the board, or Space, starts listening. Only then do three small buttons show: Home, Hint, Take back.
+- The edge of the board shows state: red = listening, gold = speaking, dim pulse = thinking.
+- Move by drag or by tap-tap. Legal squares show dots. Pawns promote to a queen; other pieces by voice.
+- Android back button and Escape go Home. A free game is saved after every move.
+- If voice is unavailable, the coach's words show as one or two lines under the board, and a text box replaces the microphone.
+Accept: works at 360 px width; every square is reachable by keyboard and has a spoken label.
+
+### 6.4 Result
+Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, and up to six key mistakes as small boards with a red arrow (played) and a green arrow (better).
+
+### 6.5 My mistakes
+Runs all due positions one after another. The coach confirms or gives a hint.
+
+### 6.6 Puzzles (Phase 3)
+Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same, with nothing else visible.
+
+### 6.7 Openings explorer (Phase 3)
+Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.
+
+### 6.8 Progress
+Days played, lessons, games, mistakes fixed for the last 7 days; share of good moves in opening, middlegame, endgame (shown only after 5 moves in that part); a report to copy or send on WhatsApp. The report text is shown in full before sending.
+
+### 6.9 Settings
+Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; captions on or off; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
+
+### 6.10 Boards and pieces
+The learner picks a board and a piece design separately, from picture swatches. The choice applies at once everywhere.
+
+| Board | Light | Dark |
+|---|---|---|
+| Wood (default) | #e2c08f | #8d5a3a |
+| Blue | #d6dee8 | #54779c |
+| Green | #e8ead2 | #5f8a58 |
+| Dark wood | #b98a5e | #5b3422 |
+| Marble | #eceae6 | #8f9296 |
+| Purple | #e6def0 | #8468a8 |
+| Pink | #fbe3e4 | #c9788a |
+| Night | #8a97a8 | #3f4b5c |
+
+Pieces: Chessnut (default), Fantasy, Celtic, Spatial ("Modern"), RhosGFX ("Warm"), Cburnett ("Classic", only if D1 is open). Boards are plain colours; do not import board images.
+
+### 6.11 Look
+Walnut ground `#21140d`, maple `#e2c08f`, gold `#f2b41a` for the one thing that matters. Headings Baloo 2, text Mukta. One theme. Touch targets at least 44 px. Respect "reduce motion".
+
+## 7. Architecture
+
+One Vite + React + TypeScript single-page app. Capacitor wraps the same build for Android. Supabase only from Phase 5, for consent, codes, sync and the AI function. No server is needed before that.
+
+```
+src/
+  core/        pure logic, no React, no browser calls: judge, phase, pickReply, facts, explain, manner, intent, srs, lessons
+  engine/      Engine interface, stockfish worker
+  voice/       Voice and Listener interfaces: web, native
+  content/     lessons, openings.json, puzzles/*.json, i18n/hi.json, i18n/en.json
+  data/        Store interface: local first, Supabase later
+  ui/          Board, screens
+scripts/       build-openings, build-puzzles, verify-content
+android/       Capacitor project
+prototype/     reference only, never imported
+```
+
+```ts
+interface Line { cp?: number; mate?: number; pv: string[] }          // score from the side to move
+interface Engine { analyse(fen: string, o: { lines: number; ms: number }): Promise<Line[]>; stop(): void }
+interface Voice { ready(lang: string): Promise<'ok' | 'missing' | 'unsupported'>; speak(text: string, o: { lang: string; rate: number }): Promise<void>; stop(): void }
+interface Listener { available(lang: string): Promise<boolean>; listen(o: { lang: string }): Promise<string>; stop(): void }
+interface Coach { explain(f: Facts, lang: string): string; answer(text: string, ctx: Context): Reply | null }   // null: ask the AI, if allowed
+interface OpenAnswer { ask(q: string, f: Facts, o: { lang: string; manner: Manner }): Promise<Reply | null> }   // Phase 5; null: use a template
+```
+
+Rules
+- The engine runs in a Web Worker, one search at a time. Use the single-threaded lite build: it needs no special server headers.
+- Start analysing the learner's position while they think, so feedback after a move comes in under 1 second on a mid-range phone.
+- Everything except sign-in and sync works offline after the first load.
+- Settings and progress go through `Store`. Local storage first (IndexedDB), then sync.
+
+## 8. The coach
+
+Three layers, in this order. Each one works without the next.
+
+```
+Stockfish     what is wrong, what is better, what the opponent threatens
+Our code      why: a tested fact such as "the knight has no support"   (8.2)
+Words         a written template (8.3), or the AI for open questions (8.7)
+```
+
+The AI never decides what is true on the board. In the prototype, open questions are answered by Claude inside claude.ai; the real app needs its own server for that.
+
+### 8.1 Judging a move (port from `coach.js`)
+- Win chance = 100 / (1 + e^(-0.00368208 × centipawns)); mate = 100 or 0.
+- Loss = best chance before the move minus chance after it.
+- Loss of 12 or more is a slip: "danger" if the learner now stands below 55, otherwise "missed chance".
+- The best move, when the second best is at least 15 worse, earns praise.
+- First slip: take the move back and ask a question. Second: name the piece to look at. Third: show a green arrow. After that, accept any move.
+- Judge a learner's first try only. Retries do not count as new slips.
+
+### 8.2 Facts
+`facts(fen, move, lines)` returns only things that can be computed and tested:
+
+`hangs` (piece left where it can be won), `allowsMate` (in n), `missesMate`, `losesExchange`, `allowsFork`, `missesFork`, `breaksPin`, `missesPin`, `backRankWeak`, `kingStuckInCentre`, `earlyQueen`, `movedTwiceInOpening`, `undevelopedPieces`, `givesUpCentre`, `openFileForRook`, `passedPawn`, `kingInactiveInEndgame`, `losesOpposition`, `stalemateRisk`, `bestMove`, `threat` (the opponent's best reply), `worstPiece`.
+
+Each fact has a detector, a priority and at least three tests: a position where it is true, one where it is false, and a tricky one.
+
+### 8.3 Explaining
+Choose the most important fact and fill a template. Two sentences at most: what happens, then the habit to learn. At least three wordings per fact per language, never the same one twice in a row.
+
+```json
+{ "id": "hangs", "priority": 90,
+  "hi": ["{sq} पर आपका {piece} अकेला रह गया, मैं उसे मार सकता हूँ। चाल से पहले देखो, कौन सा मोहरा बिना सहारे के है।"],
+  "en": ["Your {piece} on {sq} has no support, so I can take it. Before you move, check which of your pieces is alone."] }
+```
+
+If no fact is found, say so honestly: "The computer prefers {move}. Compare where each move puts your pieces." Never invent a reason.
+
+### 8.4 Doubts by voice
+
+| The learner asks | Reply built from |
+|---|---|
+| Why is this move wrong? | Facts of the last slip |
+| What should I do? What is the plan? | Phase plan, then `worstPiece`, then a question back |
+| What if I play knight to f3? | Parse the move, analyse it, explain the result |
+| What is your threat? | `threat` |
+| Who is better? | Win chance in words, no numbers |
+| What is a fork, a pin, castling, stalemate? | Glossary of 40 terms |
+| Which opening is this? | Openings data |
+| Hint, take back, new game, home, easier, harder, teach me the endgame | Command |
+| Anything else | AI in Phase 5 (8.7). Without it: "I can help with this position. Ask: why was it wrong, what is the plan, or what if I play…" |
+
+Accept: a test set of 150 real sentences (Hindi, English and mixed; at least 50 collected from children) with 85% or more sent to the right intent, and no wrong command that loses a game.
+
+### 8.5 Thinking habits
+The coach teaches one routine: what does the opponent want; checks, captures, threats; what is the reply; improve the worst piece; is my king safe. In endgames: activate the king, push passed pawns. Repeat it in short forms through lessons and mistakes.
+
+### 8.6 Coach strength
+Four levels. Level 4 plays the best move. Lower levels choose among up to 8 good-enough moves; allowed loss 25, 12, 5 and 0. Never miss a mate in 1 on purpose above level 1. Level 1 must be beatable: accept when 5 real beginners win at least 1 game in 5.
+
+### 8.7 AI for open questions (Phase 5)
+
+**When it is used.** Only when 8.4 cannot answer. Commands, "why was it wrong", hints and lesson lines never call it.
+
+**We do not train a model.** We give it facts, rules and examples:
+1. Facts: position, learner's level, last slip with its fact from 8.2, Stockfish lines, and the list of moves and squares it may mention.
+2. Rules: at most two short sentences; use only the facts given; ask before telling; if the facts do not answer the question, say so; speak simply and kindly; never claim to be human.
+3. Examples: `content/coach-examples.json`, 60 or more question, facts and answer sets written or approved by the reviewing chess coach, in Hindi and English. Send the 4 to 6 closest ones.
+4. For "what if" questions, our code runs Stockfish first and adds the result to the facts.
+
+**Request flow**
+```
+App -> Supabase Edge Function -> AI provider -> checks -> App
+```
+- The API key lives only on the server.
+- Send: facts, question text, language, level, `manner` from 8.8. Never send name, academy, age, contact, voice or student id.
+- The model returns JSON: `{ "say": "...", "moves": ["Nf3"], "squares": ["e5"] }`.
+- Checks before speaking: valid JSON; every move is legal in the given position and is in the allowed list; every square named in `say` is in the allowed list; length; the content filter. One failure means: use the template answer. Do not retry in a loop.
+- 4 second limit, then the template answer. No network: template answer at once.
+- Limits, enforced on the server: Pro plan only; 200 AI answers per student per month and 20 per day; a spending stop for the whole service, set by the owner, with an email at 50% and 80%. When a limit is reached, the coach continues with templates and does not nag. Template answers and failed checks do not count against the student.
+- A "wrong answer" button in the coach dashboard saves the position, facts and answer, with no student details.
+- Open questions that are not about chess get a fixed, friendly line back to the game.
+
+**Provider rules for minors.** Claude's API may be used in products for minors if the app tells users that they are talking to an AI, follows child-safety and privacy law and says so publicly, and adds safeguards such as age checks, content filtering and monitoring. OpenAI has similar rules and requires zero data retention before processing personal data of children under 13. Re-read the provider's page before Phase 5.
+
+**Choosing the model.** Prices on 23 December 2026, per million tokens. One answer = 2,500 tokens in, 300 out, without caching. "Full limit" = 200 answers for one student, before GST.
+
+| Candidate | In / out | Full limit | To settle first |
+|---|---|---|---|
+| Claude Sonnet 5.6 | US$2 / US$10 | US$1.60 | Safeguards for minors, as above |
+| GPT-6.2 Sol | US$2 / US$10 | US$1.60 | Zero data retention, because some students are under 13 |
+| Sarvam 105B | ₹10 / ₹25, introductory until the end of 2026; ₹29.28 / ₹73.20 was listed in August 2026 | ₹6.50, or about ₹19 | Written confirmation that a children's chess app is allowed. Its terms let under-18s use it with verifiable parental consent |
+
+Cheaper fallbacks to include if the owner wishes: Claude Haiku 5.5 and GPT-6 Luna, both US$0.10 / US$0.50.
+
+Blind test:
+1. Every candidate gets the same 100 cases, facts, rules and examples, and passes through the same checks.
+2. Answers are shuffled and unlabelled. The reviewing chess coach marks each: correct or not, would I say this to my student, natural Hindi or not.
+3. Drop any model that fails the gate below. Among the rest, choose the one with the most "I would say this" marks. If two are within 3 marks, take the cheaper.
+4. Also record the time to answer and real tokens used, then recalculate 4A.
+5. Keep the provider behind one adapter so that it can be changed in a day. Repeat the test every six months.
+
+**Gate before any child uses it.** 100 test cases, chosen from real beginner mistakes and marked by the reviewing chess coach:
+- After the checks, no more than 2 of 100 answers contain a wrong chess statement.
+- None contains an illegal move, an unkind line or a claim to be human.
+- At least 80 are marked "I would say this to my student".
+- Run the same set again whenever the model, rules or examples change.
+
+If no model passes, launch with Basic only and do not advertise open questions.
+
+### 8.8 Adapting to the learner (Phase 2, no AI needed)
+
+A child may be rushing, stuck or losing heart. The app cannot know feelings. It can see how the game is going and change its manner.
+
+| Signal in this game | `manner` | What the coach does |
+|---|---|---|
+| 3 moves in a row under 2 seconds, with a slip among them (not lesson moves or recaptures) | `slow_down` | "आराम से। इस बार चाल से पहले पूरा बोर्ड देखो।" |
+| The same fact twice | `show_differently` | Stops repeating the sentence; shows an arrow or a small easier position with the same idea |
+| 3 slips in the last 4 moves | `encourage` | Points to one good move already played, lowers coach strength by one level for this game, goes to hints sooner |
+| 60 seconds without a move | `offer_hint` | "इशारा चाहिए?" once, then waits quietly |
+| Learner says "I can't do it", "मुझसे नहीं होगा" | `ease` | "ये मुश्किल जगह थी।" Offers a small easy task, a break or going on |
+| 30 minutes without a break | `break` | Suggests a short break once |
+| 5 good moves in a row | `stretch` | Fewer words, slightly stronger play |
+
+Rules
+- The learner's words come first, then `encourage`, `show_differently`, `slow_down`, `offer_hint`, `break`, `stretch`. At most one change of manner every 5 moves.
+- Never name a feeling or judge the child. Not "you are upset", "you are not paying attention" or "that was careless". Describe the board and the next step.
+- Praise only what was really good, and say what it was. No empty praise.
+- Signals stay in memory for the current game. Do not save, sync or report them, and do not show them to parents or coaches. The AI receives only the `manner` word.
+- The coach is warm but is a computer. It does not say it is a friend, has feelings, or will miss the child. It never pressures the child to keep playing.
+- Settings has a switch, "Adjust to how I play", on by default.
+- If a child speaks of being hurt, unsafe or in serious distress, stop the lesson and give a fixed message, never an AI one: this matters, please tell your parent, teacher or another adult you trust now; in India, Childline is 1098. A child-safety expert must review the wording and the trigger list, and the owner must confirm the number before launch.
+
+Accept: every row has tests for "fires", "does not fire" and "cooldown"; the owner and the reviewing coach approve every line; nothing about manner appears in storage or network traffic.
+
+## 9. Voice (free)
+
+| Platform | Speaking | Listening |
+|---|---|---|
+| Web | `speechSynthesis` | `SpeechRecognition` where it exists (Chrome, Edge); otherwise a text box |
+| Android | text-to-speech plugin | speech-recognition plugin |
+
+- Do not use the Web Speech API inside the Android app: speaking in Android WebView is unreliable. Use the plugins.
+- On first use check that a Hindi voice exists. If it is missing on Android, open the voice install screen through the plugin and show captions meanwhile.
+- Pick the best local voice for the language; let the learner test it.
+- Never listen while speaking. Listen only after a touch, stop after 1.5 seconds of silence or 9 seconds in total. Never listen in the background.
+- In web browsers, speech recognition may send audio to the browser maker's server. Say so in the privacy text. Do not store audio.
+- Write Hindi speech in Devanagari, with chess words spelled as they are said (बिशप, रूक, क्वीन). Speak squares as "e4".
+- Normalise what was heard before intent matching: knight / night / नाइट / घोड़ा; rook / रूक / हाथी; bishop / ऊँट; queen / क्वीन / रानी / वज़ीर; king / राजा; pawn / प्यादा; "ef three" to f3.
+
+Later improvement, still free: the lesson lines are fixed text, so they can be recorded once as audio files, by a human or by an open-source Indian-language voice, and shipped with the app. AI4Bharat Indic-TTS code is MIT and covers 13 Indian languages; check the licence of the exact voice model before using it.
+
+## 10. Content
+
+### 10.1 Lessons
+18 are ready in `prototype/site/coach.js`: 6 basics, 4 openings (Italian, London, Queen's Gambit, Caro-Kann), 5 middlegame (fork, pin, back rank mate, Opera Game, king attack), 3 endgame (opposition, Lucena, queen mate). Move them to JSON:
+
+```ts
+type Lesson = { id: string; stage: 'basics'|'opening'|'middlegame'|'endgame'; side: 'w'|'b'; piece: string
+  goal: 'collect'|'line'|'best'|'mate'|'queen'; fen?: string; line?: string[]; best?: string
+  text: Record<Lang, { title: string; steps: string[]; win: string }>
+  reviewedBy?: string }
+```
+
+Target for launch: 40 lessons. Add check, checkmate and stalemate, castling, piece values, two-rook mate, skewer, discovered attack, deflection, weak squares, trading when ahead, open files, pawn structure, Philidor, passed pawns, and four openings (Scotch, French, Sicilian basics, King's Indian setup).
+
+### 10.2 `verify-content` script (must pass in CI)
+- Every position is legal; every line is playable; steps match the learner's moves.
+- For `best`: the engine's first choice is that move and the second choice is clearly worse.
+- For `mate`: a forced mate exists. For `collect`: solvable within 8 moves.
+- In opening lines, no learner move loses more than 6 points of win chance.
+- Every lesson has all launch languages. Release builds need `reviewedBy`.
+
+This matters: in the prototype this check caught three wrong teaching positions.
+
+### 10.3 `build-openings`
+Download `a.tsv` to `e.tsv`, replay each `pgn` with chess.js, write `openings.json` keyed by position. Lazy-load it.
+
+### 10.4 `build-puzzles`
+- Columns: PuzzleId, FEN, Moves, Rating, RatingDeviation, Popularity, NbPlays, Themes, GameUrl, OpeningTags, DailyDate.
+- In this data the FEN is the position before the opponent's move. The first move in `Moves` is the opponent's; the learner answers from the second move on.
+- Keep Popularity 90 or more, NbPlays 1,000 or more, RatingDeviation 90 or less, Rating 600 to 1,800.
+- 400 per theme, spread over ratings, split into one file per theme, each under 100 KB. Do not commit the full download.
+- Accept a different final mate in 1 as correct.
+
+### 10.5 Classic games (Phase 7)
+Ten games from before 1930, moves from two independent sources that agree, replayed by chess.js, with explanations written by us.
+
+## 11. Data
+
+### 11.1 Local (Phases 1 to 4)
+Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game. See `prototype/site/store.js`. No name, no account, nothing leaves the device.
+
+### 11.2 Supabase (Phase 5)
+
+| Table | Columns |
+|---|---|
+| academies | id, name, owner_id, plan, seats, created_at |
+| members | user_id, academy_id, role (owner, coach) |
+| students | id, academy_id, display_name, login_code_hash, plan (basic, pro), active |
+| guardians | id, user_id, student_id, consent_status, consent_method, consent_text_version, ai_allowed, consent_at, withdrawn_at |
+| ai_usage | student_id, day, answers (a count only, no text) |
+| answer_reports | id, fen, facts, question, answer, reason, created_at (no student id) |
+| progress | student_id, lesson_id, stars, updated_at |
+| slips | id, student_id, fen, played, best, box, due |
+| day_log | student_id, day, lessons, games, fixed, moves |
+| homework | id, academy_id, student_id, lesson_id or theme, due |
+
+- Row-level security on every table, with tests: a coach reads only their own academy; a student only their own rows.
+- Students sign in with an academy code and a personal code. No child email or phone number.
+- Sync rule: best star wins, latest `updated_at` wins for the rest, day log takes the larger value.
+- The free plan pauses a project after a week without activity and has a 500 MB database. Move to a paid plan before the pilot.
+
+## 12. Children and privacy
+
+India's DPDP law treats everyone under 18 as a child and requires verifiable consent from a parent before their personal data is processed, with limits on tracking and a ban on targeted adverts. Rules were notified in November 2025 with about 18 months to comply (mid-May 2027). Educational institutions have limited exemptions; do not assume this app has one. The owner must get legal advice before Phase 5 goes live.
+
+Build for it from the start:
+- Phases 1 to 4 collect no personal data and need no account.
+- No advert, analytics or tracking SDK. Crash reports only if they carry no personal data and the owner approves.
+- Phase 5: a parent signs in and gives consent before the child's row becomes active. The parent adds the child; the child then uses a code. A parent can see, export and delete the data, and withdraw consent.
+- AI answers need the Pro plan and a separate yes from the parent (`ai_allowed`). Without it the child gets the full app with template answers.
+- The consent screen says in plain Hindi and English: what is stored, that typed or spoken questions go as text to a named AI provider, that the coach is a computer and can be wrong, and how to stop.
+- A tick box is not enough for "verifiable" consent. The lawyer must approve the method.
+- Question text is not kept after the answer, except in a report made by a coach.
+- Adapting to the learner (8.8) stays on the device and is forgotten after the game. Ask the lawyer to confirm that this, and progress reports, are acceptable for children.
+- Privacy page in Hindi and English. The coach says that it is a computer program at the first start, and whenever asked.
+- Fill in Play Console's target audience, data safety and Families answers truthfully.
+
+## 13. Quality
+
+| Area | Requirement |
+|---|---|
+| Speed | First screen under 3 s on 4G; feedback under 1 s after a move; 60 fps drag on a 3 GB RAM phone |
+| Size | First web load under 1 MB before the engine; engine about 2 MB, loaded in the background; APK under 40 MB |
+| AI | Answer in under 4 s or a template instead; the gate in 8.7 passed |
+| Offline | Lessons, games, mistakes and downloaded puzzles work with no network |
+| Access | Keyboard use, screen reader labels, captions, contrast 4.5:1 |
+| Support | Last 2 versions of Chrome, Edge, Safari, Firefox; Android 8 and later |
+| Safety | No secrets in the client; dependencies checked for licence in CI |
+
+### Tests
+- `core/`: written first, 90% coverage. Start by porting `prototype/test.mjs`.
+- Whole journeys in Playwright: port `prototype/e2e.mjs`, with fake voice, plus a run with no voice at all.
+- On a real phone, by a person, each phase: hear Hindi, speak ten questions, drag pieces, lose the network, press back.
+
+### Known traps from the prototype
+1. Basic lessons use boards without kings: create `Chess` with `skipValidation`.
+2. Do not add a pause after each capture in basic lessons; quick taps get lost.
+3. Cancel old speech and old searches when a new lesson starts (the prototype uses a `run` counter).
+4. A won position may slip into stalemate: treat it as a missed chance.
+5. Hindi nouns change before "को": प्यादा becomes प्यादे, घोड़ा becomes घोड़े.
+6. Speech, AI answers and real microphones were never tested in the prototype, only fakes.
+
+## 14. Phases
+
+Each phase ends with a demo to the owner, passing tests, and a short note of what changed.
+
+**Phase 0, setup.** Repository, tooling, CI, Licences file, empty app on web. Accept: `npm test` and `npm run build` pass; prototype runs with one command.
+
+**Phase 1, board and engine.** Port `core/`, Board, engine worker, themes, 18 lessons, all screens from 6.1 to 6.5, 6.8 to 6.10, local store. Web voice with captions. Accept: the ported Playwright journey passes; the look matches `prototype/screens/`.
+
+**Phase 2, the coach.** Facts, templates in Hindi and English, spoken doubts, glossary, speech normaliser, adapting to the learner (8.8). Accept: section 8.1 to 8.6 and 8.8 tests; no network call while coaching; the reviewing coach checks the answers to 50 mistakes and at least 45 are right and useful, with none wrong; the owner plays three games.
+
+**Phase 3, free content.** Openings explorer, puzzles, content scripts, lessons up to 40. Accept: `verify-content` passes; a chess coach has reviewed the lessons.
+
+**Phase 4, Android.** Capacitor, native voice, back button, icons, signed test build. Accept: the phone checklist passes on two real phones, one of them low-cost.
+
+> **Stop here and sell.** The owner demonstrates it to 10 academies on his own phone. Quote ₹299 for Pro and ₹99 for Basic every time, and write down each reaction. Continue only if at least 3 pay an advance, which counts towards their first month. If most refuse the price, change the plan before building Phase 5. Say clearly that open questions are coming in the pilot.
+
+**Phase 5, AI and consent.** Supabase, parent sign-in and consent, student codes, sync, AI function with checks and limits, examples, the blind test of three models. Accept: the gate in 8.7; row-level security tests; consent, refusal, withdrawal and deletion work end to end; limits and the spending stop are tested; the key is not in the client; legal review done.
+
+**Pilot.** 2 or 3 academies, 4 weeks, told in writing that it is a test version. Measure answers used per student and the real AI bill, and recalculate 4A. Then decide: launch with AI, or without it.
+
+**Phase 6, academies.** Coach dashboard (students, last active, weak part, homework), weekly report, limits per academy. Accept: a coach finds a student's weakest part in under a minute.
+
+**Phase 7, launch.** Play Store listing, privacy page, classic games, recorded lesson audio, support contact. A new personal Play account needs 12 testers opted in for 14 days in a row before it can publish; plan for it.
+
+**Later.** iOS after the licence answer, more languages.
+
+## 15. Running costs
+
+| Item | Cost |
+|---|---|
+| Voice, engine, reasons, openings, puzzles | ₹0 |
+| AI answers, from Phase 5 | Up to about ₹160 per Pro student a month at the full limit, about ₹48 in typical use (estimates, 4A) |
+| Web hosting | Static files; the owner's existing hosting is enough |
+| Play Store account | US$25 once |
+| Supabase | US$0 to start; US$25 a month from the pilot, because free projects pause |
+| Apple account (later) | About US$99 a year |
+| Chess coach to review lessons, legal advice | To be quoted |
+
+## 16. Success measures
+
+| Measure | Target in the pilot |
+|---|---|
+| Finish the first lesson | 80% of students |
+| Play on 3 or more days in week 2 | 40% |
+| Saved mistakes solved on the second try | 60% |
+| Academies that pay after the pilot | 3 of 10 |
+
+Measure these by asking pilot academies, or from Phase 5 data with consent. Do not add tracking for them.
+
+## 17. Sources
+
+- Openings: https://github.com/lichess-org/chess-openings
+- Puzzles: https://database.lichess.org/
+- Piece licences: https://github.com/lichess-org/lila/blob/master/COPYING.md
+- Stockfish.js: https://github.com/nmrugg/stockfish.js
+- Stockfish and the GPL: https://stockfishchess.org/blog/2021/our-lawsuit-against-chessbase/
+- Arasan: https://github.com/jdart1/arasan-chess
+- Voice plugins: https://github.com/capacitor-community/text-to-speech and https://github.com/capacitor-community/speech-recognition
+- Indic-TTS: https://github.com/AI4Bharat/Indic-TTS
+- Gemini API terms: https://ai.google.dev/gemini-api/terms
+- Claude API and minors: https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors
+- Claude API prices: https://platform.claude.com/docs/en/about-claude/pricing
+- OpenAI API prices: https://developers.openai.com/api/docs/pricing
+- Sarvam prices and terms: https://docs.sarvam.ai/api/pricing and https://www.sarvam.ai/terms
+- OpenAI API and minors: https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance
+- Children's data in India: https://www.livelaw.in/articles/dpdp-child-data-rules-demand-edtech-platforms-555317
+- Play testing rule: https://support.google.com/googleplay/android-developer/answer/14151465
+- Supabase pricing: https://supabase.com/pricing
