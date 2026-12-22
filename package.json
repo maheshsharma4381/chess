@@ -16,9 +16,19 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prototype": "node scripts/serve-prototype.mjs",
     "licences": "node scripts/check-licences.mjs",
-    "verify-content": "node scripts/verify-content.ts"
+    "verify-content": "node scripts/verify-content.ts",
+    "build-openings": "node scripts/build-openings.ts",
+    "build-puzzles": "node scripts/build-puzzles.ts",
+    "review-mistakes": "node scripts/review-mistakes.ts",
+    "android": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "9.0.0",
+    "@capacitor-community/text-to-speech": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.0",
     "@fontsource/baloo-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
     "chess.js": "^1.4.0",
@@ -26,6 +36,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

@@ -21,7 +21,11 @@ import { Openings } from './screens/Openings.tsx';
 const ROUTES: Route[] = ['home', 'board', 'result', 'progress', 'prefs', 'licences', 'privacy', 'puzzles', 'openings'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
 
-export interface Platform { engine: Engine; voice: Voice; listener: Listener; store?: Store; onBack?(f: () => void): void }
+export interface Platform {
+  engine: Engine; voice: Voice; listener: Listener; store?: Store;
+  /** Android back button: f returns false when there is nowhere to go back to. Returns a cleanup. */
+  onBack?(f: () => boolean): () => void;
+}
 
 export function App({ platform }: { platform: Platform }) {
   const store = useMemo(() => platform.store ?? idbStore(), [platform]);
@@ -74,7 +78,7 @@ export function App({ platform }: { platform: Platform }) {
     return () => removeEventListener('hashchange', on);
   }, [session]);
 
-  useEffect(() => { platform.onBack?.(() => { if (readHash() === 'home') return; session.stop(); go('home'); }); }, [platform, session, go]);
+  useEffect(() => platform.onBack?.(() => { if (readHash() === 'home') return false; session.stop(); go('home'); return true; }), [platform, session, go]);
 
   useEffect(() => {
     let live = true;

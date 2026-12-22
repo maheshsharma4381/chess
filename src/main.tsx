@@ -1,12 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import '@fontsource/baloo-2/500.css';
 import '@fontsource/baloo-2/700.css';
 import '@fontsource/mukta/400.css';
 import '@fontsource/mukta/600.css';
 import './ui/styles.css';
 import './ui/pieces.css';
-import { App } from './ui/App.tsx';
+import { App, type Platform } from './ui/App.tsx';
 import { webEngine } from './engine/worker.ts';
 import { webVoice, webListener } from './voice/web.ts';
 import type { Engine } from './engine/engine.ts';
@@ -18,8 +19,21 @@ const lazyEngine: Engine = {
   stop: () => engine?.stop()
 };
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App platform={{ engine: lazyEngine, voice: webVoice(), listener: webListener() }} />
-  </StrictMode>
-);
+async function platform(): Promise<Platform> {
+  if (!Capacitor.isNativePlatform()) return { engine: lazyEngine, voice: webVoice(), listener: webListener() };
+  // Android: the phone's own voice and recogniser, and the hardware back button (PRD 6.3, 9).
+  const [{ TextToSpeech }, { SpeechRecognition }, { App: NativeApp }, { nativeVoice, nativeListener }] = await Promise.all([
+    import('@capacitor-community/text-to-speech'), import('@capacitor-community/speech-recognition'), import('@capacitor/app'), import('./voice/native.ts')
+  ]);
+  return {
+    engine: lazyEngine,
+    voice: nativeVoice(TextToSpeech),
+    listener: nativeListener(SpeechRecognition),
+    onBack: f => {
+      const h = NativeApp.addListener('backButton', () => { if (!f()) void NativeApp.exitApp(); });
+      return () => { void h.then(x => x.remove()); };
+    }
+  };
+}
+
+void platform().then(p => createRoot(document.getElementById('root')!).render(<StrictMode><App platform={p} /></StrictMode>));

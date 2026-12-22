@@ -17,8 +17,13 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | Cburnett pieces ("Classic") | Piece design, only while the app is open source | GPLv2+, by Colin M.L. Burnett | https://github.com/lichess-org/lila/tree/master/public/piece/cburnett |
 | Baloo 2 (via @fontsource/baloo-2) | Heading font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Baloo+2 |
 | Mukta (via @fontsource/mukta) | Text font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Mukta |
+| Capacitor core, Android, App plugin | Android app shell, back button | MIT | https://github.com/ionic-team/capacitor |
+| @capacitor-community/text-to-speech | Phone's own voice on Android | MIT | https://github.com/capacitor-community/text-to-speech |
+| @capacitor-community/speech-recognition | Phone's own speech recogniser on Android | MIT | https://github.com/capacitor-community/speech-recognition |
+| Lichess chess-openings (`src/content/openings.json`) | Opening names and moves | CC0 1.0 | https://github.com/lichess-org/chess-openings |
+| Lichess puzzle database (`public/puzzles/*.json`) | Puzzles, 400 per theme | CC0 1.0 | https://database.lichess.org/#puzzles |
 
-Development only (not shipped): Vite, Vitest, Playwright, TypeScript, fake-indexeddb (MIT / Apache 2.0).
+Development only (not shipped): Vite, Vitest, Playwright, TypeScript, fake-indexeddb, Capacitor CLI (MIT / Apache 2.0).
 
 `npm run licences` checks every production dependency against the allowed list and fails CI otherwise.
 Nothing marked NC (non-commercial) may be added.

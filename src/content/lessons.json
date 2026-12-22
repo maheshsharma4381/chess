@@ -144,6 +144,168 @@
     }
   },
   {
+    "id": "check",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wk",
+    "goal": "best",
+    "fen": "r3k3/8/8/8/8/8/3PqPP1/4K2R w K - 0 1",
+    "best": "Kxe2",
+    "text": {
+      "hi": {
+        "title": "चेक से बचो",
+        "steps": [
+          "मेरी क्वीन आपके किंग को चेक दे रही है। चेक से बचने के तीन तरीके हैं: किंग हटाओ, बीच में मोहरा रखो, या चेक देने वाले को मार दो। यहाँ सबसे अच्छा कौन सा है?"
+        ],
+        "win": "चेक देने वाला मोहरा अकेला था, तो उसे मार देना सबसे अच्छा। हर चेक पर पहले देखो, क्या उसे मार सकते हो।"
+      },
+      "en": {
+        "title": "Getting out of check",
+        "steps": [
+          "My queen is giving check to your king. There are three ways out of check: move the king, block, or capture the checking piece. Which is best here?"
+        ],
+        "win": "The checking piece had no guard, so capturing it was best. On every check, first see whether you can capture the checker."
+      }
+    }
+  },
+  {
+    "id": "checkmate",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wq",
+    "goal": "mate",
+    "fen": "6k1/8/6K1/8/8/8/8/Q7 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "चेकमेट",
+        "steps": [
+          "चेकमेट मतलब किंग पर चेक हो और बचने का कोई रास्ता न हो। आपका किंग मेरे किंग के पास के घर रोक रहा है। क्वीन से एक चाल में मात दो।"
+        ],
+        "win": "किंग और क्वीन ने मिलकर हर घर बंद कर दिया। यही चेकमेट है, और गेम यहीं जीत जाते हो।"
+      },
+      "en": {
+        "title": "Checkmate",
+        "steps": [
+          "Checkmate means the king is in check and has no way out. Your king already covers the squares next to mine. Mate me in one move with the queen."
+        ],
+        "win": "King and queen together closed every square. That is checkmate, and that wins the game."
+      }
+    }
+  },
+  {
+    "id": "stalemate",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wq",
+    "goal": "mate",
+    "fen": "k7/4Q3/1K6/8/8/8/8/8 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "स्टेलमेट से बचो",
+        "steps": [
+          "सावधान। अगर मेरे किंग पर चेक नहीं है पर उसकी कोई चाल भी नहीं, तो वो स्टेलमेट है, और गेम बराबर हो जाता है। मात देने वाली चाल ढूँढो, स्टेलमेट वाली नहीं।"
+        ],
+        "win": "बहुत अच्छे। जीतते समय हर चाल से पहले देखो, मेरे किंग के पास कोई चाल बची है या नहीं।"
+      },
+      "en": {
+        "title": "Avoid stalemate",
+        "steps": [
+          "Careful. If my king is not in check but has no move, that is stalemate, and the game is a draw. Find the move that mates, not one that stalemates."
+        ],
+        "win": "Well done. When you are winning, check before each move that my king still has a move."
+      }
+    }
+  },
+  {
+    "id": "castling",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wk",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "O-O"
+    ],
+    "previewPly": 6,
+    "text": {
+      "hi": {
+        "title": "कैसल",
+        "steps": [
+          "कैसल सीखते हैं। पहले रास्ता खाली करना होगा। प्यादा e4 पर लाओ।",
+          "अब घोड़ा f3 पर। किंग और रूक के बीच एक मोहरा कम हुआ।",
+          "अब बिशप c4 पर। अब किंग और रूक के बीच कोई नहीं।",
+          "अब कैसल करो। किंग को दो घर रूक की तरफ़ ले जाओ, g1 पर, रूक अपने आप f1 पर आ जाएगा।"
+        ],
+        "win": "कैसल से किंग कोने में सुरक्षित हुआ और रूक बीच में आ गया। जल्दी कैसल करना अच्छी आदत है।"
+      },
+      "en": {
+        "title": "Castling",
+        "steps": [
+          "Let us learn castling. First the path must be clear. Move the pawn to e4.",
+          "Now the knight to f3. One piece fewer between king and rook.",
+          "Now the bishop to c4. Nothing is left between king and rook.",
+          "Now castle. Move the king two squares towards the rook, to g1, and the rook jumps to f1."
+        ],
+        "win": "Castling put the king safe in the corner and brought the rook to the centre. Castling early is a good habit."
+      }
+    }
+  },
+  {
+    "id": "values",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wn",
+    "goal": "best",
+    "fen": "6k1/2r5/1p6/3N4/8/8/PPP5/6K1 w - - 0 1",
+    "best": "Nxc7",
+    "text": {
+      "hi": {
+        "title": "मोहरों की कीमत",
+        "steps": [
+          "हर मोहरे की कीमत होती है। प्यादा एक, घोड़ा और बिशप तीन, रूक पाँच, क्वीन नौ। आपका घोड़ा दो चीज़ें मार सकता है। ज़्यादा कीमत वाली चीज़ मारो।"
+        ],
+        "win": "रूक पाँच का है और प्यादा सिर्फ़ एक का। मारने से पहले हमेशा कीमत गिनो।"
+      },
+      "en": {
+        "title": "Piece values",
+        "steps": [
+          "Every piece has a value. A pawn is one, a knight or bishop three, a rook five, a queen nine. Your knight can capture two things. Take the more valuable one."
+        ],
+        "win": "A rook is worth five and a pawn only one. Always count before you capture."
+      }
+    }
+  },
+  {
+    "id": "enpassant",
+    "stage": "basics",
+    "side": "w",
+    "piece": "wp",
+    "goal": "best",
+    "fen": "7k/8/8/3pP3/8/8/8/K7 w - d6 0 1",
+    "best": "exd6",
+    "text": {
+      "hi": {
+        "title": "आँ पासाँ",
+        "steps": [
+          "मेरा प्यादा अभी दो घर चलकर आपके प्यादे के बगल में आया है। ठीक अगली चाल में आप उसे ऐसे मार सकते हो जैसे वो एक ही घर चला हो। इसे आँ पासाँ कहते हैं। मार दो।"
+        ],
+        "win": "आँ पासाँ सिर्फ़ उसी चाल पर मिलता है। अब आपका प्यादा क्वीन बनने के रास्ते पर है।"
+      },
+      "en": {
+        "title": "En passant",
+        "steps": [
+          "My pawn just moved two squares and landed beside yours. On this move only, you may capture it as if it had moved one square. This is called en passant. Take it."
+        ],
+        "win": "En passant is allowed only on the very next move. Now your pawn is on its way to become a queen."
+      }
+    }
+  },
+  {
     "id": "italian",
     "stage": "opening",
     "side": "w",
@@ -340,6 +502,238 @@
     }
   },
   {
+    "id": "ruylopez",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bb5",
+      "a6",
+      "Ba4",
+      "Nf6",
+      "O-O",
+      "Be7",
+      "Re1",
+      "b5"
+    ],
+    "previewPly": 5,
+    "text": {
+      "hi": {
+        "title": "रुई लोपेज़",
+        "steps": [
+          "रुई लोपेज़ सीखते हैं। प्यादा e4 पर लाओ।",
+          "अब घोड़ा f3 पर। ये मेरे e5 वाले प्यादे पर हमला करता है।",
+          "अब बिशप b5 पर। ये उस घोड़े पर दबाव डालता है जो e5 को बचा रहा है।",
+          "मैंने a6 से बिशप को भगाया। उसे a4 पर रखो, वहाँ से दबाव बना रहेगा।",
+          "अब कैसल करो। किंग सुरक्षित, रूक बीच की तरफ़।",
+          "अब रूक e1 पर। ये e4 वाले प्यादे को मज़बूत करता है।"
+        ],
+        "win": "ओपनिंग पूरी। आगे बिशप को b3 पर रखकर c3 और d4 से बीच पर कब्ज़ा करना है। अब आप खेलो।"
+      },
+      "en": {
+        "title": "Ruy Lopez",
+        "steps": [
+          "Let us learn the Ruy Lopez. Move the pawn to e4.",
+          "Now the knight to f3. It attacks my pawn on e5.",
+          "Now the bishop to b5. It presses the knight that defends e5.",
+          "I chased the bishop with a6. Keep it on a4, so the pressure stays.",
+          "Now castle. King safe, rook towards the centre.",
+          "Now the rook to e1. It supports the pawn on e4."
+        ],
+        "win": "The opening is done. Next, the bishop goes to b3, then c3 and d4 to take the centre. Now you play."
+      }
+    }
+  },
+  {
+    "id": "scotch",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wn",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "d4",
+      "exd4",
+      "Nxd4",
+      "Bc5",
+      "Be3",
+      "Qf6",
+      "c3",
+      "Nge7"
+    ],
+    "previewPly": 5,
+    "text": {
+      "hi": {
+        "title": "स्कॉच गेम",
+        "steps": [
+          "स्कॉच गेम सीखते हैं। प्यादा e4 पर लाओ।",
+          "अब घोड़ा f3 पर, मेरे e5 पर हमला।",
+          "अब सीधे d4। आप बीच को तुरंत खोल रहे हो।",
+          "मैंने d4 पर मारा। घोड़े से वापस मारो, अब आपका घोड़ा बीच में है।",
+          "मेरा बिशप आपके घोड़े को घूर रहा है। बिशप e3 पर लाकर घोड़े को सहारा दो।",
+          "अब c3। घोड़े को एक और सहारा, और d4 पक्का हो गया।"
+        ],
+        "win": "ओपनिंग पूरी। आपका घोड़ा बीच में मज़बूत है। अब बाकी मोहरे निकालो और कैसल करो।"
+      },
+      "en": {
+        "title": "Scotch Game",
+        "steps": [
+          "Let us learn the Scotch Game. Move the pawn to e4.",
+          "Now the knight to f3, attacking e5.",
+          "Now straight away d4. You open the centre at once.",
+          "I took on d4. Take back with the knight, now it sits in the centre.",
+          "My bishop eyes your knight. Bring the bishop to e3 to support it.",
+          "Now c3. One more support, and d4 is solid."
+        ],
+        "win": "The opening is done. Your knight is strong in the centre. Now bring out the rest and castle."
+      }
+    }
+  },
+  {
+    "id": "french",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bp",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e6",
+      "d4",
+      "d5",
+      "Nc3",
+      "Nf6",
+      "Bg5",
+      "Be7",
+      "e5",
+      "Nfd7",
+      "Bxe7",
+      "Qxe7"
+    ],
+    "previewPly": 4,
+    "text": {
+      "hi": {
+        "title": "फ्रेंच डिफ़ेंस",
+        "steps": [
+          "अब आप काले हो। फ्रेंच डिफ़ेंस सीखते हैं। प्यादा e6 पर लाओ, ये d5 की तैयारी है।",
+          "अब d5। आप मेरे e4 वाले प्यादे को चुनौती दे रहे हो।",
+          "अब घोड़ा f6 पर, e4 पर और दबाव।",
+          "मेरा बिशप आपके घोड़े को बाँध रहा है। बिशप e7 पर लाकर बंधन तोड़ो।",
+          "मैंने e5 से घोड़े को भगाया। घोड़ा d7 पर ले जाओ।",
+          "अब क्वीन से बिशप वापस मारो।"
+        ],
+        "win": "ओपनिंग पूरी। फ्रेंच में आपकी योजना है c5 से मेरे d4 वाले प्यादे पर हमला करना।"
+      },
+      "en": {
+        "title": "French Defence",
+        "steps": [
+          "Now you are Black. Let us learn the French Defence. Move the pawn to e6, it prepares d5.",
+          "Now d5. You challenge my pawn on e4.",
+          "Now the knight to f6, more pressure on e4.",
+          "My bishop pins your knight. Bring your bishop to e7 to break the pin.",
+          "I chased the knight with e5. Move it to d7.",
+          "Now take back the bishop with the queen."
+        ],
+        "win": "The opening is done. In the French your plan is c5, attacking my pawn on d4."
+      }
+    }
+  },
+  {
+    "id": "sicilian",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bp",
+    "goal": "line",
+    "line": [
+      "e4",
+      "c5",
+      "Nf3",
+      "d6",
+      "d4",
+      "cxd4",
+      "Nxd4",
+      "Nf6",
+      "Nc3",
+      "a6"
+    ],
+    "previewPly": 2,
+    "text": {
+      "hi": {
+        "title": "सिसिलियन",
+        "steps": [
+          "अब आप काले हो। सिसिलियन सीखते हैं। प्यादा c5 पर लाओ। ये बगल से d4 पर नज़र रखता है।",
+          "अब d6। ये e5 को रोकता है और बिशप का रास्ता खोलता है।",
+          "मैंने d4 खेला। c5 वाले प्यादे से मार दो।",
+          "अब घोड़ा f6 पर, मेरे e4 पर हमला।",
+          "अब a6। ये छोटी चाल मेरे घोड़े और बिशप को b5 पर आने से रोकती है।"
+        ],
+        "win": "ओपनिंग पूरी। सिसिलियन में आपके पास आधी खुली c लाइन है, रूक को वहीं लाना।"
+      },
+      "en": {
+        "title": "Sicilian Defence",
+        "steps": [
+          "Now you are Black. Let us learn the Sicilian. Move the pawn to c5. From the side it watches d4.",
+          "Now d6. It stops e5 and opens your bishop.",
+          "I played d4. Take it with the c5 pawn.",
+          "Now the knight to f6, attacking my e4 pawn.",
+          "Now a6. This small move keeps my knight and bishop off b5."
+        ],
+        "win": "The opening is done. In the Sicilian you have the half open c file; bring a rook there."
+      }
+    }
+  },
+  {
+    "id": "kingsindian",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bb",
+    "goal": "line",
+    "line": [
+      "d4",
+      "Nf6",
+      "c4",
+      "g6",
+      "Nc3",
+      "Bg7",
+      "e4",
+      "d6",
+      "Nf3",
+      "O-O"
+    ],
+    "previewPly": 6,
+    "text": {
+      "hi": {
+        "title": "किंग्स इंडियन",
+        "steps": [
+          "अब आप काले हो। किंग्स इंडियन सीखते हैं। घोड़ा f6 पर लाओ।",
+          "अब g6। बिशप के लिए लंबी लाइन बना रहे हो।",
+          "अब बिशप g7 पर। यहाँ से वो पूरे बीच को देखता है।",
+          "अब d6। e5 की तैयारी।",
+          "अब कैसल करो। किंग सुरक्षित।"
+        ],
+        "win": "ओपनिंग पूरी। आगे e5 खेलकर मेरे बीच पर हमला करना है।"
+      },
+      "en": {
+        "title": "King's Indian",
+        "steps": [
+          "Now you are Black. Let us learn the King's Indian. Move the knight to f6.",
+          "Now g6. You make a long road for the bishop.",
+          "Now the bishop to g7. From there it sees the whole centre.",
+          "Now d6. It prepares e5.",
+          "Now castle. King safe."
+        ],
+        "win": "The opening is done. Next, play e5 and strike at my centre."
+      }
+    }
+  },
+  {
     "id": "fork",
     "stage": "middlegame",
     "side": "w",
@@ -465,6 +859,180 @@
     }
   },
   {
+    "id": "skewer",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "best",
+    "fen": "4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1",
+    "best": "Re1+",
+    "text": {
+      "hi": {
+        "title": "स्क्यूअर",
+        "steps": [
+          "स्क्यूअर में आप आगे वाले बड़े मोहरे पर हमला करते हो, वो हटता है, और पीछे वाला मारा जाता है। मेरा किंग और क्वीन एक ही लाइन पर हैं। रूक से चेक दो।"
+        ],
+        "win": "किंग को हटना ही पड़ा, और पीछे की क्वीन मारी गई। एक लाइन पर दो मोहरे दिखें, तो स्क्यूअर सोचो।"
+      },
+      "en": {
+        "title": "Skewer",
+        "steps": [
+          "In a skewer you attack the big piece in front, it moves away, and the piece behind it falls. My king and queen stand on one line. Give check with the rook."
+        ],
+        "win": "The king had to move, and the queen behind it fell. When two pieces stand on one line, think of a skewer."
+      }
+    }
+  },
+  {
+    "id": "discovered",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "best",
+    "fen": "4k3/8/3q4/8/4N3/8/8/4R1K1 w - - 0 1",
+    "best": "Nxd6+",
+    "text": {
+      "hi": {
+        "title": "छुपा हमला",
+        "steps": [
+          "आपका घोड़ा रूक के रास्ते में खड़ा है। घोड़ा हटते ही रूक मेरे किंग को चेक देगा। घोड़ा ऐसी जगह ले जाओ कि वो भी कुछ बड़ा मारे।"
+        ],
+        "win": "घोड़े ने क्वीन मारी और रूक ने चेक दिया। मुझे किंग बचाना पड़ा, क्वीन गई। इसे डिस्कवर्ड अटैक कहते हैं।"
+      },
+      "en": {
+        "title": "Discovered attack",
+        "steps": [
+          "Your knight stands in the rook's way. When the knight moves, the rook gives check to my king. Move the knight where it also takes something big."
+        ],
+        "win": "The knight took the queen and the rook gave check. I had to save the king, and the queen was lost. This is a discovered attack."
+      }
+    }
+  },
+  {
+    "id": "deflection",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "mate",
+    "fen": "3r2k1/2q2ppp/8/1Q6/8/8/5PPP/4R1K1 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "डिफ़्लेक्शन",
+        "steps": [
+          "मेरी आखिरी लाइन को सिर्फ़ d8 वाला रूक बचा रहा है। कुछ कुर्बान करके उसे उसकी जगह से खींच लो, फिर मात।"
+        ],
+        "win": "मेरा रूक आपके रूक को मारने गया, और आखिरी लाइन खाली रह गई। बचाने वाले को हटाना, यही डिफ़्लेक्शन है।"
+      },
+      "en": {
+        "title": "Deflection",
+        "steps": [
+          "Only my rook on d8 guards my back rank. Sacrifice something to pull it away from its post, then mate."
+        ],
+        "win": "My rook went to take yours, and the back rank was left empty. Pulling a defender away is called deflection."
+      }
+    }
+  },
+  {
+    "id": "weakf7",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wq",
+    "goal": "mate",
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    "best": "Qxf7#",
+    "text": {
+      "hi": {
+        "title": "कमज़ोर घर f7",
+        "steps": [
+          "शुरुआत में f7 सबसे कमज़ोर घर है, क्योंकि उसे सिर्फ़ किंग बचाता है। आपकी क्वीन और बिशप दोनों उसे देख रहे हैं। एक चाल में मात दो।"
+        ],
+        "win": "कमज़ोर घर पर दो मोहरे लगे, तो वो टूट जाता है। अपने गेम में अपना f7 या f2 भी ध्यान से बचाना।"
+      },
+      "en": {
+        "title": "The weak square f7",
+        "steps": [
+          "At the start, f7 is the weakest square, because only the king guards it. Your queen and bishop both aim at it. Mate in one."
+        ],
+        "win": "Two pieces on a weak square break it. In your own games, guard your f2 or f7 carefully."
+      }
+    }
+  },
+  {
+    "id": "defender",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wb",
+    "goal": "best",
+    "fen": "q4rk1/5ppp/5n2/6N1/8/3Q4/1B3PPP/6K1 w - - 0 1",
+    "best": "Bxf6",
+    "text": {
+      "hi": {
+        "title": "बचाने वाले को हटाओ",
+        "steps": [
+          "आपकी क्वीन और घोड़ा h7 पर मात देना चाहते हैं, पर f6 वाला मेरा घोड़ा h7 को बचा रहा है। उस बचाने वाले को हटाओ।"
+        ],
+        "win": "बचाने वाला गया। अब h7 पर मात का खतरा है, और मुझे उसे रोकने में मोहरा देना पड़ेगा। हमले से पहले पूछो, कौन बचा रहा है।"
+      },
+      "en": {
+        "title": "Remove the defender",
+        "steps": [
+          "Your queen and knight want to mate on h7, but my knight on f6 guards h7. Remove that defender."
+        ],
+        "win": "The defender is gone. Now mate on h7 is threatened, and stopping it will cost me material. Before an attack, ask who defends."
+      }
+    }
+  },
+  {
+    "id": "openfile",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "mate",
+    "fen": "3r2k1/5ppp/1q6/8/8/8/3R1PPP/3R2K1 w - - 0 1",
+    "best": "Rxd8+",
+    "text": {
+      "hi": {
+        "title": "खुली लाइन पर दो रूक",
+        "steps": [
+          "d लाइन खुली है, और आपके दोनों रूक उस पर एक के पीछे एक हैं। मेरे पास d8 को बचाने वाले कम हैं। मात ढूँढो।"
+        ],
+        "win": "दो रूक एक लाइन पर बहुत ताकतवर होते हैं। खुली लाइन मिले तो रूक वहीं लाओ, और ज़रूरत हो तो दोनों को।"
+      },
+      "en": {
+        "title": "Two rooks on an open file",
+        "steps": [
+          "The d file is open, and your two rooks stand one behind the other on it. I have fewer defenders of d8. Find the mate."
+        ],
+        "win": "Two rooks on one file are very strong. When you find an open file, bring a rook there, and if needed both."
+      }
+    }
+  },
+  {
+    "id": "smothered",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "mate",
+    "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+    "best": "Nf7#",
+    "text": {
+      "hi": {
+        "title": "घुटन वाली मात",
+        "steps": [
+          "मेरा किंग अपने ही मोहरों से घिरा है, उसके पास कोई खाली घर नहीं। घोड़ा कूद सकता है। एक चाल में मात दो।"
+        ],
+        "win": "किंग अपने ही मोहरों में घुट गया। इसे स्मोदर्ड मेट कहते हैं, और ये सिर्फ़ घोड़ा कर सकता है।"
+      },
+      "en": {
+        "title": "Smothered mate",
+        "steps": [
+          "My king is boxed in by its own pieces and has no free square. The knight can jump. Mate in one."
+        ],
+        "win": "The king was smothered by its own pieces. This is called smothered mate, and only a knight can do it."
+      }
+    }
+  },
+  {
     "id": "opposition",
     "stage": "endgame",
     "side": "w",
@@ -534,6 +1102,102 @@
           "Learn to mate with queen and king. Use the queen to shrink the box around my king, then bring your own king closer. Leave me a move, or it is stalemate."
         ],
         "win": "Shrink the box, bring the king, give mate. It works every time."
+      }
+    }
+  },
+  {
+    "id": "tworooks",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "mate",
+    "fen": "8/8/8/4k3/8/8/R7/1R5K w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "दो रूक से मात",
+        "steps": [
+          "दो रूक से मात सीढ़ी की तरह होती है। एक रूक एक लाइन रोकता है, दूसरा अगली लाइन पर चेक देता है। ऐसे मेरे किंग को किनारे तक धकेलो।"
+        ],
+        "win": "सीढ़ी पूरी हुई। अगर मेरा किंग किसी रूक के पास आए, तो उस रूक को दूर दूसरी तरफ़ ले जाना।"
+      },
+      "en": {
+        "title": "Mate with two rooks",
+        "steps": [
+          "Mate with two rooks works like a ladder. One rook holds a line, the other gives check on the next one. Push my king to the edge this way."
+        ],
+        "win": "The ladder is done. If my king comes close to a rook, move that rook far away to the other side."
+      }
+    }
+  },
+  {
+    "id": "rookmate",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "mate",
+    "fen": "8/3k4/8/4K3/8/8/8/R7 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "रूक से मात",
+        "steps": [
+          "किंग और रूक से मात सीखते हैं। रूक मेरे किंग का रास्ता काटता है, और आपका किंग पास आकर मदद करता है। मेरे किंग को किनारे पर धकेलो, फिर मात।"
+        ],
+        "win": "रूक ने लाइन रोकी, किंग ने सामने से घर बंद किए। ये मात हर खिलाड़ी को आनी चाहिए।"
+      },
+      "en": {
+        "title": "Mate with a rook",
+        "steps": [
+          "Let us learn mate with king and rook. The rook cuts my king off, and your king comes close to help. Push my king to the edge, then mate."
+        ],
+        "win": "The rook held a line and the king closed the squares in front. Every player must know this mate."
+      }
+    }
+  },
+  {
+    "id": "square",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wp",
+    "goal": "queen",
+    "fen": "8/8/8/P7/8/8/7k/K7 w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "वर्ग का नियम",
+        "steps": [
+          "आपके प्यादे से क्वीन बनने वाले घर तक एक वर्ग सोचो। अगर मेरा किंग उस वर्ग में नहीं घुस सकता, तो प्यादा अकेले ही क्वीन बन जाएगा। आगे बढ़ो।"
+        ],
+        "win": "मेरा किंग वर्ग से बाहर था, पकड़ नहीं पाया। आगे निकला हुआ प्यादा, यानी पास्ड पॉन, एंडगेम में सोने जैसा है।"
+      },
+      "en": {
+        "title": "The rule of the square",
+        "steps": [
+          "Picture a square from your pawn to its queening square. If my king cannot step into that square, the pawn queens on its own. Push on."
+        ],
+        "win": "My king was outside the square and could not catch it. A passed pawn is gold in the endgame."
+      }
+    }
+  },
+  {
+    "id": "breakthrough",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wp",
+    "goal": "queen",
+    "fen": "7k/ppp5/8/PPP5/8/8/8/7K w - - 0 1",
+    "text": {
+      "hi": {
+        "title": "प्यादों की तोड़",
+        "steps": [
+          "तीन प्यादे तीन के सामने, और दोनों किंग दूर हैं। बीच वाले प्यादे को कुर्बान करके रास्ता तोड़ो, फिर एक प्यादा क्वीन बनेगा।"
+        ],
+        "win": "बीच का प्यादा देकर आपने दीवार तोड़ दी। प्यादों का ढाँचा देखकर ही ऐसी तोड़ मिलती है।"
+      },
+      "en": {
+        "title": "Pawn breakthrough",
+        "steps": [
+          "Three pawns face three, and both kings are far away. Give up the middle pawn to break through, then one pawn will queen."
+        ],
+        "win": "Giving the middle pawn broke the wall. Looking at the pawn structure is how you find such a breakthrough."
       }
     }
   }
