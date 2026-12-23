@@ -27,6 +27,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
   expect((await state(page)).done.rook).toBe(3);
+  await expect(page.getByRole('heading', { name: 'नया बैज!' })).toBeVisible();
 
   // Italian game, then the same from memory
   await tab(page, 'सीखो').click();

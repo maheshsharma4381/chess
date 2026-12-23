@@ -2,10 +2,10 @@ import { LESSONS } from '../../core/lessons.ts';
 import { due, nextLesson } from '../../core/srs.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
-import { MiniBoard, Stars, Tabs } from '../bits.tsx';
+import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 export function ResultScreen() {
-  const { s, lang, tr, result: r, start, go } = useApp();
+  const { s, lang, tr, result: r, start, go, session } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
@@ -43,14 +43,22 @@ export function ResultScreen() {
     </>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
   } else if (r.kind === 'friend') {
-    body = <><h1>{r.winner ? tr('coach.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1><div className="row">{home}</div></>;
+    body = <>
+      <h1>{r.winner ? tr('ui.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1>
+      <div className="row"><button className="main" onClick={() => start({ mode: 'friend', flip: session.opts.flip })}>{tr('ui.playAgain')}</button>{home}</div>
+    </>;
     board = <MiniBoard fen={r.fen} />;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p><div className="row">{home}</div></>;
   } else {
-    const d = due(s).length;
+    const d = due(s).length, rt = r.rating;
     body = <>
       <h1>{r.won == null ? tr('ui.draw') : r.won ? tr('ui.won') : tr('ui.lost')}</h1>
+      {rt && <p className="tag">
+        {rt.delta > 0 ? tr('ui.rateUp', { n: rt.delta }) : rt.delta < 0 ? tr('ui.rateDown', { n: -rt.delta }) : tr('ui.rateSame')}
+        {/* Rounding can leave a helped gain at 0: "a little less" would confuse then. */}
+        {rt.helped && rt.delta > 0 && ' ' + tr('ui.rateHelped')}
+      </p>}
       <p>{tr('ui.gameN', { n: r.slips.length })}</p>
       <div className="row">
         {r.id ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id! })}>{tr('ui.again')}</button>
@@ -74,5 +82,11 @@ export function ResultScreen() {
       </section>
     );
   }
-  return <><main id="main" className="tabbed"><section className="hero"><div>{body}</div>{board}</section>{extra}</main><Tabs here={null} /></>;
+  const badges = 'badges' in r && r.badges && (
+    <>
+      <h2>{tr('ui.newBadge')}</h2>
+      <ul className="newb">{r.badges.map(id => <li key={id}><BadgeIcon id={id} earned />{tr(`badges.${id}.name`)}</li>)}</ul>
+    </>
+  );
+  return <><main id="main" className="tabbed"><section className="hero"><div>{body}{badges}</div>{board}</section>{extra}</main><Tabs here={null} /></>;
 }

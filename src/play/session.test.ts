@@ -400,6 +400,14 @@ describe('friend games on one phone', () => {
     expect(said.at(-1)).toMatch(/स्टेलमेट/);
   });
 
+  test('a friend draw does not tell them to say new game, which starts a coach game', async () => {
+    const { s, said, results } = setup();
+    await s.begin({ mode: 'friend', fen: '7k/8/8/8/8/8/1q6/K7 w - - 0 1' });
+    await play(s, 'a1b2');
+    expect(results[0]).toMatchObject({ kind: 'friend', winner: null });
+    expect(said).toEqual(['बराबरी! दोनों ने अच्छा खेला।']);
+  });
+
   test('friend mode with flip turns the board for the side to move', async () => {
     const { s } = setup();
     await s.begin({ mode: 'friend', flip: true });

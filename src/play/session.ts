@@ -473,7 +473,7 @@ export class Session {
     const id = this.run;
     const winner: Color | null = this.g.isCheckmate() ? (this.g.turn() === 'w' ? 'b' : 'w') : null;
     void (winner ? this.line('friendWin', { side: t(this.lang, 'coach.' + (winner === 'w' ? 'white' : 'black')) })
-      : this.line(this.g.isStalemate() ? 'stalemate' : 'draw'));
+      : this.line(this.g.isStalemate() ? 'stalemate' : 'friendDraw'));
     await this.wait(1800); if (id !== this.run) return;
     this.close();
     this.d.done({ kind: 'friend', winner, fen: this.g.fen() });

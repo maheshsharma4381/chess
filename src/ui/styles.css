@@ -168,7 +168,8 @@ label { font-weight: 600 }
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none }
 .badges li { display: grid; gap: 4px; justify-items: center; align-content: start; text-align: center; padding: 12px 8px; border-radius: 14px; border: 1px solid #5a3a28; background: #2d1c12; font-size: 15px; line-height: 1.35 }
 .badges span { color: var(--soft) } .badges em { font-style: normal; font-weight: 600; color: var(--gold) }
-.badges .medal { position: relative; width: 56px; height: 65px } .medal svg { width: 100%; height: 100% } .medal i { position: absolute; left: 13px; top: 27px; width: 30px; height: 30px }
+.badges .medal, .newb .medal { position: relative; width: 56px; height: 65px } .medal svg { width: 100%; height: 100% } .medal i { position: absolute; left: 13px; top: 27px; width: 30px; height: 30px }
+.newb { display: flex; flex-wrap: wrap; gap: 14px; padding: 0; margin: 0; list-style: none; font-weight: 600 } .newb li { display: grid; gap: 4px; justify-items: center; text-align: center }
 .medal.off { filter: grayscale(1); opacity: .4 }
 .people button { justify-content: flex-start } .people small { margin-left: auto }
 .people [aria-current] { border-color: var(--gold) }
