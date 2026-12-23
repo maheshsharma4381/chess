@@ -143,7 +143,8 @@ export function Profile() {
           </li>
         ))}
       </ul>
-      <button onClick={() => void addProfile()} disabled={profiles.list.length >= MAX_PROFILES}>{tr('ui.addProfile')}</button>
+      {/* No id: the progress could not be read, and adding a profile would do nothing. */}
+      <button onClick={() => void addProfile()} disabled={!me.id || profiles.list.length >= MAX_PROFILES}>{tr('ui.addProfile')}</button>
       {profiles.list.length >= MAX_PROFILES && <p>{tr('ui.maxProfiles', { max: MAX_PROFILES })}</p>}
       <div className="row"><button onClick={() => go('prefs')}>{tr('ui.prefs')}</button></div>
     </Page>

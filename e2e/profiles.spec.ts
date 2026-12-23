@@ -197,7 +197,8 @@ test('progress that cannot be read is not written over, nor is the pointer to it
   await page.reload();
   await welcome('शेर दिल');
   await tab(page, 'प्रोफ़ाइल').click();
-  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+  await expect(page.getByRole('button', { name: 'नई प्रोफ़ाइल' })).toBeDisabled();
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click({ force: true });
   await page.waitForTimeout(500);
   expect(await list()).toEqual(before);
 
