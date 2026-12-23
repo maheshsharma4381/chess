@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest';
 import { DICTS, t, pick, fill, oblique } from './index.ts';
+import { NAME_MAX } from '../../data/store.ts';
 
 function shape(o: unknown, path = ''): string[] {
   if (Array.isArray(o)) return [`${path}[${o.length}]`, ...o.flatMap((x, i) => (typeof x === 'object' ? shape(x, `${path}.${i}`) : []))];
@@ -24,6 +25,14 @@ test('every key uses the same placeholders in both languages', () => {
     }
   };
   walk(DICTS.en, DICTS.hi, '');
+});
+
+test('the suggested nicknames fit the name box', () => {
+  for (const d of [DICTS.hi, DICTS.en]) {
+    const names = (d.ui as { funNames: string[] }).funNames;
+    expect(names.length).toBeGreaterThanOrEqual(8);
+    for (const n of names) expect(n.length, n).toBeLessThanOrEqual(NAME_MAX);
+  }
 });
 
 test('plural forms and placeholders', () => {

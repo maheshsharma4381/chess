@@ -14,6 +14,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await page.getByRole('button', { name: 'हिंदी' }).click();
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').first().click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: 'आवाज़ सुनकर देखो' }).click();
   await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
   await page.getByRole('button', { name: /शुरू/ }).click();
@@ -144,6 +145,7 @@ const newLearner = async (page: import('@playwright/test').Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').first().click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: /शुरू/ }).click();
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');

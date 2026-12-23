@@ -12,6 +12,7 @@ test('a mate in 1 puzzle: the opponent moves, the learner mates, the level goes 
   await page.goto('/');
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').nth(2).click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: /शुरू/ }).click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
@@ -39,6 +40,7 @@ test('today\'s puzzle on Home: a clear message when it cannot load, else one tap
   await page.goto('/');
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').nth(2).click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: /शुरू/ }).click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
@@ -62,6 +64,7 @@ test('a puzzle file that arrives after the child has left the tab does not open 
   await page.goto('/');
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').nth(2).click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: /शुरू/ }).click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');

@@ -8,6 +8,7 @@ test('search an opening, step through it, then learn it or play from there', asy
   await page.goto('/');
   await page.getByRole('button', { name: 'आगे' }).click();
   await page.locator('.opts button').nth(2).click();
+  await page.getByRole('button', { name: 'आगे' }).click();
   await page.getByRole('button', { name: /शुरू/ }).click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');

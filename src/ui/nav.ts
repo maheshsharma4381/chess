@@ -1,5 +1,6 @@
 // The five tabs, and where "back" goes from each screen (Android back, Escape and the back buttons).
 import type { Route } from './ctx.tsx';
+import type { Profile } from '../data/store.ts';
 
 export type Tab = 'home' | 'learn' | 'play' | 'puzzles' | 'profile';
 export const TABS: Tab[] = ['home', 'learn', 'play', 'puzzles', 'profile'];
@@ -14,3 +15,7 @@ export function backFrom(r: Route, origin: Tab): Route | null {
   if (r === 'home' || r === 'welcome') return null;
   return r === 'board' ? origin : UP[r] ?? 'home';
 }
+
+/** Which profile to be on after `deleted` goes; null when none is left, so a new one must go through the welcome flow. */
+export const afterDelete = (list: Profile[], deleted: string, current: string): string | null =>
+  deleted !== current ? current : list.find(p => p.id !== deleted)?.id ?? null;

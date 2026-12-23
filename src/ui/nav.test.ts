@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { backFrom, tabOf } from './nav.ts';
+import { afterDelete, backFrom, tabOf } from './nav.ts';
 
 test('back: home exits, tabs go home, board returns to its tab', () => {
   expect(backFrom('home', 'home')).toBeNull();
@@ -16,4 +16,10 @@ test('back: the other pages, and the welcome flow exits', () => {
 });
 test('sub pages light their parent tab', () => {
   expect(tabOf('prefs')).toBe('profile'); expect(tabOf('openings')).toBe('learn'); expect(tabOf('board')).toBeNull();
+});
+test('after deleting a profile, switch to a remaining one, or start fresh', () => {
+  const p = (id: string) => ({ id, name: id, avatar: { piece: 'n', colour: 'gold' } as const });
+  expect(afterDelete([p('a'), p('b')], 'a', 'a')).toBe('b');
+  expect(afterDelete([p('a'), p('b')], 'b', 'a')).toBe('a');
+  expect(afterDelete([p('a')], 'a', 'a')).toBeNull();
 });

@@ -10,6 +10,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.locator('.opts button').nth(1).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('ol')).toContainText('A box opens');
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start' }).click();

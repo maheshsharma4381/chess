@@ -149,3 +149,26 @@ label { font-weight: 600 }
 .tabbed > .hero { padding-top: max(24px, env(safe-area-inset-top)) }
 /* Room to scroll the last thing clear of the tab bar. */
 .page, .tabbed { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+/* Profiles: avatar, picker, rating graph, XP bar and badge medals. */
+.av { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50% }
+.av i { width: 82%; height: 82% }
+.av[data-c=gold] { background: #c98a0a } .av[data-c=red] { background: #b03a2e } .av[data-c=green] { background: #3f7a3a }
+.av[data-c=blue] { background: #2f66a8 } .av[data-c=purple] { background: #7a4f9e } .av[data-c=pink] { background: #b04a72 }
+.who { display: grid; gap: 10px; justify-items: start; width: 100% } .who input { max-width: 320px }
+.hero .who p { color: var(--deep) }
+.avpick { display: grid; gap: 8px; width: 100%; max-width: 360px }
+.avpick > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px }
+.avpick button { padding: 0; min-height: 48px; border: 3px solid transparent }
+.avpick [aria-pressed=true], .page .avpick [aria-pressed=true] { background: none; color: inherit; border-color: currentColor }
+.me { display: flex; flex-wrap: wrap; align-items: center; gap: 14px } .me h1 { flex: 1; font-size: 30px; overflow-wrap: anywhere }
+.big { font: 700 40px/1 "Baloo 2", sans-serif }
+.graph { width: 100% } .graph svg { width: 100%; height: auto; display: block } .graph polyline { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.graph p { display: flex; justify-content: space-between; font-size: 15px }
+.xp { width: 100%; height: 18px; border-radius: 5px; background: #4a2e1e; overflow: hidden } .xp b { display: block; height: 100%; background: var(--gold) }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none }
+.badges li { display: grid; gap: 4px; justify-items: center; align-content: start; text-align: center; padding: 12px 8px; border-radius: 14px; border: 1px solid #5a3a28; background: #2d1c12; font-size: 15px; line-height: 1.35 }
+.badges span { color: var(--soft) } .badges em { font-style: normal; font-weight: 600; color: var(--gold) }
+.badges .medal { position: relative; width: 56px; height: 65px } .medal svg { width: 100%; height: 100% } .medal i { position: absolute; left: 13px; top: 27px; width: 30px; height: 30px }
+.medal.off { filter: grayscale(1); opacity: .4 }
+.people button { justify-content: flex-start } .people small { margin-left: auto }
+.people [aria-current] { border-color: var(--gold) }

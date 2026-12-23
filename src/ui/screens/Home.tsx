@@ -6,12 +6,12 @@ import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { MiniBoard, Page, lessonFen } from '../bits.tsx';
 
 export function Home() {
-  const { s, lang, tr, name, start } = useApp();
+  const { s, lang, tr, me, start } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   const n = nextLesson(s), d = due(s), k = streak(s), theme = THEMES[today() % THEMES.length]!;
   return (
     <Page here="home">
-      <h1>{tr('ui.hello', { name })}</h1>
+      <h1>{tr('ui.hello', { name: me.name })}</h1>
       <p className="chips">
         {!!k && <span>{tr('ui.streak', { n: k })}</span>}
         <span>{tr('ui.ratingN', { n: s.rating.value })}</span>

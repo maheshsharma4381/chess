@@ -3,6 +3,7 @@ import type { AppState, Lang } from '../core/types.ts';
 import type { Listener, Voice } from '../voice/voice.ts';
 import type { Options, Result, Session } from '../play/session.ts';
 import type { Tab } from './nav.ts';
+import type { Avatar, Profile, ProfileList } from '../data/store.ts';
 
 export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings';
 
@@ -22,8 +23,14 @@ export interface Ctx {
   back(): void;
   /** The tab the board was opened from. */
   origin: Tab;
-  /** The current profile's nickname. */
-  name: string;
+  profiles: ProfileList;
+  /** The current profile. */
+  me: Profile;
+  /** Make a profile and switch to it; its welcome flow follows. Nothing happens at MAX_PROFILES. */
+  addProfile(): Promise<void>;
+  switchProfile(id: string): Promise<void>;
+  editProfile(id: string, name: string, avatar: Avatar): void;
+  deleteProfile(id: string): Promise<void>;
   session: Session;
   start(o: Options): void;
   result: Result | null;

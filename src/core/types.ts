@@ -72,7 +72,7 @@ export interface PuzzleStats { rating: number; solved: number; tried: number; se
 export interface AppState extends Settings {
   ready: boolean;
   greeted: boolean;
-  /** First stage index chosen at first open (0 basics, 1 opening, 2 middlegame). */
+  /** First stage index chosen at first open (0 basics, 1 opening, 2 middlegame, 3 endgame). */
   start: number;
   done: Record<string, number>;
   slips: Slip[];

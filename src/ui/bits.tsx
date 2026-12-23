@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useApp, type Route } from './ctx.tsx';
 import { TABS, tabOf, type Tab } from './nav.ts';
+import type { Avatar as Look, AvatarColour } from '../data/store.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 export const START_FEN = START;
@@ -41,6 +42,54 @@ export function Stars({ n, label }: { n: number; label: string }) {
       {[1, 2, 3].map(i => (
         <svg key={i} viewBox="0 0 24 24" className={i <= n ? 'on' : ''} aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.8z" /></svg>
       ))}
+    </span>
+  );
+}
+
+const PIECES: Look['piece'][] = ['k', 'q', 'r', 'b', 'n', 'p'];
+const COLOURS: AvatarColour[] = ['gold', 'red', 'green', 'blue', 'purple', 'pink'];
+
+/** A child's picture: a piece on a coloured circle. */
+export function Avatar({ a, size = 48 }: { a: Look; size?: number }) {
+  return <span className="av" data-c={a.colour} style={{ width: size, height: size }} aria-hidden="true"><i className={'w' + a.piece} /></span>;
+}
+
+export function AvatarPicker({ value, onPick }: { value: Look; onPick(a: Look): void }) {
+  const { tr } = useApp();
+  return (
+    <div className="avpick">
+      <div role="group" aria-label={tr('ui.avPiece')}>
+        {PIECES.map(p => (
+          <button type="button" key={p} aria-label={tr('ui.pieces.' + p)} aria-pressed={value.piece === p} onClick={() => onPick({ ...value, piece: p })}>
+            <Avatar a={{ ...value, piece: p }} size={40} />
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label={tr('ui.avColour')}>
+        {COLOURS.map(c => (
+          <button type="button" key={c} aria-label={tr('ui.colours.' + c)} aria-pressed={value.colour === c} onClick={() => onPick({ ...value, colour: c })}>
+            <span className="av" data-c={c} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const BADGE_PIECE: Record<string, string> = {
+  firstLesson: 'wp', basics: 'wn', opening: 'wb', middlegame: 'wr', endgame: 'wk', firstWin: 'wq', beatMedium: 'bn',
+  beatHard: 'br', beatFull: 'bk', puzzles10: 'bb', puzzles100: 'bq', streak7: 'bp', fixed10: 'wn'
+};
+
+/** A medal drawn for this app, with a piece on it; dimmed until it is earned. */
+export function BadgeIcon({ id, earned }: { id: string; earned: boolean }) {
+  return (
+    <span className={'medal' + (earned ? '' : ' off')} aria-hidden="true">
+      <svg viewBox="0 0 48 56">
+        <path d="M10 0h12l8 22H18z" fill="#c23428" /><path d="M38 0H26l-8 22h12z" fill="#8f2119" />
+        <circle cx="24" cy="36" r="19" fill="#f2b41a" /><circle cx="24" cy="36" r="15" fill="#e2c08f" stroke="#8d5a3a" strokeWidth="1.5" />
+      </svg>
+      <i className={BADGE_PIECE[id] ?? 'wp'} />
     </span>
   );
 }

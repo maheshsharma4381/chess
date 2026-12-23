@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { GamePhase } from '../../core/types.ts';
 import { strength, week } from '../../core/srs.ts';
+import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
+import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
-import { Page } from '../bits.tsx';
+import { Avatar, AvatarPicker, BadgeIcon, Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
 
@@ -52,12 +54,97 @@ function Report() {
   );
 }
 
+/** Name, picture and delete for the current profile. */
+function Edit({ done }: { done(): void }) {
+  const { tr, me, editProfile, deleteProfile } = useApp();
+  const [name, setName] = useState(me.name);
+  const [avatar, setAvatar] = useState<Look>(me.avatar);
+  const [asking, setAsking] = useState(false);
+  return (
+    <form className="card who" onSubmit={e => { e.preventDefault(); editProfile(me.id, name.trim() || me.name, avatar); done(); }}>
+      <label htmlFor="name">{tr('ui.nameLabel')}</label>
+      <input id="name" type="text" value={name} maxLength={NAME_MAX} autoComplete="off" aria-describedby="name-hint" onChange={e => setName(e.target.value)} />
+      <p id="name-hint">{tr('ui.nameN')}</p>
+      <AvatarPicker value={avatar} onPick={setAvatar} />
+      <button className="main">{tr('ui.saveName')}</button>
+      {asking && <p role="alert">{tr('ui.delQ', { name: me.name })}</p>}
+      <div className="row">
+        {asking ? <><button type="button" className="red" onClick={() => void deleteProfile(me.id)}>{tr('ui.resetY')}</button><button type="button" onClick={() => setAsking(false)}>{tr('ui.no')}</button></>
+          : <button type="button" onClick={() => setAsking(true)}>{tr('ui.delProfile')}</button>}
+      </div>
+    </form>
+  );
+}
+
+/** The rating after each rated game, as a line from the oldest to the newest. */
+function Graph() {
+  const { s, tr } = useApp();
+  const r = s.rating.history.map(x => x.r);
+  if (r.length < 2) return <p>{tr('ui.graphFew')}</p>;
+  const lo = Math.min(...r), span = Math.max(...r) - lo || 1;
+  const points = r.map((v, i) => `${(4 + 292 * i / (r.length - 1)).toFixed(1)},${(86 - 72 * (v - lo) / span).toFixed(1)}`).join(' ');
+  const ends = { from: r[0], to: r.at(-1) };
+  return (
+    <div className="graph">
+      <svg viewBox="0 0 300 100" role="img" aria-label={tr('ui.graph', ends)}><polyline points={points} /></svg>
+      <p aria-hidden="true"><span>{ends.from}</span><span>{ends.to}</span></p>
+    </div>
+  );
+}
+
 export function Profile() {
-  const { tr, go } = useApp();
+  const { s, tr, go, me, profiles, addProfile, switchProfile } = useApp();
+  const [editing, setEditing] = useState(false);
+  const { level, from, to } = levelOf(s.xp);
   return (
     <Page here="profile">
-      <h1>{tr('ui.tabs.profile')}</h1>
+      <div className="me">
+        <Avatar a={me.avatar} size={72} />
+        <h1>{me.name}</h1>
+        <button aria-expanded={editing} onClick={() => setEditing(!editing)}>{tr('ui.edit')}</button>
+      </div>
+      {editing && <Edit key={me.id} done={() => setEditing(false)} />}
+      <section className="card" aria-labelledby="gr-h">
+        <h2 id="gr-h">{tr('ui.gameRating')}</h2>
+        <strong className="big">{s.rating.value}</strong>
+        <Graph />
+      </section>
+      <section className="card" aria-labelledby="pr-h">
+        <h2 id="pr-h">{tr('ui.puzzleRating')}</h2>
+        <strong className="big">{s.puzzles.rating}</strong>
+      </section>
+      <section className="card" aria-labelledby="lv-h">
+        <h2 id="lv-h">{tr('ui.levelN', { n: level })}</h2>
+        <div className="xp" role="progressbar" aria-labelledby="lv-h" aria-valuemin={from} aria-valuemax={to} aria-valuenow={s.xp}><b style={{ width: `${100 * (s.xp - from) / (to - from)}%` }} /></div>
+        <p>{tr('ui.xp', { xp: s.xp, from, to })}</p>
+      </section>
+      <h2>{tr('ui.badgesH')}</h2>
+      <ul className="badges">
+        {BADGE_IDS.map(id => {
+          const earned = id in s.badges;
+          return (
+            <li key={id}>
+              <BadgeIcon id={id} earned={earned} />
+              <strong>{tr(`badges.${id}.name`)}</strong>
+              <span>{tr(`badges.${id}.how`)}</span>
+              {earned && <em>{tr('ui.earned')}</em>}
+            </li>
+          );
+        })}
+      </ul>
       <Report />
+      <h2>{tr('ui.profiles')}</h2>
+      <ul className="list people">
+        {profiles.list.map(p => (
+          <li key={p.id}>
+            <button aria-current={p.id === me.id ? 'true' : undefined} onClick={() => void switchProfile(p.id)}>
+              <Avatar a={p.avatar} size={40} /><span>{p.name}</span>{p.id === me.id && <small>{tr('ui.playingNow')}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button onClick={() => void addProfile()} disabled={profiles.list.length >= MAX_PROFILES}>{tr('ui.addProfile')}</button>
+      {profiles.list.length >= MAX_PROFILES && <p>{tr('ui.maxProfiles', { max: MAX_PROFILES })}</p>}
       <div className="row"><button onClick={() => go('prefs')}>{tr('ui.prefs')}</button></div>
     </Page>
   );
