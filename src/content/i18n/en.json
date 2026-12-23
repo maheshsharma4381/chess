@@ -232,6 +232,7 @@
     "back": "All right, move taken back. Take your time.",
     "free": "Let us play a free game. You are White, so you move first.",
     "help": "I can help with this position. Ask why was it wrong, what is the plan, or what if I play a move.",
+    "helpNoHelp": "In this game I do not help with moves. You can ask what a chess word means, or the name of the opening.",
     "offTopic": "Let us keep to chess for now. Ask me about this position, or say hint.",
     "unheard": "I did not catch that. Please say it again.",
     "recall": "Now without arrows, from memory. Play the moves you learned.",

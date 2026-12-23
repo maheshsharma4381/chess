@@ -630,7 +630,7 @@ export class Session {
         return this.play(mv.from, mv.to, mv.promotion ?? 'q');
       }
       case 'offTopic': return this.line('offTopic');
-      default: return this.line('help');
+      default: return this.line(this.noHelpGame || this.friend ? 'helpNoHelp' : 'help');
     }
   }
 

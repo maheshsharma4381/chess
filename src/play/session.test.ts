@@ -493,6 +493,18 @@ describe('friend games on one phone', () => {
     expect(s.view).toBe(s.side);
   });
 
+  test('in friend and no-help games the default line does not invite questions that are refused', async () => {
+    const invite = 'I can help with this position. Ask why was it wrong, what is the plan, or what if I play a move.';
+    const variant = 'In this game I do not help with moves. You can ask what a chess word means, or the name of the opening.';
+    for (const [o, noHelp] of [[{ mode: 'friend' }, false], [{ mode: 'free' }, true], [{ mode: 'free' }, false]] as const) {
+      const { s, said } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en', noHelp });
+      await s.begin(o);
+      said.length = 0;
+      await s.hear('blue bananas');
+      expect(said, `${o.mode} noHelp=${noHelp}`).toEqual([o.mode === 'free' && !noHelp ? invite : variant]);
+    }
+  });
+
   test('friend take-back undoes one move, and help is refused', async () => {
     const { s, said, engine } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
     await s.begin({ mode: 'friend' });
