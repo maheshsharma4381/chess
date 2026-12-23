@@ -237,6 +237,21 @@ describe('rating, help and rewards', () => {
     expect(st.game).toBeNull();
   });
 
+  test('the game is rated against the weakest coach used, also after leaving it', async () => {
+    const st = state({ level: 0, lang: 'en' });
+    const { s, results } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await win(s, mate.slice(0, 2));
+    expect(st.game!.minStrength).toBe(0);
+    for (let i = 0; i < 3; i++) await s.hear('harder');
+    expect(st.level).toBe(3);
+    s.stop();
+    await s.begin({ mode: 'free', resume: st.game! });
+    await win(s, mate.slice(2));
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { delta: 30 } }); // 400 against 600, not 1600
+    expect(st.wins).toEqual([1, 0, 0, 0]);
+  });
+
   test('the coach\'s stop counts half a help', async () => {
     const st = state();
     const { s } = setup(st, forkEngine());

@@ -98,6 +98,8 @@ export class Session {
   private rated = false;
   private noHelpGame = false;
   private ended = false;
+  /** Weakest coach strength used in this game; the rating is counted against it. */
+  private minStrength = 0;
 
   constructor(private d: Deps) {}
 
@@ -163,6 +165,7 @@ export class Session {
     this.step = this.slips = this.tries = this.hints = 0;
     this.named = !!o.resume; this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
     this.manner = M.fresh(this.now()); this.levelShift = 0; this.quiet = false; this.pz = { step: 0, wrong: 0, failed: false };
+    this.minStrength = o.resume?.minStrength ?? this.strength();
     this.active = true;
     const fen = o.puzzle?.fen ?? o.fen ?? this.lesson?.fen;
     this.side = this.lesson?.side ?? 'w';
@@ -206,7 +209,7 @@ export class Session {
 
   private yourTurn() {
     this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now();
-    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame }; this.d.save(); }
+    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minStrength: this.minStrength }; this.d.save(); }
     this.prep(); this.sync(); this.emit();
     this.cancelIdle();
     if (this.S.adapt && this.opts.mode === 'free' && !this.noHelpGame) {
@@ -359,9 +362,12 @@ export class Session {
     return Math.max(0, Math.min(3, this.S.level + this.levelShift));
   }
 
+  private noteStrength() { this.minStrength = Math.min(this.minStrength, this.strength()); }
+
   private async reply(id: number): Promise<void> {
     const bk = this.book();
     await this.wait(450); if (id !== this.run) return;
+    this.noteStrength();
     let m: Move | null = null;
     if (bk && this.step < bk.length) { m = this.g.move(bk[this.step]!); this.step++; }
     else if (bk && this.opts.mode === 'learn') return this.complete();
@@ -420,7 +426,8 @@ export class Session {
       finishGame(this.S);
       this.S.xp += XP.game + (won ? XP.win : 0);
       if (this.rated) {
-        const k = this.strength();
+        this.noteStrength();
+        const k = this.minStrength;
         rating = rateGame(this.S.rating, COACH_RATING[k]!, won === null ? 0.5 : won ? 1 : 0, this.noHelpGame ? 0 : this.helps, today());
         if (won) this.S.wins[k]!++;
       }
