@@ -24,6 +24,7 @@ Agar is browser mein aapki purani progress hai, to wo "खिलाड़ी 1" 
 **3. Bhai-behen ke liye profiles (4 tak):**
 - प्रोफ़ाइल → नई प्रोफ़ाइल. Har bachche ki progress, rating aur settings alag.
 - Badalne ke liye neeche list mein naam dabao.
+- Galti se नई प्रोफ़ाइल dab gaya? Welcome par **रहने दो** dabao (ya phone ka back button). Nayi profile hat jaati hai aur pehle wale bachche ki profile khul jaati hai.
 - Naam/tasveer badalne ya mitane ke liye upar **बदलो** dabao.
 
 **4. Nickname:** welcome mein "आपका नाम क्या रखें?" aata hai. Mazedaar naam suggest hota hai, asli naam ki zaroorat nahi.
@@ -35,7 +36,7 @@ Agar is browser mein aapki purani progress hai, to wo "खिलाड़ी 1" 
 - Ishara ya "चाल वापस" liya to jeet ke points thode kam (har baar 10%). Coach ne khud galti par roka to aadha (5%). Zyada se zyada 60% kam.
 - Haarne par ghatne wale points par madad ka koi asar nahi.
 - Game beech mein chhoda to na rating badhti hai, na ghatti hai.
-- Game ke beech coach ka level badla, to us game ke sabse aasaan level ke hisaab se rating milti hai.
+- Game ke beech coach ka level badla, to jeet ya barabari us game ke sabse aasaan level ke hisaab se gini jaati hai. Haar sirf us level ke hisaab se jo bachche ne khud chuna tha; coach ne khud aasaan khela ho to bhi haar mein zyada points nahi katte.
 - प्रोफ़ाइल mein rating aur uska graph (2 rated game ke baad).
 
 **7. बिना मदद खेलो:** खेलो tab ka switch. On karke naya game: coach rokta nahi, ishara aur चाल वापस band, poore points. Galtiyan game ke baad dikhata hai.
@@ -63,4 +64,3 @@ Phone par dekhne layak: 3D board par mohra kheenchna, awaaz ka volume, aur chaal
 ## Chhoti baatein jo abhi baaki hain
 
 - "प्रगति मिटाओ" ke baad welcome mein purane naam ki jagah naya random naam bhara aata hai. Aage badhne se pehle apna wala likh do.
-- Galti se nayi profile bana li to cancel button nahi hai. Welcome poora karo, phir प्रोफ़ाइल → बदलो → प्रोफ़ाइल मिटाओ.
