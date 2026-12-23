@@ -1,4 +1,19 @@
 {
+  "badges": {
+    "firstLesson": { "name": "First step", "how": "Finish any one lesson." },
+    "basics": { "name": "Piece friend", "how": "Finish every lesson on how the pieces move." },
+    "opening": { "name": "Good start", "how": "Finish every opening lesson." },
+    "middlegame": { "name": "Clever planner", "how": "Finish every middlegame lesson." },
+    "endgame": { "name": "Endgame hero", "how": "Finish every endgame lesson." },
+    "firstWin": { "name": "First win", "how": "Win one game against the coach." },
+    "beatMedium": { "name": "Medium beaten", "how": "Beat the coach on Medium or stronger." },
+    "beatHard": { "name": "Hard beaten", "how": "Beat the coach on Hard or stronger." },
+    "beatFull": { "name": "Champion", "how": "Beat the coach at Full strength." },
+    "puzzles10": { "name": "Puzzle fan", "how": "Solve 10 puzzles." },
+    "puzzles100": { "name": "Puzzle master", "how": "Solve 100 puzzles." },
+    "streak7": { "name": "Seven-day streak", "how": "Practise 7 days in a row." },
+    "fixed10": { "name": "Mistake fixer", "how": "Fix 10 of your mistakes." }
+  },
   "ui": {
     "name": "Chess Coach",
     "home": "Home",
