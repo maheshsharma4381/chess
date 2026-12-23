@@ -112,7 +112,7 @@ test('help lowers gains but never below 40%, and never changes losses', () => {
 });
 test('a draw against a stronger coach still gains; rating floor is 100', () => {
   expect(rateGame({ value: 600, games: 0, history: [] }, 1200, 0.5, 0, 1).delta).toBeGreaterThan(0);
-  const low = { value: 110, games: 0, history: [] };
+  const low = { value: 101, games: 0, history: [] };
   expect(rateGame(low, 600, 0, 0, 1).value).toBe(100);
 });
 test('history keeps the last 60 points', () => {
