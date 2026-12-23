@@ -48,6 +48,7 @@
     "profiles": "इस फ़ोन की प्रोफ़ाइलें",
     "playingNow": "अभी",
     "addProfile": "नई प्रोफ़ाइल",
+    "cancelAdd": "रहने दो",
     "maxProfiles": "एक फ़ोन पर {max} प्रोफ़ाइल तक",
     "player": "खिलाड़ी {n}",
     "rateUp": "+{n} रेटिंग",

@@ -24,7 +24,7 @@ export function useTestVoice() {
 }
 
 export function Welcome() {
-  const { s, lang, tr, update, start, micOk, voiceOk, me, profiles, editProfile } = useApp();
+  const { s, lang, tr, update, start, micOk, voiceOk, me, profiles, editProfile, cancelAdd } = useApp();
   const [step, setStep] = useState(0);
   const [suggested, setSuggested] = useState('');
   const [name, setName] = useState('');
@@ -81,6 +81,7 @@ export function Welcome() {
           </div>
           {!voiceOk && <p>{tr('ui.vcNone')}</p>}
         </>}
+        {cancelAdd && <button type="button" onClick={() => void cancelAdd()}>{tr('ui.cancelAdd')}</button>}
       </div>
       <MiniBoard />
     </main>

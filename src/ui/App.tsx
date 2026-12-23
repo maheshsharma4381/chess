@@ -48,6 +48,11 @@ export function App({ platform }: { platform: Platform }) {
   const moving = useRef(false);
   const routeRef = useRef<Route>('home');
   const origin = useRef<Tab>('home');
+  // The profile that was open before "new profile", so cancelling its welcome flow goes back there.
+  const prevId = useRef('');
+  // A profile erased in this run goes through the welcome flow on purpose, so it gets no cancel.
+  const erasedId = useRef('');
+  const cancelRef = useRef<(() => Promise<void>) | null>(null);
 
   const save = useCallback(() => { if (profileId.current) void store.save(profileId.current, state.current); }, [store]);
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
@@ -99,6 +104,7 @@ export function App({ platform }: { platform: Platform }) {
   }, [session]);
 
   const back = useCallback(() => {
+    if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
     const to = backFrom(routeRef.current, origin.current);
     if (!to) return false;
     session.stop(); go(to); return true;
@@ -155,7 +161,21 @@ export function App({ platform }: { platform: Platform }) {
     while (list.some(x => x.name === name(n))) n++;
     const made = newProfile(name(n)), p = { current: made.id, list: [...list, made] };
     await store.saveProfiles(p);
+    prevId.current = profileId.current;
     open(p, fresh());
+  }), [store, move, open]);
+  // Cancel the welcome flow of a profile that is not ready: it has no progress, so it is deleted, and the
+  // previous profile (or, after a restart, the first other one) opens again.
+  const cancelAdd = useCallback(() => move(async () => {
+    const { list } = await store.profiles();
+    const cur = profileId.current, rest = list.filter(x => x.id !== cur);
+    if (!rest.length) return;
+    const to = rest.some(x => x.id === prevId.current) ? prevId.current : rest[0]!.id;
+    const x = await store.load(to), p = { current: to, list: rest };
+    await store.saveProfiles(p);
+    open(p, x);
+    // Last, so that a failure above leaves everything where it was.
+    await store.remove(cur);
   }), [store, move, open]);
   const switchProfile = useCallback((id: string) => move(async () => {
     const { list } = await store.profiles();
@@ -192,14 +212,16 @@ export function App({ platform }: { platform: Platform }) {
   }), [store, move, open]);
 
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; setResult(null); void session.begin(o); go('board'); }, [session, go]);
-  const erase = useCallback(async () => { Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
+  const erase = useCallback(async () => { erasedId.current = profileId.current; Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
   const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : hash === 'board' && !session.active ? 'home' : hash === 'result' && !result ? 'home' : hash;
   routeRef.current = route;
+  const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
+  cancelRef.current = canCancel ? cancelAdd : null;
   const me: Child = profiles.list.find(p => p.id === profiles.current) ?? { id: '', name: t(s.lang, 'ui.player', { n: 1 }), avatar: { piece: 'n', colour: 'gold' } };
   const ctx: Ctx = {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
-    voiceOk, micOk, route, go, back, origin: origin.current, profiles, me, addProfile, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
+    voiceOk, micOk, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
   };
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);

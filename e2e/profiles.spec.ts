@@ -85,6 +85,62 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
+test('a profile added by mistake can be cancelled, by button or by Escape (Android back)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  const cont = page.getByRole('button', { name: /गेम जारी रखो/ });
+  const cancel = page.getByRole('button', { name: 'रहने दो' });
+
+  // The first child's own welcome has no cancel: there is nowhere to go back to
+  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(cancel).toHaveCount(0);
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.locator('.opts button').first().click();
+  await page.getByLabel('नाम', { exact: true }).fill('तेज़ घोड़ा');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.getByRole('button', { name: /शुरू/ }).click();
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await tab(page, 'खेलो').click();
+  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await move(page, 'e2', 'e4');
+  await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
+  await page.keyboard.press('Escape');
+  const pgn = (await state(page)).game.pgn;
+  const profileCount = () => page.evaluate(() => new Promise<number>(ok => {
+    const r = indexedDB.open('chess-coach', 1);
+    r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('profiles'); q.onsuccess = () => ok(q.result.list.length); };
+  }));
+  const home = async () => {
+    await onTab(page, 'होम');
+    await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
+    await expect(cont).toBeVisible();
+    expect((await state(page)).game.pgn).toBe(pgn);
+    await expect.poll(profileCount).toBe(1);
+  };
+
+  // 1. The cancel button, part way into the new profile's welcome
+  await tab(page, 'प्रोफ़ाइल').click();
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await noOverflow(page);
+  await cancel.click();
+  await home();
+
+  // 2. Escape, which is what Android back does
+  await tab(page, 'प्रोफ़ाइल').click();
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await page.keyboard.press('Escape');
+  await home();
+  await tab(page, 'प्रोफ़ाइल').click();
+  await expect(page.getByRole('button', { name: 'खिलाड़ी 2' })).toHaveCount(0);
+  expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});
+
 test('at most four profiles on one phone', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);

@@ -48,6 +48,7 @@
     "profiles": "Profiles on this phone",
     "playingNow": "Playing",
     "addProfile": "New profile",
+    "cancelAdd": "Cancel",
     "maxProfiles": "Up to {max} profiles on one phone",
     "player": "Player {n}",
     "rateUp": "+{n} rating",

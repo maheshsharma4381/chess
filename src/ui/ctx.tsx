@@ -28,6 +28,8 @@ export interface Ctx {
   me: Profile;
   /** Make a profile and switch to it; its welcome flow follows. Nothing happens at MAX_PROFILES. */
   addProfile(): Promise<void>;
+  /** Set only on the welcome flow of a profile added while others exist: delete it and go back to the previous one. */
+  cancelAdd: (() => Promise<void>) | null;
   switchProfile(id: string): Promise<void>;
   editProfile(id: string, name: string, avatar: Avatar): void;
   deleteProfile(id: string): Promise<void>;
