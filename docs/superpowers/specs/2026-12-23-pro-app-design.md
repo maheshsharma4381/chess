@@ -80,7 +80,8 @@ A bottom tab bar on every screen except the board screen, which stays board-only
 ### Game rating (owner decisions)
 
 - Each coach strength has a fixed rating: आसान (Easy) 600, ठीक ठाक (Medium) 900, मुश्किल (Hard) 1200, पूरी ताकत (Full strength) 1600. When the coach adapts during a game (PRD 8.8 level shift), the strength used is the one in effect at the end of the game.
-- Starting rating comes from the welcome answer: new 400, knows the moves 600, plays often 800.
+- Starting rating comes from the welcome answer: new 400, knows the moves 600, plays often 800, plays well (expert) 1000.
+- **Expert option (owner's decision, 2026-12-23):** the welcome question "How much do you play?" gets a fourth answer, "मैं अच्छा खेलता हूँ" (I play well). It starts the lessons at the endgame stage, sets coach strength to Full, talk to less, and turns "बिना मदद खेलो" on, so the coach does not stop mistakes and shows them on the result screen. All of these can be changed later.
 - Elo update after a finished game: win 1, draw 0.5, loss 0. K = 40 for the first 20 rated games, then 24 (my call).
 - **Help lowers gains (owner's decision: "थोड़ा कम बढ़े").** Count help events in the game: each coach take-back after a slip, each hint asked for, each take-back the child asked for. A gain is multiplied by max(0.4, 1 − 0.1 × helps). Losses are not changed. The exact numbers are my call; the owner only asked for "a little less".
 - The coach's own stop after a big mistake (free games stop the child and let them try again) counts as half a help. Hints and take-backs the child asks for count as one help each. (owner's decision)

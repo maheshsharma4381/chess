@@ -35,7 +35,7 @@
 | What | Value |
 |---|---|
 | Coach ratings | Easy 600, Medium 900, Hard 1200, Full 1600 |
-| Starting rating (from the welcome answer) | 400, 600, 800 |
+| Starting rating (from the welcome answer) | 400, 600, 800, 1000 (the 4th answer is expert) |
 | K factor | 40 for the first 20 rated games, then 24 |
 | Help factor | max(0.4, 1 − 0.1 × helps). Gains only; losses unchanged. |
 | Help count | the coach's own stop = 0.5; each hint or take-back = 1 |
@@ -82,7 +82,7 @@ The tests for these live in the named tasks:
     - `SavedGame` gains `rated?: boolean; helps?: number; noHelp?: boolean`.
   - In `rating.ts`:
     - `COACH_RATING = [600, 900, 1200, 1600]`
-    - `START_RATING = [400, 600, 800]`
+    - `START_RATING = [400, 600, 800, 1000]`
     - `helpFactor(helps: number): number`
     - `interface RatingChange { value: number; delta: number; helped: boolean }`
     - `rateGame(r: GameRating, opp: number, score: 0 | 0.5 | 1, helps: number, d: number): RatingChange`. It changes `r` in place.
@@ -462,6 +462,10 @@ test('after deleting a profile, switch to a remaining one, or start fresh', () =
 - [ ] **Step 3: Implement.**
   - **Welcome:**
     - Step 1 also sets `rating.value = START_RATING[i]` when `rating.games === 0`.
+    - Step 1 gets a fourth answer, expert: "मैं अच्छा खेलता हूँ" / "I play well", with the note "एंडगेम से शुरू, कोच पूरी ताकत से" and the `wk` icon. Add it as the 4th item of `ui.levels` in both languages.
+      - Choosing it sets `start = 3` (the endgame stage), `level = 3`, `talk = 'less'` and `noHelp = true`.
+      - The other three answers keep `talk = 'normal'` and `noHelp = false`.
+    - The existing e2e specs pick the first answer, so they are unaffected. `profiles.spec.ts` picks the expert answer for the second profile and checks, through `state()`, that `level === 3`, `noHelp === true` and `rating.value === 1000`.
     - A new step after it: "आपका नाम क्या रखें?".
       - Name input with `maxLength={NAME_MAX}`, prefilled with a fun suggestion from `ui.funNames`. The builder writes about eight per language and picks one not already used.
       - The hint "असली नाम की जगह कोई मज़ेदार नाम रखो".
