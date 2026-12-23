@@ -57,6 +57,8 @@ export function Settings() {
       <Row title={tr('ui.adapt')} id="s-adapt" note={tr('ui.adaptN')}>{seg("adapt", [false, true], yes, tr('ui.adapt'))}</Row>
       <Row title={tr('ui.wood')} id="s-wood">{swatch('wood', WOODS, v => tr('ui.woods.' + v))}</Row>
       <Row title={tr('ui.sets')} id="s-sets">{swatch('set', SETS, v => tr('ui.setn.' + v))}</Row>
+      <Row title={tr('ui.boardView')} id="s-board">{seg("board3d", [true, false], raw(lang, 'ui.boardViews'), tr('ui.boardView'))}</Row>
+      <Row title={tr('ui.sounds')} id="s-sounds">{seg("sounds", [false, true], yes, tr('ui.sounds'))}</Row>
       <Row title={tr('ui.lic')} id="s-lic" note={tr('ui.licN')}><button onClick={() => go('licences')}>{tr('ui.open')}</button></Row>
       <Row title={tr('ui.priv')} id="s-priv" note={tr('ui.privN')}><button onClick={() => go('privacy')}>{tr('ui.open')}</button></Row>
       <Row title={tr('ui.reset')} id="s-reset">

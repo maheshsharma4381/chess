@@ -3,8 +3,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { pick } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { ArrowShape } from '../bits.tsx';
+import { makeSounds } from '../sound.ts';
 
 const FILES = 'abcdefgh';
+const sounds = makeSounds(); // one audio context for every visit to the board
+const COS_TILT = Math.cos(28 * Math.PI / 180); // the 3D board's tilt, as in styles.css
+const reset = (el: HTMLElement) => { el.style.translate = ''; el.parentElement!.style.zIndex = ''; };
 const squares = (side: 'w' | 'b') => {
   const o: string[] = [];
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) o.push(side === 'w' ? FILES[f]! + (8 - r) : FILES[7 - f]! + (r + 1));
@@ -12,7 +16,7 @@ const squares = (side: 'w' | 'b') => {
 };
 
 export function BoardScreen() {
-  const { session, s, lang, tr, back, listener, micOk, voiceOk, tick } = useApp();
+  const { session, s, lang, tr, back, origin, listener, micOk, voiceOk, tick } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
@@ -21,6 +25,8 @@ export function BoardScreen() {
   const textRef = useRef<HTMLInputElement>(null);
   const drag = useRef<{ s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean } | null>(null);
   const dragged = useRef(false);
+  const onBoard = useRef(false); // the press began on the board, so its click is not "outside"
+  const heard = useRef(session.sound.n);
   const all = squares(session.view);
   const targets = sel ? session.legalTargets(sel) : [];
   const mine = (sq: string) => session.pieceAt(sq)?.color === session.side;
@@ -38,6 +44,12 @@ export function BoardScreen() {
     setSel(mine(sq) && sel !== sq ? sq : null);
   };
 
+  useEffect(() => {
+    if (heard.current === session.sound.n) return;
+    heard.current = session.sound.n;
+    if (s.sounds) sounds.play(session.sound.kind);
+  }, [session.sound.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Slide the piece that just moved (not after a drag).
   const lastKey = session.last.join('');
   useLayoutEffect(() => {
@@ -49,7 +61,7 @@ export function BoardScreen() {
     if (!el || a < 0 || b < 0) return;
     const dx = (a % 8) - (b % 8), dy = Math.floor(a / 8) - Math.floor(b / 8);
     el.parentElement!.style.zIndex = '3';
-    el.animate([{ transform: `translate(${dx * 100}%,${dy * 100}%)` }, { transform: 'none' }], { duration: 230, easing: 'ease-out' })
+    el.animate([{ translate: `${dx * 100}% ${dy * 100}%` }, { translate: '0% 0%' }], { duration: 230, easing: 'ease-out' })
       .finished.then(() => { el.parentElement && (el.parentElement.style.zIndex = ''); }, () => {});
   }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,21 +109,24 @@ export function BoardScreen() {
       const d = drag.current; if (!d || !d.el) return;
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (Math.hypot(dx, dy) > 6) d.go = true;
-      if (d.go) { d.el.parentElement!.style.zIndex = '4'; d.el.style.transform = `translate(${dx}px,${dy}px)`; }
+      if (!d.go) return;
+      d.el.parentElement!.style.zIndex = '4';
+      // On the tilted board a step up the plane looks shorter, and the piece is lifted over its neighbours.
+      d.el.style.translate = s.board3d ? `${dx}px ${dy / COS_TILT}px ${d.el.offsetWidth * 0.4}px` : `${dx}px ${dy}px`;
     };
     const up = (e: PointerEvent) => {
       const d = drag.current; if (!d) return; drag.current = null;
-      if (d.el) { d.el.style.transform = ''; d.el.parentElement!.style.zIndex = ''; }
+      if (d.el) reset(d.el);
       if (!d.go) { if (d.was) setSel(null); return; }
-      const r = boardRef.current!.getBoundingClientRect();
-      const x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
-      const to = x >= 0 && x < 8 && y >= 0 && y < 8 ? all[y * 8 + x]! : d.s;
+      // The browser's own hit test follows the tilt. Pieces take no pointer events, so this finds the square.
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.q[data-s]');
+      const to = hit?.dataset.s ?? d.s;
       if (to !== d.s && session.legalTargets(d.s).some(t => t.to === to)) play(d.s, to, true);
     };
-    const cancel = () => { const d = drag.current; drag.current = null; if (d?.el) { d.el.style.transform = ''; d.el.parentElement!.style.zIndex = ''; } };
+    const cancel = () => { const d = drag.current; drag.current = null; if (d?.el) reset(d.el); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); };
-  }, [all, session, play]);
+  }, [all, session, play, s.board3d]);
 
   const down = (e: React.PointerEvent, sq: string) => {
     if (e.button !== 0 || session.busy) return;
@@ -131,38 +146,40 @@ export function BoardScreen() {
   const tools = listening || typing;
 
   return (
-    <div id="game" data-s={state} onClick={e => {
+    <div id="game" data-s={state} onPointerDown={e => { onBoard.current = !!(e.target as HTMLElement).closest('#board'); }} onClick={e => {
       const t = e.target as HTMLElement;
-      if (t.closest('#stage') || t.closest('#tools') || t.closest('#ask')) return;
+      if (onBoard.current || t.closest('#board, #cap, #tools, #ask')) return;
       if (listening) endMic(); else openMic();
     }}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       <div id="tools" hidden={!tools}>
-        <button onClick={() => { stopTools(); leave(); }}>{tr('ui.back')}</button>
-        <button onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
-        <button onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
+        <button onClick={() => { stopTools(); leave(); }}>{tr('ui.tabs.' + origin)}</button>
+        <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
+        <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
       </div>
       <div id="stage">
-        <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
-          {all.map((sq, i) => {
-            const p = session.pieceAt(sq), t = targets.find(x => x.to === sq);
-            const cls = 'q' + ((FILES.indexOf(sq[0]!) + Number(sq[1])) % 2 ? ' d' : '') + (session.last.includes(sq) ? ' last' : '') +
-              (sel === sq ? ' sel' : '') + (session.bad.includes(sq) ? ' bad' : '') + (t ? ' to' + (t.capture ? ' cap' : '') : '');
-            return (
-              <button key={sq} data-s={sq} className={cls} aria-label={label(sq)} aria-pressed={sel === sq} tabIndex={sq === focus ? 0 : -1}
-                onPointerDown={e => down(e, sq)} onFocus={() => setFocus(sq)}
-                onClick={e => { if (e.detail === 0) choose(sq); }}>
-                {p && <i className={p.color + p.type} />}
-                {i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}
-                {i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
-              </button>
-            );
-          })}
+        <div id="plane">
+          <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
+            {all.map((sq, i) => {
+              const p = session.pieceAt(sq), t = targets.find(x => x.to === sq);
+              const cls = 'q' + ((FILES.indexOf(sq[0]!) + Number(sq[1])) % 2 ? ' d' : '') + (session.last.includes(sq) ? ' last' : '') +
+                (sel === sq ? ' sel' : '') + (session.bad.includes(sq) ? ' bad' : '') + (t ? ' to' + (t.capture ? ' cap' : '') : '');
+              return (
+                <button key={sq} data-s={sq} className={cls} aria-label={label(sq)} aria-pressed={sel === sq} tabIndex={sq === focus ? 0 : -1}
+                  onPointerDown={e => down(e, sq)} onFocus={() => setFocus(sq)}
+                  onClick={e => { if (e.detail === 0) choose(sq); }}>
+                  {p && <i className={p.color + p.type} />}
+                  {i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}
+                  {i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true">
+            {session.arrow && <ArrowShape from={xy(session.arrow[0])} to={xy(session.arrow[1])} colour="#2f9e6e" width={0.17} head={0.24} />}
+          </svg>
+          <div id="ring" />
         </div>
-        <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true">
-          {session.arrow && <ArrowShape from={xy(session.arrow[0])} to={xy(session.arrow[1])} colour="#2f9e6e" width={0.17} head={0.24} />}
-        </svg>
-        <div id="ring" />
         <p id="cap" className={showCap ? '' : 'quiet'} aria-live="polite" hidden={typing}>{session.caption}</p>
         <form id="ask" hidden={!typing} onSubmit={e => {
           e.preventDefault();

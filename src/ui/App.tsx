@@ -126,6 +126,7 @@ export function App({ platform }: { platform: Platform }) {
   useEffect(() => {
     document.documentElement.dataset.wood = s.wood;
     document.documentElement.dataset.set = s.set;
+    document.documentElement.dataset.board = s.board3d ? '3d' : 'flat';
   });
 
   // Warm up the engine in the background after the first screen (PRD 13 "Size").
