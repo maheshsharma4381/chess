@@ -1,20 +1,11 @@
-import { useState } from 'react';
-import { THEMES, loadTheme, choosePuzzle } from '../../content/puzzles.ts';
+import { THEMES } from '../../content/puzzles.ts';
 import { useApp } from '../ctx.tsx';
+import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { Page } from '../bits.tsx';
 
 export function Puzzles() {
-  const { s, tr, start } = useApp();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [missing, setMissing] = useState<string | null>(null);
-  const open = async (theme: string) => {
-    setBusy(theme); setMissing(null);
-    try {
-      const p = choosePuzzle(await loadTheme(theme), s.puzzles);
-      if (p) return start({ mode: 'puzzle', puzzle: p });
-      setMissing(theme);
-    } catch { setMissing(theme); } finally { setBusy(null); }
-  };
+  const { s, tr } = useApp();
+  const { open, busy, missing } = useOpenPuzzle();
   return (
     <Page here="puzzles">
       <h1>{tr('ui.pz')}</h1>

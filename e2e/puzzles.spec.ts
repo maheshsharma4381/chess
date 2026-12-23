@@ -53,3 +53,27 @@ test('today\'s puzzle on Home: a clear message when it cannot load, else one tap
   await page.keyboard.press('Escape');
   await onTab(page, 'होम');
 });
+
+test('a puzzle file that arrives after the child has left the tab does not open the board', async ({ page }) => {
+  await fakeVoice(page);
+  let release!: () => void;
+  const held = new Promise<void>(r => { release = r; });
+  await page.route('**/puzzles/*.json', async r => { await held; await r.fulfill({ json: PUZZLE }); });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.locator('.opts button').nth(2).click();
+  await page.getByRole('button', { name: /शुरू/ }).click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+
+  await tab(page, 'पहेली').click();
+  await page.getByRole('button', { name: 'फोर्क' }).click();
+  await tab(page, 'सीखो').click();
+  await onTab(page, 'सीखो');
+  const arrived = page.waitForResponse('**/puzzles/fork.json');
+  release();
+  await (await arrived).finished();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#board')).toHaveCount(0);
+  await onTab(page, 'सीखो');
+});

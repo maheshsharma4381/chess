@@ -1,13 +1,12 @@
-import { useState } from 'react';
 import { LESSONS } from '../../core/lessons.ts';
 import { due, nextLesson } from '../../core/srs.ts';
-import { loadTheme, choosePuzzle } from '../../content/puzzles.ts';
 import { useApp } from '../ctx.tsx';
+import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 export function ResultScreen() {
   const { s, lang, tr, result: r, start, go } = useApp();
-  const [err, setErr] = useState(false);
+  const { open, busy, missing } = useOpenPuzzle();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
   const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
@@ -36,17 +35,11 @@ export function ResultScreen() {
       <div className="row"><button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.free')}</button>{home}</div>
     </>;
   } else if (r.kind === 'puzzle') {
-    const next = async () => {
-      try {
-        const p = choosePuzzle(await loadTheme(r.theme), s.puzzles);
-        if (p) start({ mode: 'puzzle', puzzle: p }); else setErr(true);
-      } catch { setErr(true); }
-    };
     body = <>
       <h1>{tr(r.solved ? 'ui.pzDone' : 'ui.pzFail')}</h1>
       <p className="tag">{tr('ui.pzRating', { n: r.rating })}</p>
-      {err && <p role="alert">{tr('ui.pzOffline')}</p>}
-      <div className="row"><button className="main" onClick={() => void next()}>{tr('ui.pzNext')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>
+      {missing && <p role="alert">{tr('ui.pzOffline')}</p>}
+      <div className="row"><button className="main" onClick={() => void open(r.theme)} aria-busy={!!busy} disabled={!!busy}>{tr('ui.pzNext')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>
     </>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
   } else if (r.kind === 'friend') {
