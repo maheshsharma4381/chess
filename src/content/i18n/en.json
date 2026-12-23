@@ -154,7 +154,7 @@
     "privN": "What this app keeps, and what it never collects.",
     "open": "Open",
     "reset": "Erase progress",
-    "resetQ": "All lessons, mistakes and records will be erased. This cannot be undone.",
+    "resetQ": "All of this profile's lessons, mistakes and records will be erased. This cannot be undone.",
     "resetY": "Yes, erase",
     "no": "Keep it",
     "local": "Progress is saved only on this device.",
@@ -168,7 +168,8 @@
       "There are no adverts, no analytics and no tracking.",
       "Spoken questions: in a web browser, speech recognition may send your voice to the browser maker's server to turn it into text. The app does not store any audio. In the Android app, the phone's own recogniser is used.",
       "The way the coach adjusts to how you play is worked out during a game and forgotten when the game ends. It is never saved or sent anywhere.",
-      "To erase everything, use Settings, Erase progress."
+      "Settings, Erase progress clears this profile's progress.",
+      "To remove a profile and its nickname, use Profile, Edit, Delete profile. Deleting every profile removes all your saved data from this phone."
     ],
     "ask": "Ask the coach",
     "askLabel": "Type a question for the coach",

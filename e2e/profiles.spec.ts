@@ -107,3 +107,46 @@ test('at most four profiles on one phone', async ({ page }) => {
   await expect(page.getByText('एक फ़ोन पर 4 प्रोफ़ाइल तक')).toBeVisible();
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
+
+test('progress that cannot be read is not written over, nor is the pointer to it', async ({ page }) => {
+  await fakeVoice(page);
+  // While the flag is set, reading any profile's state fails; the profile list still reads.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('breakLoad')) return;
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (k) {
+      if (String(k).startsWith('state:')) throw new DOMException('broken');
+      return get.call(this, k);
+    };
+  });
+  const list = () => page.evaluate(() => new Promise<unknown>(ok => {
+    const r = indexedDB.open('chess-coach', 1);
+    r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('profiles'); q.onsuccess = () => ok(q.result); };
+  }));
+  const welcome = async (name: string) => {
+    await page.getByRole('button', { name: 'आगे' }).click();
+    await page.locator('.opts button').first().click();
+    await page.getByLabel('नाम', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'आगे' }).click();
+    await page.getByRole('button', { name: /शुरू/ }).click();
+    await piece(page, 'a1', 'wr');
+    await page.keyboard.press('Escape');
+  };
+  await page.goto('/');
+  await welcome('तेज़ घोड़ा');
+  await onTab(page, 'होम');
+  const before = await list();
+
+  await page.evaluate(() => sessionStorage.setItem('breakLoad', '1'));
+  await page.reload();
+  await welcome('शेर दिल');
+  await tab(page, 'प्रोफ़ाइल').click();
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+  await page.waitForTimeout(500);
+  expect(await list()).toEqual(before);
+
+  await page.evaluate(() => sessionStorage.removeItem('breakLoad'));
+  await page.reload();
+  await tab(page, 'होम').click();
+  await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
+});

@@ -141,7 +141,8 @@ export function App({ platform }: { platform: Platform }) {
   }, [session, go]);
   // Storage that fails leaves the child on the current profile, with nothing overwritten.
   const move = useCallback(async (f: () => Promise<void>) => {
-    if (moving.current) return;
+    // No profile id means the progress could not be read, so the stored list and its pointer are left alone.
+    if (moving.current || !profileId.current) return;
     moving.current = true;
     try { await f(); } catch { /* stay */ } finally { moving.current = false; }
   }, []);
@@ -163,6 +164,7 @@ export function App({ platform }: { platform: Platform }) {
     open(p, x);
   }), [store, move, open]);
   const editProfile = useCallback((id: string, name: string, avatar: Avatar) => {
+    if (!profileId.current) return;
     void (async () => {
       try {
         const { list } = await store.profiles();
