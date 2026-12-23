@@ -72,14 +72,7 @@ export function App({ platform }: { platform: Platform }) {
     let live = true;
     void (async () => {
       try {
-        const p = await store.profiles();
-        if (!live) return;
-        let id = p.current;
-        if (!p.list.length) {
-          const first = newProfile(t(state.current.lang, 'ui.player', { n: 1 }));
-          id = first.id;
-          await store.saveProfiles({ current: id, list: [first] });
-        }
+        const { current: id } = await store.ensureProfile(() => newProfile(t(state.current.lang, 'ui.player', { n: 1 })));
         const x = await store.load(id);
         if (!live) return;
         profileId.current = id;

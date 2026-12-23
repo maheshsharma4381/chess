@@ -13,14 +13,19 @@ export const MAX_PROFILES = 4, NAME_MAX = 12;
 /** A read that fails rejects: it must never look like an empty phone, or the next write would replace real progress. */
 export interface Store {
   profiles(): Promise<ProfileList>;
+  /** `profiles()`, but an empty phone first gets `make()` as its profile. Two tabs cannot both make one. */
+  ensureProfile(make: () => Profile): Promise<ProfileList>;
   saveProfiles(p: ProfileList): Promise<void>;
   load(id: string): Promise<AppState>;
   save(id: string, s: AppState): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
+// randomUUID is missing on plain http pages, such as the app opened on a phone over the LAN.
+const newId = (): string => typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
 export const newProfile = (name: string, avatar: Avatar = { piece: 'n', colour: 'gold' }): Profile =>
-  ({ id: crypto.randomUUID(), name, avatar });
+  ({ id: newId(), name, avatar });
 
 interface KV {
   get(k: string): Promise<unknown>;
@@ -33,13 +38,20 @@ const OLD = 'state';
 const key = (id: string) => `state:${id}`;
 
 function kvStore(kv: KV): Store {
-  let reading: Promise<ProfileList> | null = null;
+  // One profile read-or-write at a time: in this store by the queue, across tabs by the Web Lock where the browser has it.
+  let tail: Promise<unknown> = Promise.resolve();
+  function alone<T>(f: () => Promise<T>): Promise<T> {
+    const r = tail.then((): Promise<T> => globalThis.navigator?.locks ? navigator.locks.request('chess-coach-profiles', f) : f());
+    tail = r.catch(() => { /* the caller gets the error */ });
+    return r;
+  }
 
   async function read(): Promise<ProfileList> {
     const p = await kv.get('profiles');
     if (p) return p as ProfileList;
     const old = await kv.get(OLD);
-    if (!old) return { current: '', list: [] };
+    // Another tab may have moved it since the read above; `profiles` is written before the old key goes.
+    if (!old) return ((await kv.get('profiles')) as ProfileList | undefined) || { current: '', list: [] };
     // In this order: stopping half way leaves the old key, and the next start tries again.
     const first = newProfile(t(restore(old).lang, 'ui.player', { n: 1 }));
     const made = { current: first.id, list: [first] };
@@ -50,8 +62,14 @@ function kvStore(kv: KV): Store {
   }
 
   return {
-    // Callers that ask at the same time share one read, so the old progress moves only once.
-    profiles: () => (reading ??= read().finally(() => { reading = null; })),
+    profiles: () => alone(read),
+    ensureProfile: make => alone(async () => {
+      const p = await read();
+      if (p.list.length) return p;
+      const first = make(), made = { current: first.id, list: [first] };
+      await kv.set('profiles', made);
+      return made;
+    }),
     saveProfiles: p => kv.set('profiles', p),
     async load(id) { return restore(await kv.get(key(id))); },
     async save(id, s) { try { await kv.set(key(id), s); } catch { /* storage full or blocked: keep playing */ } },

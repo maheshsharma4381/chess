@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest';
+import { test, expect, vi, afterEach } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { idbStore, localStore, memoryStore, newProfile, type Store } from './store.ts';
 import { fresh, finishLesson } from '../core/srs.ts';
@@ -34,6 +34,8 @@ for (const [name, make] of [['indexeddb', () => idbStore(new IDBFactory())], ['m
     expect(await make().profiles()).toEqual({ current: '', list: [] });
   });
 }
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const old = () => ({ ...fresh(), ready: true, done: { rook: 3 }, game: { pgn: '1. e4', side: 'w' as const } });
 
@@ -107,4 +109,71 @@ test('unreadable storage is an error, not an empty phone', async () => {
   const ls = { getItem: () => { throw new Error('blocked'); } } as unknown as Storage;
   await expect(localStore(ls).profiles()).rejects.toThrow();
   await expect(localStore(ls).load('a')).rejects.toThrow();
+});
+
+const make = () => newProfile('नया');
+
+test('indexeddb: two tabs upgrading together keep one profile and the old progress', async () => {
+  const idb = await oldIdb(old());
+  const a = idbStore(idb), b = idbStore(idb);
+  const [x, y] = await Promise.all([a.ensureProfile(make), b.ensureProfile(make)]);
+  expect(x).toEqual(y);
+  expect(await a.profiles()).toEqual(x);
+  await checkMigrated(b);
+  expect((await idbKeys(idb)).sort()).toEqual(['profiles', `state:${x.current}`]);
+});
+
+test('indexeddb: two tabs on an empty phone make one first profile', async () => {
+  const idb = new IDBFactory();
+  const [x, y] = await Promise.all([idbStore(idb).ensureProfile(make), idbStore(idb).ensureProfile(make)]);
+  expect(x).toEqual(y);
+  expect(x.list).toHaveLength(1);
+});
+
+test('without Web Locks, one store still creates only one first profile', async () => {
+  vi.stubGlobal('navigator', {});
+  const st = memoryStore();
+  const [x, y] = await Promise.all([st.ensureProfile(make), st.ensureProfile(make)]);
+  expect(x).toEqual(y);
+  expect(await st.profiles()).toEqual(x);
+});
+
+test('another tab finishing the upgrade between our two reads is not an empty phone', async () => {
+  vi.stubGlobal('navigator', {});
+  const { ls, m } = fakeStorage({ 'chess-coach-state': JSON.stringify(old()) });
+  const theirs = { current: 'a', list: [{ id: 'a', name: 'खिलाड़ी 1', avatar: { piece: 'n', colour: 'gold' } }] };
+  const get = ls.getItem;
+  ls.getItem = k => {
+    if (k === 'chess-coach-state') { m.set('chess-coach-profiles', JSON.stringify(theirs)); m.delete(k); }
+    return get(k);
+  };
+  expect(await localStore(ls).ensureProfile(make)).toEqual(theirs);
+});
+
+test('stopping before the profile list is written keeps the old key, and the next start migrates', async () => {
+  const saved = JSON.stringify(old());
+  const { ls, m } = fakeStorage({ 'chess-coach-state': saved });
+  const set = ls.setItem;
+  ls.setItem = (k, v) => { if (k === 'chess-coach-profiles') throw new Error('stopped'); set(k, v); };
+  await expect(localStore(ls).ensureProfile(make)).rejects.toThrow('stopped');
+  expect(m.get('chess-coach-state')).toBe(saved);
+  ls.setItem = set;
+  await checkMigrated(localStore(ls));
+});
+
+test('an old key that cannot be deleted does not migrate twice', async () => {
+  const { ls, m } = fakeStorage({ 'chess-coach-state': JSON.stringify(old()) });
+  ls.removeItem = () => { throw new Error('stopped'); };
+  const p = await checkMigrated(localStore(ls));
+  expect(await localStore(ls).ensureProfile(make)).toEqual(p);
+  expect([...m.keys()].filter(k => k.startsWith('chess-coach-state:'))).toHaveLength(1);
+  expect(m.has('chess-coach-state')).toBe(true);
+});
+
+test('ids work where crypto.randomUUID is missing (http over the LAN)', async () => {
+  vi.stubGlobal('crypto', {});
+  const a = make(), b = make();
+  expect(a.id).toBeTruthy();
+  expect(a.id).not.toBe(b.id);
+  await checkMigrated(idbStore(await oldIdb(old())));
 });
