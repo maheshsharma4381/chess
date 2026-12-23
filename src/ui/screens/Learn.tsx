@@ -9,9 +9,10 @@ export function Learn() {
   const title = (id: string) => LESSONS[id]!.text[lang].title;
   return (
     <Page here="learn">
+      {/* The h1 comes first: arriving on the tab focuses it, so a screen reader starts above the Openings tile. */}
+      <h1 id="path-h">{tr('ui.path')}</h1>
       <button className="tile" onClick={() => go('openings')}><i className="bb" aria-hidden="true" /><span><strong>{tr('ui.openings')}</strong>{tr('ui.openingsN')}</span></button>
         <section className="path" aria-labelledby="path-h">
-          <h1 id="path-h">{tr('ui.path')}</h1>
           {STAGES.map((st, r) => {
             const ids = lessonsIn(st);
             return (

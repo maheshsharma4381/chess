@@ -69,7 +69,7 @@ button.tile:hover { background: #6d432a }
 body.playing .tabs { display: none }
 html { scroll-padding-bottom: 80px }
 .backb { margin: max(8px, env(safe-area-inset-top)) 0 0 max(8px, calc(50vw - 372px)); border: 0; gap: 4px; padding: 8px 12px 8px 4px }
-.path h1 { font-size: 30px }
+#path-h { font-size: 30px }
 .path h3 { font-size: 20px; margin: 22px 0 8px; display: flex; justify-content: space-between } .path h3 span { color: var(--soft); font-weight: 500 }
 .rank { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 8px; overflow: hidden }
 .rank button { all: unset; box-sizing: border-box; cursor: pointer; background: var(--light); color: var(--deep); min-height: clamp(132px, 16vw, 190px); padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; text-align: center }

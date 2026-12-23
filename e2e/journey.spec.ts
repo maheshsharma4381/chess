@@ -28,9 +28,14 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
   expect((await state(page)).done.rook).toBe(3);
   await expect(page.getByRole('heading', { name: 'नया बैज!' })).toBeVisible();
+  // The new badge comes before the buttons, so a child sees it before tapping on
+  expect(await page.locator('.hero ul.newb, .hero .row').evaluateAll(els => els.map(e => e.className))).toEqual(['newb', 'row']);
 
   // Italian game, then the same from memory
   await tab(page, 'सीखो').click();
+  // The heading comes first and gets focus, so a screen reader starts above the Openings tile
+  await expect(page.locator('#main h1')).toBeFocused();
+  expect(await page.locator('#main h1, #main .tile').evaluateAll(els => els.map(e => e.tagName))).toEqual(['H1', 'BUTTON']);
   await page.getByRole('button', { name: /इटैलियन गेम/ }).click();
   const italian = async () => {
     for (const [a, b, sq, p] of [['e2', 'e4', 'e5', 'bp'], ['g1', 'f3', 'c6', 'bn'], ['f1', 'c4', 'c5', 'bb'], ['c2', 'c3', 'f6', 'bn'], ['d2', 'd3', 'd6', 'bp']] as const) {
