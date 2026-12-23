@@ -92,7 +92,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Touch outside the board: listening shows the tools
   await page.mouse.click(6, 380);
   await expect(page.locator('#tools')).toBeVisible();
-  await page.locator('#tools').getByRole('button', { name: 'होम', exact: true }).click();
+  await page.locator('#tools').getByRole('button', { name: 'वापस: होम', exact: true }).click();
   await expect(page.getByRole('button', { name: /गेम जारी रखो/ })).toBeVisible();
 
   // Spoken question through the fake microphone

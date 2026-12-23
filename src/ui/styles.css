@@ -65,7 +65,7 @@ button.tile:hover { background: #6d432a }
 .tabs button { flex-direction: column; gap: 2px; min-height: 54px; padding: 4px 0; border: 0; color: var(--soft); font-size: 13px; line-height: 1.3; white-space: nowrap }
 .tabs button[aria-current] { color: var(--gold); background: #3a2417 }
 .tabs button:focus-visible { outline-offset: -3px }
-.tabs svg, .backb svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.tabs svg, .backb svg, #tools .exit svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 body.playing .tabs { display: none }
 html { scroll-padding-bottom: 80px }
 .backb { margin: max(8px, env(safe-area-inset-top)) 0 0 max(8px, calc(50vw - 372px)); border: 0; gap: 4px; padding: 8px 12px 8px 4px }
@@ -140,6 +140,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 #ask input { width: 100%; font: 16px system-ui; padding: 8px 12px; border-radius: 8px; border: 1px solid #7d6552; background: #2a1d16; color: var(--ink); min-height: 44px }
 #tools { position: fixed; inset: 8px 0 auto; display: flex; justify-content: center; gap: 8px; z-index: 5; pointer-events: none }
 #tools button { pointer-events: auto; background: #2a1d16; border-color: #7d6552; min-height: 44px; padding: 6px 16px }
+#tools .exit { gap: 2px; padding-left: 8px }
 /* Light 3D board: the plane tips back on its near edge, so it is never wider than the flat board, and pieces stand up.
    The tilted board is at most 85% as tall as it is wide. Overflow must stay visible, or the 3D is flattened. */
 [data-board="3d"] #stage { perspective: 1200px; width: min(100vw - 40px, (100dvh - 132px) / .85, 900px); aspect-ratio: 1 / .85 }

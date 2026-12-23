@@ -40,7 +40,14 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#txt')).toBeHidden();
   await expect(page.locator('#cap')).not.toHaveText('what is the threat', { timeout: 15_000 });
 
-  // Escape goes back to the tab the lesson was opened from: Home
+  // In the box, Escape only closes it; the box gives up focus, so the next Escape goes back to the tab the lesson
+  // was opened from: Home
+  await page.mouse.click(4, 30);
+  await expect(page.locator('#txt')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#txt')).toBeHidden();
+  await expect(page.locator('#txt')).not.toBeFocused();
+  await expect(page.locator('#board')).toBeVisible();
   await page.keyboard.press('Escape');
   await onTab(page, 'Home');
   await noOverflow(page);

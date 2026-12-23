@@ -65,6 +65,7 @@
     "go": "Next",
     "begin": "Start",
     "back": "Back",
+    "backTo": "Back: {tab}",
     "w1": "Which language should the coach speak?",
     "w1n": "You can change this later in Settings.",
     "w2": "How much do you play?",

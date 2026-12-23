@@ -8,7 +8,7 @@ import { makeSounds } from '../sound.ts';
 const FILES = 'abcdefgh';
 const sounds = makeSounds(); // one audio context for every visit to the board
 
-type Drag = { s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean; ghost?: HTMLElement; size?: number };
+type Drag = { id: number; s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean; ghost?: HTMLElement; size?: number };
 
 /** The dragged piece is drawn flat, outside the tilted board, so that it stays under the finger. */
 function lift(d: Drag) {
@@ -81,7 +81,8 @@ export function BoardScreen() {
   }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- listening and typing ----
-  const closeBox = () => setTyping(false);
+  // Blur too: a hidden box that keeps focus would swallow the next Escape, so it would not leave the board.
+  const closeBox = () => { textRef.current?.blur(); setTyping(false); };
   const openMic = useCallback(() => {
     session.hush();
     if (!micOk) { setTyping(true); setTimeout(() => textRef.current?.focus(), 0); return; }
@@ -120,8 +121,9 @@ export function BoardScreen() {
 
   // ---- drag ----
   useEffect(() => {
+    // Only the pointer that started the drag moves it: a second finger or a resting palm is ignored.
     const move = (e: PointerEvent) => {
-      const d = drag.current; if (!d || !d.el) return;
+      const d = drag.current; if (!d || !d.el || e.pointerId !== d.id) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.go = true;
       if (!d.go) return;
       if (!d.ghost) lift(d);
@@ -129,7 +131,7 @@ export function BoardScreen() {
       d.ghost!.style.translate = `${e.clientX - d.size! / 2}px ${e.clientY - d.size! * 0.65}px`;
     };
     const up = (e: PointerEvent) => {
-      const d = drag.current; if (!d) return; drag.current = null;
+      const d = drag.current; if (!d || e.pointerId !== d.id) return; drag.current = null;
       land(d);
       if (!d.go) { if (d.was) setSel(null); return; }
       // The browser's own hit test follows the tilt. Pieces take no pointer events, so this finds the square.
@@ -137,7 +139,7 @@ export function BoardScreen() {
       const to = hit?.dataset.s ?? d.s;
       if (to !== d.s && session.legalTargets(d.s).some(t => t.to === to)) play(d.s, to, true);
     };
-    const cancel = () => { land(drag.current); drag.current = null; };
+    const cancel = (e: PointerEvent) => { if (drag.current?.id !== e.pointerId) return; land(drag.current); drag.current = null; };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); };
   }, [all, session, play]);
@@ -146,10 +148,13 @@ export function BoardScreen() {
 
   const down = (e: React.PointerEvent, sq: string) => {
     if (e.button !== 0 || session.busy) return;
-    land(drag.current); // a second finger must not strand the first piece
+    // A second finger while a drag is on is ignored. A primary pointer means no other is down, so a drag left over
+    // from a lost pointerup cannot block the board.
+    if (drag.current && drag.current.id !== e.pointerId && !e.isPrimary) return;
+    land(drag.current);
     if (mine(sq)) {
       const was = sel === sq; setSel(sq); setFocus(sq);
-      drag.current = { s: sq, was, x: e.clientX, y: e.clientY, el: (e.currentTarget as HTMLElement).querySelector('i') };
+      drag.current = { id: e.pointerId, s: sq, was, x: e.clientX, y: e.clientY, el: (e.currentTarget as HTMLElement).querySelector('i') };
     } else choose(sq);
   };
 
@@ -170,7 +175,9 @@ export function BoardScreen() {
     }}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       <div id="tools" hidden={!tools}>
-        <button onClick={() => { stopTools(); leave(); }}>{tr('ui.tabs.' + origin)}</button>
+        <button className="exit" aria-label={tr('ui.backTo', { tab: tr('ui.tabs.' + origin) })} onClick={() => { stopTools(); leave(); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{tr('ui.tabs.' + origin)}
+        </button>
         <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
       </div>

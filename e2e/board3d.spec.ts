@@ -108,6 +108,43 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
+test('a second finger or a palm does not take over a drag', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.locator('.opts button').first().click();
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.getByRole('button', { name: /शुरू/ }).click();
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await tab(page, 'खेलो').click();
+  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await piece(page, 'e2', 'wp');
+  await page.waitForTimeout(800);
+  const d2 = await centre(page, 'd2'), d4 = await centre(page, 'd4'), e2 = await centre(page, 'e2'), e4 = await centre(page, 'e4');
+  // Touch pointers: id 1 is the child's finger, id 2 a palm that lands on the e-pawn and slides to e4.
+  const send = (type: string, id: number, p: { x: number; y: number }, primary: boolean) => page.evaluate(([type, id, x, y, primary]) => {
+    const o = { bubbles: true, cancelable: true, composed: true, pointerId: id as number, pointerType: 'touch', isPrimary: primary as boolean, button: type === 'pointermove' ? -1 : 0, clientX: x as number, clientY: y as number };
+    const at = document.elementFromPoint(x as number, y as number) ?? document.body;
+    at.dispatchEvent(new PointerEvent(type as string, o));
+  }, [type, id, p.x, p.y, primary] as const);
+  await send('pointerdown', 1, d2, true);
+  await send('pointermove', 1, { x: d2.x, y: d2.y - 20 }, true);
+  await send('pointerdown', 2, e2, false);
+  await send('pointermove', 2, e4, false);
+  await send('pointerup', 2, e4, false);
+  await expect(page.locator('#ghost')).toHaveCount(1); // the finger's drag is still on
+  await send('pointermove', 1, d4, true);
+  await send('pointerup', 1, d4, true);
+  await piece(page, 'd4', 'wp');
+  await piece(page, 'e2', 'wp');
+  await expect(page.locator('#board [data-s=e4] i')).toHaveCount(0);
+  await expect(page.locator('#ghost')).toHaveCount(0);
+  expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});
+
 for (const motion of ['no-preference', 'reduce'] as const) test(`press feedback, reduced motion: ${motion}`, async ({ page }) => {
   await fakeVoice(page);
   await page.emulateMedia({ reducedMotion: motion });
