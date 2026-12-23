@@ -373,3 +373,82 @@ describe('rating, help and rewards', () => {
     expect(st.xp).toBe(10);
   });
 });
+
+describe('friend games on one phone', () => {
+  const play = async (s: Session, moves: string) => {
+    for (const u of moves.split(' ')) { await s.play(u.slice(0, 2), u.slice(2)); await flush(); }
+  };
+
+  test('friend mode: both sides move, the engine is never called, mate is announced', async () => {
+    const { s, said, results, state, engine } = setup({ ...fresh(), ready: true });
+    await s.begin({ mode: 'friend' });
+    await play(s, 'f2f3 e7e5 g2g4 d8h4');
+    expect(engine.calls.length).toBe(0);
+    expect(results[0]).toEqual({ kind: 'friend', winner: 'b', fen: expect.any(String) });
+    expect(said).toEqual(['शह और मात! काले मोहरे जीत गए।']);
+    expect(state.log).toEqual({});
+    expect(state.game).toBeNull();
+    expect(state.greeted).toBe(false);
+    expect([state.xp, state.rating.games]).toEqual([0, 0]);
+  });
+
+  test('friend stalemate has no winner', async () => {
+    const { s, said, results } = setup();
+    await s.begin({ mode: 'friend', fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1' });
+    await play(s, 'g1g6');
+    expect(results[0]).toEqual({ kind: 'friend', winner: null, fen: expect.any(String) });
+    expect(said.at(-1)).toMatch(/स्टेलमेट/);
+  });
+
+  test('friend mode with flip turns the board for the side to move', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'friend', flip: true });
+    await play(s, 'e2e4');
+    expect([s.side, s.view]).toEqual(['b', 'b']);
+    await s.begin({ mode: 'friend' });
+    await play(s, 'e2e4');
+    expect([s.side, s.view]).toEqual(['b', 'w']);
+    await s.begin({ mode: 'free' });
+    expect(s.view).toBe(s.side);
+  });
+
+  test('friend take-back undoes one move, and help is refused', async () => {
+    const { s, said, engine } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'friend' });
+    await play(s, 'e2e4 e7e5');
+    expect([s.canHint, s.canUndo]).toEqual([false, true]);
+    s.takeBack();
+    expect(s.side).toBe('b');
+    expect(s.fen.split(' ')[1]).toBe('b');
+    const off = 'No hints or take-backs in a game without help.';
+    await s.hint();
+    expect(said.at(-1)).toBe(off);
+    for (const q of ['why is this move wrong', 'what should I do', 'what if I play d4', 'what is he threatening', 'who is winning', 'hint']) {
+      said.length = 0;
+      await s.hear(q);
+      expect(said, q).toEqual([off]);
+    }
+    said.length = 0;
+    await s.hear('take back');
+    expect(said).toEqual([]);
+    expect(s.side).toBe('w');
+    expect(engine.calls.length).toBe(0);
+  });
+
+  test('sound marker: every move bumps it and says what kind it was', async () => {
+    const { s, said } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'friend' });
+    const n = s.sound.n, seen: [number, string][] = [];
+    for (const u of ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e5']) { await play(s, u); seen.push([s.sound.n - n, s.sound.kind]); }
+    expect(seen).toEqual([[1, 'move'], [2, 'move'], [3, 'capture'], [4, 'capture'], [5, 'move'], [6, 'check']]);
+    expect(said).toEqual(['Check!']);
+  });
+
+  test('the coach\'s reply bumps the sound marker too', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'free' });
+    const n = s.sound.n;
+    await play(s, 'e2e4');
+    expect(s.sound.n).toBe(n + 2);
+  });
+});

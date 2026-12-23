@@ -49,6 +49,9 @@ export function ResultScreen() {
       <div className="row"><button className="main" onClick={() => void next()}>{tr('ui.pzNext')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>
     </>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
+  } else if (r.kind === 'friend') {
+    body = <><h1>{r.winner ? tr('coach.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1><div className="row">{home}</div></>;
+    board = <MiniBoard fen={r.fen} />;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p><div className="row">{home}</div></>;
   } else {

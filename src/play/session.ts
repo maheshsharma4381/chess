@@ -1,4 +1,4 @@
-// The board screen's brain: lessons, free games, "My mistakes" and puzzles. No React and no browser calls here;
+// The board screen's brain: lessons, free games, friend games, "My mistakes" and puzzles. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
 import type { AppState, Color, Lang, Lesson, Line, SavedGame } from '../core/types.ts';
@@ -16,7 +16,7 @@ import type { Engine } from '../engine/engine.ts';
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
-export type Mode = 'learn' | 'free' | 'fix' | 'puzzle';
+export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend';
 export interface Options {
   mode: Mode;
   id?: string;
@@ -26,6 +26,8 @@ export interface Options {
   resume?: SavedGame;
   more?: boolean;
   puzzle?: Puzzle;
+  /** Friend games: turn the board to the side to move. */
+  flip?: boolean;
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string]; playedSan: string; bestSan: string }
@@ -34,6 +36,7 @@ export type Result =
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[] }
   | { kind: 'fix'; fixed: number; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
+  | { kind: 'friend'; winner: Color | null; fen: string }
   | { kind: 'safety'; text: string };
 
 export type Mood = 'idle' | 'talk' | 'think';
@@ -64,6 +67,8 @@ export class Session {
   fen = new Chess().fen();
   side: Color = 'w';
   last: string[] = [];
+  /** n goes up with every move made on the board, so the screen knows when to play a sound. */
+  sound: { n: number; kind: 'move' | 'capture' | 'check' } = { n: 0, kind: 'move' };
   arrow: [string, string] | null = null;
   bad: string[] = [];
   busy = true;
@@ -113,7 +118,14 @@ export class Session {
   private book(): string[] | null { return this.opts.mode === 'learn' && this.lesson?.line ? this.lesson.line : null; }
   private piece(type: string) { return pieceWord(type, this.lang); }
   private sync() { this.fen = this.g.fen(); }
-  get canHint() { return !this.noHelpGame; }
+  private get friend() { return this.opts.mode === 'friend'; }
+  /** Which side is at the bottom of the board. */
+  get view(): Color { return this.friend && !this.opts.flip ? 'w' : this.side; }
+  private mark(m: Move) {
+    this.last = [m.from, m.to];
+    this.sound = { n: this.sound.n + 1, kind: /[+#]/.test(m.san) ? 'check' : m.captured ? 'capture' : 'move' };
+  }
+  get canHint() { return !this.noHelpGame && !this.friend; }
   get canUndo() { return !this.noHelpGame; }
   /** Count help in a free game; written into the saved game at once, so leaving does not forget it. */
   private helped(n: number) {
@@ -149,7 +161,7 @@ export class Session {
   // ---------- engine ----------
   private analyse(fen: string, lines: number, ms: number) { return this.d.engine.analyse(fen, { lines, ms }); }
   private prep() {
-    this.pre = this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
+    this.pre = this.friend || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
   }
 
   // ---------- start ----------
@@ -171,6 +183,7 @@ export class Session {
     this.side = this.lesson?.side ?? 'w';
     this.g = fen ? this.load(fen) : new Chess();
     if (o.mode === 'fix' || (o.mode === 'free' && o.fen)) this.side = o.side ?? (this.g.turn() as Color);
+    if (o.mode === 'friend') this.side = this.g.turn() as Color;
     if (o.resume) { this.g = new Chess(); try { this.g.loadPgn(o.resume.pgn); } catch { this.g = new Chess(o.resume.fen); } this.side = o.resume.side; }
     this.seenPhase = phase(this.g.fen(), this.g.history().length);
     const bk = this.book();
@@ -183,13 +196,14 @@ export class Session {
       return (async () => {
         await this.wait(700); if (id !== this.run) return;
         const m = this.g.move(uciMove(o.puzzle!.moves[0]!));
-        this.side = this.g.turn() as Color; this.last = [m.from, m.to]; this.pz.step = 1; this.sync();
+        this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1; this.sync();
         this.yourTurn();
         await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
       })();
     }
     if (!this.g.isGameOver() && this.g.turn() !== this.side && this.goal() !== 'collect') { this.busy = true; this.emit(); return this.reply(id); }
     this.yourTurn();
+    if (o.mode === 'friend') return Promise.resolve();
     const first = !this.S.greeted;
     if (first) { this.S.greeted = true; this.d.save(); }
     const moves = this.g.history().length;
@@ -237,8 +251,9 @@ export class Session {
     const prevMove = this.g.history({ verbose: true }).at(-1);
     let m: Move;
     try { m = this.g.move({ from, to, promotion }); } catch { this.busy = false; this.emit(); return; }
-    this.last = [from, to]; this.sync(); this.emit();
+    this.mark(m); this.sync(); this.emit();
 
+    if (this.friend) return this.friendMove();
     if (this.goal() === 'collect') {
       this.theirs();
       const b = this.g.fen().split(' ')[0]!, pawn = this.opts.id === 'pawn';
@@ -379,7 +394,7 @@ export class Session {
       const u = ls.length ? pickReply(ls, this.strength(), () => this.rnd()) : this.g.moves({ verbose: true })[0]?.lan;
       if (u) m = this.g.move(uciMove(u));
     }
-    if (m) { this.last = [m.from, m.to]; this.sync(); this.emit(); }
+    if (m) { this.mark(m); this.sync(); this.emit(); }
     if (this.g.isGameOver()) return this.finish();
     if (bk && this.step >= bk.length && this.opts.mode === 'learn') return this.complete();
     this.yourTurn();
@@ -445,6 +460,25 @@ export class Session {
     this.close(); this.d.done({ kind: 'fix', fixed: this.fixed, badges: this.badges() });
   }
 
+  // ---------- friend games: two people, one phone, no engine ----------
+  private async friendMove() {
+    this.side = this.g.turn() as Color;
+    if (this.g.isGameOver()) return this.friendDone();
+    this.yourTurn();
+    if (this.g.inCheck()) return this.line('check');
+  }
+
+  private async friendDone() {
+    this.busy = true; this.emit();
+    const id = this.run;
+    const winner: Color | null = this.g.isCheckmate() ? (this.g.turn() === 'w' ? 'b' : 'w') : null;
+    void (winner ? this.line('friendWin', { side: t(this.lang, 'coach.' + (winner === 'w' ? 'white' : 'black')) })
+      : this.line(this.g.isStalemate() ? 'stalemate' : 'draw'));
+    await this.wait(1800); if (id !== this.run) return;
+    this.close();
+    this.d.done({ kind: 'friend', winner, fen: this.g.fen() });
+  }
+
   // ---------- puzzles ----------
   private async puzzleMove(m: Move, fen0: string, id: number) {
     const p = this.opts.puzzle!, want = p.moves[this.pz.step]!;
@@ -466,7 +500,7 @@ export class Session {
     void this.line('pzRight');
     await this.wait(500); if (id !== this.run) return;
     const r = this.g.move(uciMove(p.moves[this.pz.step]!));
-    this.pz.step++; this.last = [r.from, r.to]; this.sync();
+    this.pz.step++; this.mark(r); this.sync();
     this.yourTurn();
   }
 
@@ -487,7 +521,7 @@ export class Session {
   // ---------- tools ----------
   async hint(): Promise<void> {
     if (this.busy || !this.active) return;
-    if (this.noHelpGame) return this.line('helpOff');
+    if (!this.canHint) return this.line('helpOff');
     if (this.goal() === 'collect') return this.say(this.lesson!.text[this.lang].steps[0]!);
     const id = this.run, bk = this.book();
     let u: string | undefined;
@@ -509,8 +543,11 @@ export class Session {
     if (this.goal() === 'collect' || this.opts.mode === 'puzzle' || !this.g.history().length) { void this.begin(this.opts); return; }
     this.run++; this.hush(); this.d.engine.stop();
     this.g.undo();
-    if (this.g.turn() !== this.side && this.g.history().length) this.g.undo();
-    if (this.g.turn() !== this.side) { void this.begin(this.opts); return; }
+    if (this.friend) this.side = this.g.turn() as Color; // one move back; it is that player's turn again
+    else {
+      if (this.g.turn() !== this.side && this.g.history().length) this.g.undo();
+      if (this.g.turn() !== this.side) { void this.begin(this.opts); return; }
+    }
     if (this.book()) this.step = Math.min(this.step, this.g.history().length);
     this.last = []; this.arrow = null; this.bad = [];
     this.helped(1);
@@ -528,8 +565,8 @@ export class Session {
     const lessonIds = Object.keys(LESSONS);
     const it: Intent = readIntent(text, this.busy ? undefined : this.g.fen(), lessonIds);
     const L = this.lang, S = this.S;
-    const asksHelp = ['why', 'plan', 'whatIf', 'threat', 'better'].includes(it.kind) || (it.kind === 'cmd' && (it.cmd === 'hint' || it.cmd === 'back'));
-    if (this.noHelpGame && asksHelp) return this.line('helpOff');
+    const asksHelp = ['why', 'plan', 'whatIf', 'threat', 'better'].includes(it.kind) || (it.kind === 'cmd' && (it.cmd === 'hint' || (it.cmd === 'back' && !this.friend)));
+    if ((this.noHelpGame || this.friend) && asksHelp) return this.line('helpOff');
     switch (it.kind) {
       case 'distress': {
         const msg = t(L, 'answers.distress');
@@ -548,7 +585,7 @@ export class Session {
         switch (it.cmd) {
           case 'free': return this.begin({ mode: 'free' });
           case 'home': this.stop(); this.d.leave(); return;
-          case 'back': this.takeBack(); return this.line('back');
+          case 'back': this.takeBack(); return this.friend ? undefined : this.line('back');
           case 'hint': return this.hint();
           case 'repeat': return this.say(this.lastSaid);
           case 'easier': case 'harder':
