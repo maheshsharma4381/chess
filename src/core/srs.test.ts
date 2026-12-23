@@ -97,4 +97,10 @@ describe('merge keeps unknown saved fields safe', () => {
     expect(s.puzzles.rating).toBe(800);
     expect(S.restore('nonsense' as unknown).lang).toBe('hi');
   });
+  test('restore deep-merges the game rating and fills win counts and new settings', () => {
+    const s = S.restore({ ready: true, rating: { value: 700 } });
+    expect(s.rating).toEqual({ value: 700, games: 0, history: [] });
+    expect(s.wins).toEqual([0, 0, 0, 0]);
+    expect(s.board3d).toBe(true);
+  });
 });

@@ -42,7 +42,10 @@ export interface DayLog { lessons: number; games: number; fixed: number; moves: 
 
 export interface SkillCount { moves: number; slips: number }
 
-export interface SavedGame { pgn: string; side: Color; fen?: string }
+export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean }
+
+/** The learner's game rating; history holds the day and the rating after each rated game. */
+export interface GameRating { value: number; games: number; history: { d: number; r: number }[] }
 
 export type Wood = 'walnut' | 'blue' | 'green' | 'dark' | 'marble' | 'purple' | 'pink' | 'night';
 export type PieceSet = 'chessnut' | 'fantasy' | 'celtic' | 'spatial' | 'rhosgfx' | 'cburnett';
@@ -58,6 +61,10 @@ export interface Settings {
   adapt: boolean;
   wood: Wood;
   set: PieceSet;
+  board3d: boolean;
+  sounds: boolean;
+  /** Play without help. */
+  noHelp: boolean;
 }
 
 export interface PuzzleStats { rating: number; solved: number; tried: number; seen: string[] }
@@ -73,4 +80,10 @@ export interface AppState extends Settings {
   skill: Partial<Record<GamePhase, SkillCount>>;
   game: SavedGame | null;
   puzzles: PuzzleStats;
+  rating: GameRating;
+  xp: number;
+  /** Badge id to the day it was earned. */
+  badges: Record<string, number>;
+  /** Wins against each coach strength 0..3. */
+  wins: number[];
 }
