@@ -1,14 +1,16 @@
 // The board screen's brain: lessons, free games, "My mistakes" and puzzles. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
-import type { AppState, Color, Lang, Lesson, Line } from '../core/types.ts';
+import type { AppState, Color, Lang, Lesson, Line, SavedGame } from '../core/types.ts';
 import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/judge.ts';
 import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
 import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
 import { intent as readIntent, type Intent } from '../core/intent.ts';
 import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
-import { finishLesson, finishGame, countMove, addSlip, grade, due, countPuzzle } from '../core/srs.ts';
+import { finishLesson, finishGame, countMove, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
+import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
+import { XP, newBadges } from '../core/rewards.ts';
 import { pick, t, raw } from '../content/i18n/index.ts';
 import type { Engine } from '../engine/engine.ts';
 
@@ -21,17 +23,17 @@ export interface Options {
   recall?: boolean;
   fen?: string;
   side?: Color;
-  resume?: { pgn: string; side: Color; fen?: string };
+  resume?: SavedGame;
   more?: boolean;
   puzzle?: Puzzle;
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string]; playedSan: string; bestSan: string }
 export type Result =
-  | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color }
-  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color }
-  | { kind: 'fix'; fixed: number }
-  | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color }
+  | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[] }
+  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[] }
+  | { kind: 'fix'; fixed: number; badges?: string[] }
+  | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'safety'; text: string };
 
 export type Mood = 'idle' | 'talk' | 'think';
@@ -92,6 +94,10 @@ export class Session {
   private pz = { step: 0, wrong: 0, failed: false };
   private sayId = 0;
   private named = false;
+  private helps = 0;
+  private rated = false;
+  private noHelpGame = false;
+  private ended = false;
 
   constructor(private d: Deps) {}
 
@@ -105,6 +111,20 @@ export class Session {
   private book(): string[] | null { return this.opts.mode === 'learn' && this.lesson?.line ? this.lesson.line : null; }
   private piece(type: string) { return pieceWord(type, this.lang); }
   private sync() { this.fen = this.g.fen(); }
+  get canHint() { return !this.noHelpGame; }
+  get canUndo() { return !this.noHelpGame; }
+  /** Count help in a free game; written into the saved game at once, so leaving does not forget it. */
+  private helped(n: number) {
+    if (this.opts.mode !== 'free') return;
+    this.helps += n;
+    if (this.S.game) { this.S.game.helps = this.helps; this.d.save(); }
+  }
+  /** Ids of the badges earned just now, if any; call just before done(). */
+  private badges(): string[] | undefined {
+    const got = newBadges(this.S);
+    if (!got.length) return undefined;
+    this.d.save(); return got;
+  }
 
   // ---------- speaking ----------
   /** Speak at most two sentences at a time (AGENTS: language rule). */
@@ -135,6 +155,10 @@ export class Session {
     this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle();
     if (o.mode !== 'fix' || !o.more) this.fixed = 0;
     this.opts = o;
+    const free = o.mode === 'free';
+    this.rated = free && (o.resume ? o.resume.rated === true : !o.fen);
+    this.noHelpGame = free && (o.resume ? !!o.resume.noHelp : !o.fen && this.S.noHelp);
+    this.helps = o.resume?.helps ?? 0; this.ended = false;
     this.lesson = o.mode === 'learn' && o.id ? LESSONS[o.id] ?? null : null;
     this.step = this.slips = this.tries = this.hints = 0;
     this.named = !!o.resume; this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
@@ -182,10 +206,10 @@ export class Session {
 
   private yourTurn() {
     this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now();
-    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen() }; this.d.save(); }
+    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame }; this.d.save(); }
     this.prep(); this.sync(); this.emit();
     this.cancelIdle();
-    if (this.S.adapt && this.opts.mode === 'free') {
+    if (this.S.adapt && this.opts.mode === 'free' && !this.noHelpGame) {
       const id = this.run, at = this.g.history().length;
       this.cancelIdle = (this.d.setTimer ?? ((f, ms) => { const h = setTimeout(f, ms); return () => clearTimeout(h); }))(() => {
         if (id !== this.run || this.busy || this.g.history().length !== at) return;
@@ -249,7 +273,7 @@ export class Session {
 
     if (this.tries === 0) {
       countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
-      if (this.opts.mode === 'fix') { grade(this.S, this.opts.fen!, !slip); if (!slip) this.fixed++; }
+      if (this.opts.mode === 'fix') { grade(this.S, this.opts.fen!, !slip); if (!slip) { this.fixed++; this.S.xp += XP.fixed; } }
       else if (slip && lines[0]) {
         const b = new Chess(fen0).move(uciMove(lines[0].pv[0]!));
         const x: Moment = { fen: fen0, played: [m.from, m.to], best: [b.from, b.to], playedSan: m.san, bestSan: b.san };
@@ -265,7 +289,7 @@ export class Session {
         if (id !== this.run) return;
       }
     }
-    if (slip && this.tries < 3) return this.mistake(j, m, lines, after, fen0, fs);
+    if (slip && this.tries < 3 && !this.noHelpGame) return this.mistake(j, m, lines, after, fen0, fs);
     if (this.opts.mode === 'fix') { this.busy = true; await this.line('fixed'); if (id === this.run) this.nextFix(); return; }
     const goal = this.goal();
     if (goal === 'best' || (goal === 'mate' && this.g.isCheckmate()) || (goal === 'queen' && (this.g.isCheckmate() || m.promotion === 'q'))) return this.complete();
@@ -287,6 +311,7 @@ export class Session {
     const best = new Chess(fen0).move(uciMove(bestU));
     const encourage = this.manner.lastChange != null && this.levelShift < 0;
     this.tries++;
+    this.helped(0.5);
     if (encourage && this.tries === 1) this.tries = 2;
     let threat: Move | null = null;
     if (after?.[0]?.pv[0]) { try { threat = new Chess(this.g.fen()).move(uciMove(after[0].pv[0])); } catch { threat = null; } }
@@ -375,29 +400,42 @@ export class Session {
 
   private async complete() {
     this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
-    const id = this.run, stars = finishLesson(this.S, this.opts.id!, this.slips); this.d.save();
+    const id = this.run, old = this.S.done[this.opts.id!] ?? 0, stars = finishLesson(this.S, this.opts.id!, this.slips);
+    this.S.xp += XP.star * Math.max(0, stars - old); this.d.save();
     const text = this.lesson!.text[this.lang].win;
     const w = this.say(text);
     await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side });
+    this.d.done({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges() });
   }
 
   private async finish() {
     this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
     const id = this.run;
     const won = this.g.isCheckmate() ? this.g.turn() !== this.side : null;
-    if (this.opts.mode === 'free') { finishGame(this.S); this.d.save(); }
+    let rating: RatingChange | undefined;
+    if (this.opts.mode === 'free') {
+      // Counted at once: leaving before the result screen must not lose a result, and take-back must not replay it.
+      this.ended = true;
+      finishGame(this.S);
+      this.S.xp += XP.game + (won ? XP.win : 0);
+      if (this.rated) {
+        const k = this.strength();
+        rating = rateGame(this.S.rating, COACH_RATING[k]!, won === null ? 0.5 : won ? 1 : 0, this.noHelpGame ? 0 : this.helps, today());
+        if (won) this.S.wins[k]!++;
+      }
+      this.d.save();
+    }
     void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side });
+    this.d.done({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, rating, badges: this.badges() });
   }
 
   private nextFix() {
     const n = due(this.S)[0];
     if (n) { void this.begin({ mode: 'fix', fen: n.fen, more: true }); return; }
-    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed });
+    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed, badges: this.badges() });
   }
 
   // ---------- puzzles ----------
@@ -432,16 +470,17 @@ export class Session {
     st.rating = Math.max(400, Math.round(st.rating + 32 * ((solved ? 1 : 0) - expect)));
     st.tried++; if (solved) st.solved++;
     st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
-    countPuzzle(this.S); this.d.save();
+    countPuzzle(this.S); if (solved) this.S.xp += XP.puzzle; this.d.save();
     if (solved) void this.line('pzSolved');
     await this.wait(1200); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side });
+    this.d.done({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side, badges: this.badges() });
   }
 
   // ---------- tools ----------
   async hint(): Promise<void> {
     if (this.busy || !this.active) return;
+    if (this.noHelpGame) return this.line('helpOff');
     if (this.goal() === 'collect') return this.say(this.lesson!.text[this.lang].steps[0]!);
     const id = this.run, bk = this.book();
     let u: string | undefined;
@@ -451,13 +490,15 @@ export class Session {
     if (id !== this.run || !u) return;
     const from = u.slice(0, 2), to = u.slice(2, 4), piece = this.piece(this.g.get(from as never)?.type ?? 'p');
     if (this.opts.mode === 'puzzle') this.pz.failed = true;
+    this.helped(1);
     if (++this.hints < 2) return this.line('hint', { piece, from });
     this.arrow = [from, to]; this.emit();
     return this.line('show', { piece, to });
   }
 
   takeBack(): void {
-    if (!this.active) return;
+    if (!this.active || this.ended) return;
+    if (this.noHelpGame) { void this.line('helpOff'); return; }
     if (this.goal() === 'collect' || this.opts.mode === 'puzzle' || !this.g.history().length) { void this.begin(this.opts); return; }
     this.run++; this.hush(); this.d.engine.stop();
     this.g.undo();
@@ -465,6 +506,7 @@ export class Session {
     if (this.g.turn() !== this.side) { void this.begin(this.opts); return; }
     if (this.book()) this.step = Math.min(this.step, this.g.history().length);
     this.last = []; this.arrow = null; this.bad = [];
+    this.helped(1);
     this.yourTurn();
   }
 
@@ -479,6 +521,8 @@ export class Session {
     const lessonIds = Object.keys(LESSONS);
     const it: Intent = readIntent(text, this.busy ? undefined : this.g.fen(), lessonIds);
     const L = this.lang, S = this.S;
+    const asksHelp = ['why', 'plan', 'whatIf', 'threat', 'better'].includes(it.kind) || (it.kind === 'cmd' && (it.cmd === 'hint' || it.cmd === 'back'));
+    if (this.noHelpGame && asksHelp) return this.line('helpOff');
     switch (it.kind) {
       case 'distress': {
         const msg = t(L, 'answers.distress');

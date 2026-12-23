@@ -206,3 +206,155 @@ describe('naming the opening (PRD 6.7)', () => {
     expect(quiet.said.some(x => x.includes('Italian'))).toBe(false);
   });
 });
+
+describe('rating, help and rewards', () => {
+  // From the start: 1.e4 f6 2.d4 g5 3.Qh5# (the coach, Black, blunders into mate).
+  const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b';
+  const fool = () => fakeEngine({
+    [afterE4]: [{ cp: 0, pv: ['f7f6'] }],
+    'rnbqkbnr/ppppp1pp/5p2/8/3PP3/8/PPP2PPP/RNBQKBNR b': [{ cp: 0, pv: ['g7g5'] }]
+  });
+  const mate = [['e2', 'e4'], ['d2', 'd4'], ['d1', 'h5']];
+  const state = (more: Partial<AppState> = {}): AppState => ({ ...fresh(), ready: true, greeted: true, adapt: false, ...more });
+  const win = async (s: Session, moves = mate) => { for (const [a, b] of moves) await s.play(a!, b!); await flush(); };
+  // After 1.e4 e5 2.Nf3 Nc6, Nxe5 loses the knight.
+  const fork = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  const forkEngine = () => fakeEngine({
+    [fork.split(' ')[0]!]: [{ cp: 40, pv: ['f1b5'] }],
+    'r1bqkbnr/pppp1ppp/2n5/4N3/4P3': [{ cp: 250, pv: ['c6e5'] }]
+  });
+  const mateIn1 = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+
+  test('a rated win against Medium adds rating, a win count and XP', async () => {
+    const st = state({ level: 1, rating: { value: 900, games: 0, history: [] } });
+    const { s, results } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await win(s);
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { value: 920, delta: 20, helped: false } });
+    expect(results[0]).toMatchObject({ badges: expect.arrayContaining(['firstWin', 'beatMedium']) });
+    expect(st.wins).toEqual([0, 1, 0, 0]);
+    expect(st.xp).toBe(30);
+    expect(st.game).toBeNull();
+  });
+
+  test('the coach\'s stop counts half a help', async () => {
+    const st = state();
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', fen: fork, side: 'w' });
+    await s.play('f3', 'e5');
+    expect(st.game!.helps).toBe(0.5); // kept even if the child leaves now
+    await s.play('f1', 'b5'); await flush();
+    expect(st.game!.helps).toBe(0.5);
+  });
+
+  test('a hint and a take-back count one each and survive leaving the game', async () => {
+    const st = state();
+    const { s, results } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await s.hint();
+    expect(st.game!.helps).toBe(1);
+    await s.play('e2', 'e4'); await flush();
+    s.takeBack(); await flush();
+    expect(st.game!.helps).toBe(2);
+    s.stop();
+    await s.begin({ mode: 'free', resume: st.game! });
+    await win(s);
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { helped: true } });
+  });
+
+  test('play on from a position is not rated', async () => {
+    const st = state();
+    const { s, results } = setup(st, fakeEngine({ '6k1/5ppp': [{ mate: 1, pv: ['d1d8'] }] }));
+    await s.begin({ mode: 'free', fen: mateIn1, side: 'w' });
+    await win(s, [['d1', 'd8']]);
+    expect(results[0]).toMatchObject({ kind: 'game', won: true });
+    expect((results[0] as { rating?: unknown }).rating).toBeUndefined();
+    expect(st.rating.games).toBe(0);
+    expect(st.wins).toEqual([0, 0, 0, 0]);
+    expect(st.xp).toBe(30);
+  });
+
+  test('an old saved game without a rated flag resumes unrated', async () => {
+    const st = state({ noHelp: true });
+    const { s, results } = setup(st, fakeEngine({
+      'r1bqkbnr/pppp1ppp/2n5/4p2Q': [{ cp: 0, pv: ['g8f6'] }],
+      'rnbqkbnr/pppp1ppp/8/4p3/2B1P3': [{ cp: 0, pv: ['b8c6'] }]
+    }));
+    await s.begin({ mode: 'free', resume: { pgn: '1. e4 e5', side: 'w' } });
+    expect(s.canHint).toBe(true);
+    await win(s, [['f1', 'c4'], ['d1', 'h5'], ['h5', 'f7']]);
+    expect(results[0]).toMatchObject({ kind: 'game', won: true });
+    expect((results[0] as { rating?: unknown }).rating).toBeUndefined();
+    expect(st.rating.games).toBe(0);
+  });
+
+  test('no-help game: a blunder is not taken back, hint is refused, full gains', async () => {
+    const st = state({ noHelp: true, adapt: true, lang: 'en' });
+    const timer = vi.fn(() => () => {});
+    const { s, said, results } = setup(st, fakeEngine({
+      [afterE4]: [{ cp: 0, pv: ['f7f6'] }],
+      'rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w': [{ cp: 300, pv: ['d2d4'] }],
+      'rnbqkbnr/ppppp1pp/5p2/8/4P3/P7/1PPP1PPP/RNBQKBNR b': [{ cp: 0, pv: ['g7g5'] }]
+    }), { setTimer: timer });
+    await s.begin({ mode: 'free' });
+    await s.play('e2', 'e4'); await s.play('a2', 'a3'); await flush();
+    expect(st.game!.pgn).toContain('2. a3 g5');
+    expect(st.slips.length).toBe(1);
+    expect(timer).not.toHaveBeenCalled();
+    expect(s.canHint).toBe(false);
+    expect(s.canUndo).toBe(false);
+    const fen = s.fen, off = 'No hints or take-backs in a game without help.';
+    await s.hint();
+    expect(said.at(-1)).toBe(off);
+    expect(s.arrow).toBeNull();
+    s.takeBack(); await flush();
+    expect(said.at(-1)).toBe(off);
+    for (const q of ['why is this move wrong', 'what should I do', 'what if I play d4', 'what is he threatening', 'who is winning', 'hint', 'take back']) {
+      said.length = 0;
+      await s.hear(q);
+      expect(said, q).toEqual([off]);
+    }
+    expect(s.fen).toBe(fen);
+    expect(st.game).toMatchObject({ rated: true, noHelp: true, helps: 0 });
+    await win(s, [['d1', 'h5']]);
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { helped: false }, slips: [{ playedSan: 'a3' }] });
+  });
+
+  test('a finished game cannot be taken back and counted again', async () => {
+    const st = state();
+    let release = () => {};
+    const { s, results } = setup(st, fool(), { wait: ms => ms === 1800 ? new Promise<void>(r => { release = r; }) : Promise.resolve() });
+    await s.begin({ mode: 'free' });
+    await s.play('e2', 'e4'); await s.play('d2', 'd4');
+    const last = s.play('d1', 'h5'); await flush();
+    s.takeBack();
+    release(); await last;
+    expect(results.length).toBe(1);
+    expect(st.game).toBeNull();
+    expect(st.rating.games).toBe(1);
+  });
+
+  test('a lesson\'s first three stars give 30 XP and the firstLesson badge', async () => {
+    const st = state();
+    const { s, results } = setup(st);
+    const rook = async () => { await s.begin({ mode: 'learn', id: 'rook' }); await win(s, [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']]); };
+    await rook();
+    expect(st.xp).toBe(30);
+    expect(results[0]).toMatchObject({ badges: expect.arrayContaining(['firstLesson']) });
+    expect(st.badges.firstLesson).toBeDefined();
+    await rook(); // the same stars again give nothing new
+    expect(st.xp).toBe(30);
+    expect((results[1] as { badges?: string[] }).badges).toBeUndefined();
+  });
+
+  test('a solved puzzle and a first-try fix give XP', async () => {
+    const st = state({ slips: [{ fen: mateIn1, played: ['h2', 'h3'], best: ['d1', 'd8'], box: 0, due: 0 }] });
+    const { s } = setup(st, fakeEngine({ '6k1/5ppp': [{ mate: 1, pv: ['d1d8'] }] }));
+    await s.begin({ mode: 'fix', fen: mateIn1 });
+    await win(s, [['d1', 'd8']]);
+    expect(st.xp).toBe(5);
+    await s.begin({ mode: 'puzzle', puzzle: { id: 'p1', fen: '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1', moves: ['a1a2', 'd1d8'], rating: 900, theme: 'mateIn1' } });
+    await win(s, [['d1', 'd8']]);
+    expect(st.xp).toBe(10);
+  });
+});

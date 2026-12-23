@@ -196,6 +196,7 @@
     "easier": "All right, I will play a little easier.",
     "harder": "All right, I will play stronger now.",
     "lang": "All right, we will speak in English.",
+    "helpOff": "No hints or take-backs in a game without help.",
     "takeBack": "Let us take that back.",
     "hint": ["Here is a hint. Look at your {piece} on {from}.", "Look at your {piece} on {from}. What can it do?", "One hint: your {piece} on {from} has a job to do."],
     "show": ["Look at the arrow. Move the {piece} to {to}, then think about why it is good.", "Play the {piece} to {to}, as the arrow shows.", "The arrow shows the move: {piece} to {to}."],
