@@ -40,7 +40,7 @@ Agar is browser mein aapki purani progress hai, to wo "खिलाड़ी 1" 
 
 **7. बिना मदद खेलो:** खेलो tab ka switch. On karke naya game: coach rokta nahi, ishara aur चाल वापस band, poore points. Galtiyan game ke baad dikhata hai.
 
-**8. Levels aur badges:** sabak ke sitare, paheli, game aur sudhari galti se XP (points jo level badhate hain) milta hai. प्रोफ़ाइल mein level aur 13 badges. Pehla sabak poora karke dekho, "नया बैज!" aayega.
+**8. Levels aur badges:** sabak ke sitare, paheli, game aur sudhari galti se पॉइंट (points jo level badhate hain; English mein "points") milte hain. प्रोफ़ाइल mein level aur 13 badges. Pehla sabak poora karke dekho, "नया बैज!" aayega.
 
 **9. दोस्त के साथ खेलो:** खेलो tab → board ghumana hai ya nahi chuno → शुरू करो. Do log ek hi phone par. Na rating, na ishara, aur adhoora game save nahi hota.
 
