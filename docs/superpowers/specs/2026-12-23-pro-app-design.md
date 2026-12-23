@@ -79,7 +79,7 @@ A bottom tab bar on every screen except the board screen, which stays board-only
 
 ### Game rating (owner decisions)
 
-- Each coach strength has a fixed rating: आसान (Easy) 600, ठीक ठाक (Medium) 900, मुश्किल (Hard) 1200, पूरी ताकत (Full strength) 1600. When the coach adapts during a game (PRD 8.8 level shift), the strength used is the one in effect at the end of the game.
+- Each coach strength has a fixed rating: आसान (Easy) 600, ठीक ठाक (Medium) 900, मुश्किल (Hard) 1200, पूरी ताकत (Full strength) 1600. When the coach's strength changes during a game (PRD 8.8 level shift, or the child saying "harder" or "easier"), the game is rated against the weakest strength used at any point in that game, and a win counts for that strength. (my call, revised 2026-12-23: rating at the end-of-game strength let a child say "harder" just before mate and get an unearned rating and badges)
 - Starting rating comes from the welcome answer: new 400, knows the moves 600, plays often 800, plays well (expert) 1000.
 - **Expert option (owner's decision, 2026-12-23):** the welcome question "How much do you play?" gets a fourth answer, "मैं अच्छा खेलता हूँ" (I play well). It starts the lessons at the endgame stage, sets coach strength to Full, talk to less, and turns "बिना मदद खेलो" on, so the coach does not stop mistakes and shows them on the result screen. All of these can be changed later.
 - Elo update after a finished game: win 1, draw 0.5, loss 0. K = 40 for the first 20 rated games, then 24 (my call).
