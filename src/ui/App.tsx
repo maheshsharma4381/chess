@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../core/types.ts';
 import { fresh } from '../core/srs.ts';
 import { t } from '../content/i18n/index.ts';
-import { idbStore, type Store } from '../data/store.ts';
+import { idbStore, newProfile, type Store } from '../data/store.ts';
 import { Session, type Options, type Result } from '../play/session.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { Listener, Voice } from '../voice/voice.ts';
@@ -38,8 +38,10 @@ export function App({ platform }: { platform: Platform }) {
   const [voiceOk, setVoiceOk] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const s = state.current;
+  // Empty until the profile's state has been read, so nothing is written over progress we could not read.
+  const profileId = useRef('');
 
-  const save = useCallback(() => { void store.save(state.current); }, [store]);
+  const save = useCallback(() => { if (profileId.current) void store.save(profileId.current, state.current); }, [store]);
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
@@ -68,7 +70,23 @@ export function App({ platform }: { platform: Platform }) {
   // The session keeps the same state object; after a reset we copy into it.
   useEffect(() => {
     let live = true;
-    void store.load().then(x => { if (!live) return; Object.assign(state.current, x); setLoaded(true); setVersion(v => v + 1); });
+    void (async () => {
+      try {
+        const p = await store.profiles();
+        if (!live) return;
+        let id = p.current;
+        if (!p.list.length) {
+          const first = newProfile(t(state.current.lang, 'ui.player', { n: 1 }));
+          id = first.id;
+          await store.saveProfiles({ current: id, list: [first] });
+        }
+        const x = await store.load(id);
+        if (!live) return;
+        profileId.current = id;
+        Object.assign(state.current, x);
+      } catch { /* storage blocked or unreadable: play without saving */ }
+      if (live) { setLoaded(true); setVersion(v => v + 1); }
+    })();
     return () => { live = false; };
   }, [store]);
 
@@ -98,7 +116,7 @@ export function App({ platform }: { platform: Platform }) {
   useEffect(() => { const h = setTimeout(() => { void platform.engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { lines: 1, ms: 10 }); }, 1200); return () => clearTimeout(h); }, [platform]);
 
   const start = useCallback((o: Options) => { setResult(null); void session.begin(o); go('board'); }, [session, go]);
-  const erase = useCallback(async () => { await store.clear(); Object.assign(state.current, fresh()); update(); go('home'); }, [store, update, go]);
+  const erase = useCallback(async () => { Object.assign(state.current, fresh()); update(); go('home'); }, [update, go]);
 
   const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : hash === 'board' && !session.active ? 'home' : hash === 'result' && !result ? 'home' : hash;
   const ctx: Ctx = {

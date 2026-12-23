@@ -16,6 +16,7 @@
   },
   "ui": {
     "name": "Chess Coach",
+    "player": "Player {n}",
     "home": "Home",
     "progress": "Progress",
     "prefs": "Settings",

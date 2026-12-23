@@ -56,9 +56,14 @@ export async function move(page: Page, from: string, to: string) {
 
 export const piece = (page: Page, sq: string, p: string) => expect(page.locator(`#board [data-s=${sq}] i.${p}`)).toHaveCount(1, { timeout: 20_000 });
 
+/** The current profile's saved state. */
 export const state = (page: Page) => page.evaluate(() => new Promise<Record<string, any>>((ok, no) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const r = indexedDB.open('chess-coach', 1);
-  r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); };
+  r.onsuccess = () => {
+    const os = r.result.transaction('kv').objectStore('kv'), p = os.get('profiles');
+    p.onsuccess = () => { const q = os.get(`state:${p.result.current}`); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); };
+    p.onerror = () => no(p.error);
+  };
   r.onerror = () => no(r.error);
 }));
 

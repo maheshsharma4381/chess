@@ -66,9 +66,13 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   await page.evaluate(() => new Promise<void>((ok, no) => {
     const r = indexedDB.open('chess-coach', 1);
     r.onsuccess = () => {
-      const os = r.result.transaction('kv', 'readwrite').objectStore('kv'), q = os.get('state');
-      q.onsuccess = () => { const v = q.result; v.slips.push({ fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', played: ['d1', 'd2'], best: ['d1', 'd8'], box: 0, due: 0 }); os.put(v, 'state').onsuccess = () => ok(); };
-      q.onerror = () => no(q.error);
+      const os = r.result.transaction('kv', 'readwrite').objectStore('kv'), p = os.get('profiles');
+      p.onsuccess = () => {
+        const key = `state:${p.result.current}`, q = os.get(key);
+        q.onsuccess = () => { const v = q.result; v.slips.push({ fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', played: ['d1', 'd2'], best: ['d1', 'd8'], box: 0, due: 0 }); os.put(v, key).onsuccess = () => ok(); };
+        q.onerror = () => no(q.error);
+      };
+      p.onerror = () => no(p.error);
     };
   }));
   await page.reload();

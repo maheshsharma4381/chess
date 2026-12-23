@@ -1,14 +1,68 @@
 // Settings and progress go through Store (PRD 7). Local first (IndexedDB); Supabase sync comes in Phase 5.
+// Each profile on the phone has its own state: keys `profiles` and `state:<id>`.
 import type { AppState } from '../core/types.ts';
 import { restore } from '../core/srs.ts';
+import { t } from '../content/i18n/index.ts';
 
+export type AvatarColour = 'gold' | 'red' | 'green' | 'blue' | 'purple' | 'pink';
+export interface Avatar { piece: 'k' | 'q' | 'r' | 'b' | 'n' | 'p'; colour: AvatarColour }
+export interface Profile { id: string; name: string; avatar: Avatar }
+export interface ProfileList { current: string; list: Profile[] }
+export const MAX_PROFILES = 4, NAME_MAX = 12;
+
+/** A read that fails rejects: it must never look like an empty phone, or the next write would replace real progress. */
 export interface Store {
-  load(): Promise<AppState>;
-  save(s: AppState): Promise<void>;
-  clear(): Promise<void>;
+  profiles(): Promise<ProfileList>;
+  saveProfiles(p: ProfileList): Promise<void>;
+  load(id: string): Promise<AppState>;
+  save(id: string, s: AppState): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
-const DB = 'chess-coach', OS = 'kv', KEY = 'state';
+export const newProfile = (name: string, avatar: Avatar = { piece: 'n', colour: 'gold' }): Profile =>
+  ({ id: crypto.randomUUID(), name, avatar });
+
+interface KV {
+  get(k: string): Promise<unknown>;
+  set(k: string, v: unknown): Promise<void>;
+  del(k: string): Promise<void>;
+}
+
+/** The single state saved before there were profiles. */
+const OLD = 'state';
+const key = (id: string) => `state:${id}`;
+
+function kvStore(kv: KV): Store {
+  let reading: Promise<ProfileList> | null = null;
+
+  async function read(): Promise<ProfileList> {
+    const p = await kv.get('profiles');
+    if (p) return p as ProfileList;
+    const old = await kv.get(OLD);
+    if (!old) return { current: '', list: [] };
+    // In this order: stopping half way leaves the old key, and the next start tries again.
+    const first = newProfile(t(restore(old).lang, 'ui.player', { n: 1 }));
+    const made = { current: first.id, list: [first] };
+    await kv.set(key(first.id), old);
+    await kv.set('profiles', made);
+    await kv.del(OLD).catch(() => { /* a leftover copy is ignored once `profiles` exists */ });
+    return made;
+  }
+
+  return {
+    // Callers that ask at the same time share one read, so the old progress moves only once.
+    profiles: () => (reading ??= read().finally(() => { reading = null; })),
+    saveProfiles: p => kv.set('profiles', p),
+    async load(id) { return restore(await kv.get(key(id))); },
+    async save(id, s) { try { await kv.set(key(id), s); } catch { /* storage full or blocked: keep playing */ } },
+    async remove(id) { try { await kv.del(key(id)); } catch { /* ignore */ } }
+  };
+}
+
+/** A plain copy, taken at the moment of the call. */
+const copy = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
+
+const DB = 'chess-coach', OS = 'kv';
 
 function open(idb: IDBFactory): Promise<IDBDatabase> {
   return new Promise((ok, no) => {
@@ -32,33 +86,29 @@ export function idbStore(idb: IDBFactory | undefined = globalThis.indexedDB): St
   if (!idb) return localStore();
   let db: Promise<IDBDatabase> | null = null;
   const get = () => (db ??= open(idb));
-  return {
-    async load() {
-      try { return restore(await run(await get(), 'readonly', os => os.get(KEY))); } catch { return restore(null); }
-    },
-    async save(s) {
-      // Structured clone keeps it a plain copy; nothing leaves the device.
-      try { await run(await get(), 'readwrite', os => os.put(JSON.parse(JSON.stringify(s)), KEY)); } catch { /* storage full or blocked: keep playing */ }
-    },
-    async clear() { try { await run(await get(), 'readwrite', os => os.delete(KEY)); } catch { /* ignore */ } }
-  };
+  // Nothing leaves the device.
+  return kvStore({
+    async get(k) { return run(await get(), 'readonly', os => os.get(k)); },
+    async set(k, v) { const c = copy(v); await run(await get(), 'readwrite', os => os.put(c, k)); },
+    async del(k) { await run(await get(), 'readwrite', os => os.delete(k)); }
+  });
 }
 
-/** Fallback when IndexedDB is not available (some private browsing modes). */
+/** Fallback when IndexedDB is not available (some private browsing modes). The old key was `chess-coach-state`. */
 export function localStore(ls: Storage | undefined = globalThis.localStorage): Store {
-  const K = 'chess-coach-state';
-  return {
-    async load() { try { return restore(JSON.parse(ls?.getItem(K) || 'null')); } catch { return restore(null); } },
-    async save(s) { try { ls?.setItem(K, JSON.stringify(s)); } catch { /* ignore */ } },
-    async clear() { try { ls?.removeItem(K); } catch { /* ignore */ } }
-  };
+  const K = 'chess-coach-';
+  return kvStore({
+    async get(k) { return JSON.parse(ls?.getItem(K + k) || 'null'); },
+    async set(k, v) { ls?.setItem(K + k, JSON.stringify(v)); },
+    async del(k) { ls?.removeItem(K + k); }
+  });
 }
 
 export function memoryStore(): Store {
-  let v: string | null = null;
-  return {
-    async load() { return restore(v ? JSON.parse(v) : null); },
-    async save(s) { v = JSON.stringify(s); },
-    async clear() { v = null; }
-  };
+  const m = new Map<string, string>();
+  return kvStore({
+    async get(k) { return JSON.parse(m.get(k) ?? 'null'); },
+    async set(k, v) { m.set(k, JSON.stringify(v)); },
+    async del(k) { m.delete(k); }
+  });
 }
