@@ -42,7 +42,7 @@ export interface DayLog { lessons: number; games: number; fixed: number; moves: 
 
 export interface SkillCount { moves: number; slips: number }
 
-export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minStrength?: number }
+export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number }
 
 /** The learner's game rating; history holds the day and the rating after each rated game. */
 export interface GameRating { value: number; games: number; history: { d: number; r: number }[] }

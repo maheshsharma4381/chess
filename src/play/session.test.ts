@@ -242,7 +242,7 @@ describe('rating, help and rewards', () => {
     const { s, results } = setup(st, fool());
     await s.begin({ mode: 'free' });
     await win(s, mate.slice(0, 2));
-    expect(st.game!.minStrength).toBe(0);
+    expect(st.game!.minLevel).toBe(0);
     for (let i = 0; i < 3; i++) await s.hear('harder');
     expect(st.level).toBe(3);
     s.stop();
@@ -250,6 +250,79 @@ describe('rating, help and rewards', () => {
     await win(s, mate.slice(2));
     expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { delta: 30 } }); // 400 against 600, not 1600
     expect(st.wins).toEqual([1, 0, 0, 0]);
+  });
+
+  // From the start: 1.f3 e5 2.g4 Qh4# (the child, White, is mated).
+  const lose = () => fakeEngine({
+    'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b': [{ cp: 0, pv: ['e7e5'] }],
+    'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b': [{ cp: 0, pv: ['d8h4'] }]
+  });
+  const loseMoves = [['f2', 'f3'], ['g2', 'g4']];
+  // 1.Nf3 Nf6 2.Ng1 Ng8 3.Nf3 Nf6 4.Ng1 Ng8: the start position for the third time, a draw.
+  const repeat = () => fakeEngine({
+    'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b': [{ cp: 0, pv: ['g8f6'] }],
+    'rnbqkb1r/pppppppp/5n2/8/8/8/PPPPPPPP/RNBQKBNR b': [{ cp: 0, pv: ['f6g8'] }]
+  });
+  const repeatMoves = [['g1', 'f3'], ['f3', 'g1'], ['g1', 'f3'], ['f3', 'g1']];
+  const medium = () => state({ level: 1, lang: 'en', rating: { value: 900, games: 0, history: [] } });
+
+  test('an automatic ease is not saved: the saved game is the same as without it (PRD 8.8)', async () => {
+    const eased = medium(), plain = medium();
+    const a = setup(eased, fool()), b = setup(plain, fool());
+    await a.s.begin({ mode: 'free' }); await b.s.begin({ mode: 'free' });
+    await a.s.hear("I can't do it");
+    await win(a.s, mate.slice(0, 2)); await win(b.s, mate.slice(0, 2));
+    expect(eased.game).toEqual(plain.game);
+    expect(eased.game!.minLevel).toBe(1);
+    expect(Object.values(eased.game!).some(v => typeof v === 'number' && v < eased.level && v !== eased.game!.helps)).toBe(false);
+    expect(eased.game).not.toHaveProperty('minStrength');
+  });
+
+  test('a rated loss after an automatic ease counts against the level the child chose', async () => {
+    const st = medium();
+    const { s, results } = setup(st, lose());
+    await s.begin({ mode: 'free' });
+    await s.hear("I can't do it");
+    await win(s, loseMoves);
+    expect(results[0]).toMatchObject({ kind: 'game', won: false, rating: { value: 880, delta: -20 } }); // against 900, not 600 (−34)
+  });
+
+  test('a rated draw and a rated win after an automatic ease count against the eased coach', async () => {
+    const d = medium();
+    const draw = setup(d, repeat());
+    await draw.s.begin({ mode: 'free' });
+    await draw.s.hear("I can't do it");
+    await win(draw.s, repeatMoves);
+    expect(draw.results[0]).toMatchObject({ kind: 'game', won: null, rating: { delta: -14 } }); // against 600, not 900 (0)
+
+    const w = medium();
+    const won = setup(w, fool());
+    await won.s.begin({ mode: 'free' });
+    await won.s.hear("I can't do it");
+    await win(won.s);
+    expect(won.results[0]).toMatchObject({ kind: 'game', won: true, rating: { delta: 6 } }); // against 600, not 900 (+20)
+    expect(w.wins).toEqual([1, 0, 0, 0]);
+  });
+
+  test('saying "harder" just before the win still rates against the easier level the child chose', async () => {
+    const st = state({ level: 0, lang: 'en' });
+    const { s, results } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await win(s, mate.slice(0, 2));
+    await s.hear('harder');
+    expect(st.level).toBe(1);
+    await win(s, mate.slice(2));
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { delta: 30 } }); // 400 against 600, not 900
+    expect(st.wins).toEqual([1, 0, 0, 0]);
+  });
+
+  test('an old saved game with minStrength loads safely and drops it on the next save', async () => {
+    const st = state({ level: 1 });
+    const { s } = setup(st, fool());
+    await s.begin({ mode: 'free', resume: { pgn: '', side: 'w', rated: true, helps: 0, minStrength: 0 } as never });
+    await s.play('e2', 'e4'); await flush();
+    expect(st.game).not.toHaveProperty('minStrength');
+    expect(st.game!.minLevel).toBe(1);
   });
 
   test('the coach\'s stop counts half a help', async () => {

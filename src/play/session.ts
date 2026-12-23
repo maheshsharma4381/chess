@@ -103,8 +103,11 @@ export class Session {
   private rated = false;
   private noHelpGame = false;
   private ended = false;
-  /** Weakest coach strength used in this game; the rating is counted against it. */
-  private minStrength = 0;
+  /** Weakest level the child chose during this game ("easier", "harder", the picker). Saved with the game. */
+  private minLevel = 0;
+  /** Weakest strength the coach played at in this sitting, automatic eases included (PRD 8.8).
+   *  Kept in memory only, never saved: manner signals must not reach storage. */
+  private sittingMin = 0;
 
   constructor(private d: Deps) {}
 
@@ -177,7 +180,9 @@ export class Session {
     this.step = this.slips = this.tries = this.hints = 0;
     this.named = !!o.resume; this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
     this.manner = M.fresh(this.now()); this.levelShift = 0; this.quiet = false; this.pz = { step: 0, wrong: 0, failed: false };
-    this.minStrength = o.resume?.minStrength ?? this.strength();
+    // An old saved game may still carry minStrength, which could hold an automatic ease: it is ignored, and the next save drops it.
+    this.minLevel = Math.min(o.resume?.minLevel ?? this.S.level, this.S.level);
+    this.sittingMin = this.strength();
     this.active = true;
     const fen = o.puzzle?.fen ?? o.fen ?? this.lesson?.fen;
     this.side = this.lesson?.side ?? 'w';
@@ -223,7 +228,7 @@ export class Session {
 
   private yourTurn() {
     this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now();
-    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minStrength: this.minStrength }; this.d.save(); }
+    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minLevel: this.minLevel }; this.d.save(); }
     this.prep(); this.sync(); this.emit();
     this.cancelIdle();
     if (this.S.adapt && this.opts.mode === 'free' && !this.noHelpGame) {
@@ -377,7 +382,10 @@ export class Session {
     return Math.max(0, Math.min(3, this.S.level + this.levelShift));
   }
 
-  private noteStrength() { this.minStrength = Math.min(this.minStrength, this.strength()); }
+  private noteStrength() {
+    this.minLevel = Math.min(this.minLevel, this.S.level);
+    this.sittingMin = Math.min(this.sittingMin, this.strength());
+  }
 
   private async reply(id: number): Promise<void> {
     const bk = this.book();
@@ -442,7 +450,9 @@ export class Session {
       this.S.xp += XP.game + (won ? XP.win : 0);
       if (this.rated) {
         this.noteStrength();
-        const k = this.minStrength;
+        // Wins and draws: against the weakest strength used, eases included. A loss: against the weakest level the child
+        // chose, so a coach that eased itself never makes a loss cost more (spec: no rating that punishes children).
+        const k = won === false ? this.minLevel : Math.min(this.minLevel, this.sittingMin);
         rating = rateGame(this.S.rating, COACH_RATING[k]!, won === null ? 0.5 : won ? 1 : 0, this.noHelpGame ? 0 : this.helps, today());
         if (won) this.S.wins[k]!++;
       }
