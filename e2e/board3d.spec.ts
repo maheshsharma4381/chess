@@ -15,6 +15,22 @@ async function drag(page: Page, from: string, to: string | { x: number; y: numbe
   await page.mouse.up();
 }
 
+/** Drags from a square towards another without releasing: the piece drawn must stay within a quarter square of the pointer. */
+async function follows(page: Page, from: string, to: string) {
+  const a = await centre(page, from), b = await centre(page, to), sq = (await page.locator(`#board [data-s=${from}]`).boundingBox())!.width;
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 4; i++) {
+    const x = a.x + (b.x - a.x) * i / 4, y = a.y + (b.y - a.y) * i / 4;
+    await page.mouse.move(x, y, { steps: 3 });
+    await expect(page.locator('#ghost')).not.toHaveCSS('background-image', 'none');
+    const r = (await page.locator('#ghost').boundingBox())!;
+    expect(Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y), `piece from pointer, step ${i}`).toBeLessThanOrEqual(sq / 4);
+  }
+  await page.mouse.up();
+  await expect(page.locator('#ghost')).toHaveCount(0);
+}
+
 /** The squares that a tap at their middle or near any side would miss. */
 const missed = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#board .q')].filter(q => {
   const r = q.getBoundingClientRect();
@@ -46,7 +62,17 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   expect(await missed(page)).toEqual([]);
   await page.setViewportSize({ width: 1100, height: 760 });
   expect(await missed(page)).toEqual([]);
+  await follows(page, 'a2', 'a7');
+  await piece(page, 'a2', 'wp');
+  await expect(page.locator('#board [data-s=a2] i')).toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
+
+  await follows(page, 'h2', 'h7');
+
+  // The tip of a standing piece on the far rank pokes out above the board: a tap there is not "outside"
+  const far = (await page.locator('#board [data-s=e8]').boundingBox())!;
+  await page.mouse.click(far.x + far.width / 2, far.y - 3);
+  await expect(page.locator('#tools')).toBeHidden();
 
   // Drop outside the board: the knight stays, and the mic does not open
   await drag(page, 'g1', { x: 5, y: 600 });
@@ -80,4 +106,16 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await piece(page, 'a3', 'wp');
   await noOverflow(page);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});
+
+for (const motion of ['no-preference', 'reduce'] as const) test(`press feedback, reduced motion: ${motion}`, async ({ page }) => {
+  await fakeVoice(page);
+  await page.emulateMedia({ reducedMotion: motion });
+  await page.goto('/');
+  const next = page.getByRole('button', { name: 'आगे' });
+  await next.hover();
+  await page.mouse.down();
+  if (motion === 'reduce') await expect(next).toHaveCSS('transform', 'none');
+  else await expect(next).not.toHaveCSS('transform', 'none');
+  await page.mouse.up();
 });

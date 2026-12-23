@@ -7,8 +7,23 @@ import { makeSounds } from '../sound.ts';
 
 const FILES = 'abcdefgh';
 const sounds = makeSounds(); // one audio context for every visit to the board
-const COS_TILT = Math.cos(28 * Math.PI / 180); // the 3D board's tilt, as in styles.css
-const reset = (el: HTMLElement) => { el.style.translate = ''; el.parentElement!.style.zIndex = ''; };
+
+type Drag = { s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean; ghost?: HTMLElement; size?: number };
+
+/** The dragged piece is drawn flat, outside the tilted board, so that it stays under the finger. */
+function lift(d: Drag) {
+  const g = d.ghost = document.createElement('i');
+  d.size = d.el!.parentElement!.getBoundingClientRect().width;
+  g.id = 'ghost'; g.className = d.el!.className;
+  g.style.width = g.style.height = `${d.size}px`;
+  document.body.append(g);
+  d.el!.style.visibility = 'hidden';
+}
+/** Puts the piece back, however the drag ended. */
+function land(d: Drag | null) {
+  d?.ghost?.remove();
+  if (d?.el) d.el.style.visibility = '';
+}
 const squares = (side: 'w' | 'b') => {
   const o: string[] = [];
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) o.push(side === 'w' ? FILES[f]! + (8 - r) : FILES[7 - f]! + (r + 1));
@@ -23,7 +38,7 @@ export function BoardScreen() {
   const [typing, setTyping] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLInputElement>(null);
-  const drag = useRef<{ s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean } | null>(null);
+  const drag = useRef<Drag | null>(null);
   const dragged = useRef(false);
   const onBoard = useRef(false); // the press began on the board, so its click is not "outside"
   const heard = useRef(session.sound.n);
@@ -107,29 +122,31 @@ export function BoardScreen() {
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const d = drag.current; if (!d || !d.el) return;
-      const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (Math.hypot(dx, dy) > 6) d.go = true;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.go = true;
       if (!d.go) return;
-      d.el.parentElement!.style.zIndex = '4';
-      // On the tilted board a step up the plane looks shorter, and the piece is lifted over its neighbours.
-      d.el.style.translate = s.board3d ? `${dx}px ${dy / COS_TILT}px ${d.el.offsetWidth * 0.4}px` : `${dx}px ${dy}px`;
+      if (!d.ghost) lift(d);
+      // Centred on the pointer, raised a little so it reads as picked up.
+      d.ghost!.style.translate = `${e.clientX - d.size! / 2}px ${e.clientY - d.size! * 0.65}px`;
     };
     const up = (e: PointerEvent) => {
       const d = drag.current; if (!d) return; drag.current = null;
-      if (d.el) reset(d.el);
+      land(d);
       if (!d.go) { if (d.was) setSel(null); return; }
       // The browser's own hit test follows the tilt. Pieces take no pointer events, so this finds the square.
       const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.q[data-s]');
       const to = hit?.dataset.s ?? d.s;
       if (to !== d.s && session.legalTargets(d.s).some(t => t.to === to)) play(d.s, to, true);
     };
-    const cancel = () => { const d = drag.current; drag.current = null; if (d?.el) reset(d.el); };
+    const cancel = () => { land(drag.current); drag.current = null; };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     return () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); };
-  }, [all, session, play, s.board3d]);
+  }, [all, session, play]);
+  // Leaving the board in the middle of a drag takes the ghost with it.
+  useEffect(() => () => land(drag.current), []);
 
   const down = (e: React.PointerEvent, sq: string) => {
     if (e.button !== 0 || session.busy) return;
+    land(drag.current); // a second finger must not strand the first piece
     if (mine(sq)) {
       const was = sel === sq; setSel(sq); setFocus(sq);
       drag.current = { s: sq, was, x: e.clientX, y: e.clientY, el: (e.currentTarget as HTMLElement).querySelector('i') };
@@ -148,7 +165,7 @@ export function BoardScreen() {
   return (
     <div id="game" data-s={state} onPointerDown={e => { onBoard.current = !!(e.target as HTMLElement).closest('#board'); }} onClick={e => {
       const t = e.target as HTMLElement;
-      if (onBoard.current || t.closest('#board, #cap, #tools, #ask')) return;
+      if (onBoard.current || t.closest('#stage, #tools, #ask')) return;
       if (listening) endMic(); else openMic();
     }}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
