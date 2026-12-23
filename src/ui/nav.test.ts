@@ -1,0 +1,19 @@
+import { test, expect } from 'vitest';
+import { backFrom, tabOf } from './nav.ts';
+
+test('back: home exits, tabs go home, board returns to its tab', () => {
+  expect(backFrom('home', 'home')).toBeNull();
+  expect(backFrom('puzzles', 'home')).toBe('home');
+  expect(backFrom('board', 'play')).toBe('play');
+  expect(backFrom('openings', 'home')).toBe('learn');
+  expect(backFrom('licences', 'home')).toBe('prefs');
+});
+test('back: the other pages, and the welcome flow exits', () => {
+  expect(backFrom('prefs', 'home')).toBe('profile');
+  expect(backFrom('privacy', 'home')).toBe('prefs');
+  expect(backFrom('result', 'play')).toBe('home');
+  expect(backFrom('welcome', 'home')).toBeNull();
+});
+test('sub pages light their parent tab', () => {
+  expect(tabOf('prefs')).toBe('profile'); expect(tabOf('openings')).toBe('learn'); expect(tabOf('board')).toBeNull();
+});

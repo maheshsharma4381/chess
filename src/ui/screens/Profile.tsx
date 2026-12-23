@@ -7,7 +7,8 @@ import { Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
 
-export function Progress() {
+/** The week so far, and a message for parents. */
+function Report() {
   const { s, lang, tr } = useApp();
   const [copied, setCopied] = useState(false);
   const w = week(s), wd = raw<string[]>(lang, 'ui.wd'), max = Math.max(10, ...w.days.map(x => x.moves));
@@ -20,8 +21,8 @@ export function Progress() {
     catch { const el = document.getElementById('rep'); if (el) getSelection()?.selectAllChildren(el); }
   };
   return (
-    <Page here="progress">
-      <h1>{tr('ui.pt')}</h1>
+    <>
+      <h2>{tr('ui.pt')}</h2>
       <dl>
         {([['act', w.active], ['les', w.lessons], ['gam', w.games], ['fx', w.fixed]] as const).map(([k, n]) => (
           <div key={k}><dt>{tr('ui.' + k)}</dt><dd>{n}</dd></div>
@@ -47,6 +48,17 @@ export function Progress() {
         <button className="main" onClick={() => void copy()} aria-live="polite">{copied ? tr('ui.copied') : tr('ui.copy')}</button>
         <a className="btn" href={'https://wa.me/?text=' + encodeURIComponent(report)} target="_blank" rel="noopener noreferrer">{tr('ui.wa')}</a>
       </div>
+    </>
+  );
+}
+
+export function Profile() {
+  const { tr, go } = useApp();
+  return (
+    <Page here="profile">
+      <h1>{tr('ui.tabs.profile')}</h1>
+      <Report />
+      <div className="row"><button onClick={() => go('prefs')}>{tr('ui.prefs')}</button></div>
     </Page>
   );
 }

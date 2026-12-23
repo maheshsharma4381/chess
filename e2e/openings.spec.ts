@@ -1,6 +1,6 @@
 // Openings explorer (PRD 6.7): search by name, step through the line, learn or play from there.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, piece, watchErrors } from './helpers.ts';
+import { fakeVoice, piece, watchErrors, tab, onTab } from './helpers.ts';
 
 test('search an opening, step through it, then learn it or play from there', async ({ page }) => {
   const errs = watchErrors(page);
@@ -12,7 +12,8 @@ test('search an opening, step through it, then learn it or play from there', asy
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /ओपनिंग/ }).first().click();
+  await tab(page, 'सीखो').click();
+  await page.getByRole('button', { name: /ओपनिंग/ }).click();
   await page.getByLabel('ओपनिंग ढूँढो').fill('italian game');
   await page.getByRole('button', { name: /^Italian Game/ }).first().click();
   await expect(page.locator('h1')).toHaveText('Italian Game');
@@ -22,7 +23,8 @@ test('search an opening, step through it, then learn it or play from there', asy
   await piece(page, 'e4', 'wp');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /ओपनिंग/ }).first().click();
+  await onTab(page, 'सीखो');
+  await page.getByRole('button', { name: /ओपनिंग/ }).click();
   await page.getByLabel('ओपनिंग ढूँढो').fill('zzzz');
   await expect(page.getByText('इस नाम की कोई ओपनिंग नहीं मिली।')).toBeVisible();
   expect(errs).toEqual([]);

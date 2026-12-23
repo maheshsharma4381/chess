@@ -28,7 +28,7 @@ export function Openings() {
     const n = pick.moves.length, lesson = lessonFor(pick.moves);
     const side = new Chess(fen).turn();
     return (
-      <Page>
+      <Page here="openings" onBack={() => setPick(null)}>
         <h1>{pick.name}</h1>
         <p className="tag">{pick.eco} · {pick.moves.map((m, i) => (i % 2 ? '' : `${i / 2 + 1}. `) + m).join(' ')}</p>
         <MiniBoard fen={fen} label={pick.moves.slice(0, ply).join(' ') || tr('ui.opStart')} />
@@ -41,13 +41,12 @@ export function Openings() {
         <div className="row">
           {lesson && <button className="main" onClick={() => start({ mode: 'learn', id: lesson })}>{tr('ui.opLearn')}</button>}
           <button className={lesson ? '' : 'main'} onClick={() => start({ mode: 'free', fen, side })}>{tr('ui.opPlay')}</button>
-          <button onClick={() => setPick(null)}>{tr('ui.back')}</button>
         </div>
       </Page>
     );
   }
   return (
-    <Page>
+    <Page here="openings">
       <h1>{tr('ui.op')}</h1>
       <p>{tr('ui.opN')}</p>
       <label htmlFor="opq">{tr('ui.opSearch')}</label>

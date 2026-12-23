@@ -16,7 +16,7 @@ export function Puzzles() {
     } catch { setMissing(theme); } finally { setBusy(null); }
   };
   return (
-    <Page>
+    <Page here="puzzles">
       <h1>{tr('ui.pz')}</h1>
       <p>{tr('ui.pzN')}</p>
       <p className="tag">{tr('ui.pzRating', { n: s.puzzles.rating })} · {tr('ui.pzSolved', { n: s.puzzles.solved })}</p>

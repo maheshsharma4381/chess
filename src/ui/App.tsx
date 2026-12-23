@@ -10,15 +10,18 @@ import { openingName } from '../content/openings.ts';
 import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
+import { Learn } from './screens/Learn.tsx';
+import { Play } from './screens/Play.tsx';
+import { Profile } from './screens/Profile.tsx';
 import { BoardScreen } from './screens/BoardScreen.tsx';
 import { ResultScreen } from './screens/Result.tsx';
-import { Progress } from './screens/Progress.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Licences, Privacy } from './screens/Info.tsx';
 import { Puzzles } from './screens/Puzzles.tsx';
 import { Openings } from './screens/Openings.tsx';
+import { backFrom, tabOf, type Tab } from './nav.ts';
 
-const ROUTES: Route[] = ['home', 'board', 'result', 'progress', 'prefs', 'licences', 'privacy', 'puzzles', 'openings'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
 
 export interface Platform {
@@ -40,6 +43,9 @@ export function App({ platform }: { platform: Platform }) {
   const s = state.current;
   // Empty until the profile's state has been read, so nothing is written over progress we could not read.
   const profileId = useRef('');
+  const nickname = useRef('');
+  const routeRef = useRef<Route>('home');
+  const origin = useRef<Tab>('home');
 
   const save = useCallback(() => { if (profileId.current) void store.save(profileId.current, state.current); }, [store]);
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
@@ -72,10 +78,11 @@ export function App({ platform }: { platform: Platform }) {
     let live = true;
     void (async () => {
       try {
-        const { current: id } = await store.ensureProfile(() => newProfile(t(state.current.lang, 'ui.player', { n: 1 })));
+        const { current: id, list } = await store.ensureProfile(() => newProfile(t(state.current.lang, 'ui.player', { n: 1 })));
         const x = await store.load(id);
         if (!live) return;
         profileId.current = id;
+        nickname.current = list.find(p => p.id === id)?.name ?? '';
         Object.assign(state.current, x);
       } catch { /* storage blocked or unreadable: play without saving */ }
       if (live) { setLoaded(true); setVersion(v => v + 1); }
@@ -89,7 +96,21 @@ export function App({ platform }: { platform: Platform }) {
     return () => removeEventListener('hashchange', on);
   }, [session]);
 
-  useEffect(() => platform.onBack?.(() => { if (readHash() === 'home') return false; session.stop(); go('home'); return true; }), [platform, session, go]);
+  const back = useCallback(() => {
+    const to = backFrom(routeRef.current, origin.current);
+    if (!to) return false;
+    session.stop(); go(to); return true;
+  }, [session, go]);
+  useEffect(() => platform.onBack?.(back), [platform, back]);
+  // Escape does the same. The board handles its own, and a form field keeps Escape for itself.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || routeRef.current === 'board' || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
+      back();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [back]);
 
   useEffect(() => {
     let live = true;
@@ -108,13 +129,14 @@ export function App({ platform }: { platform: Platform }) {
   // Warm up the engine in the background after the first screen (PRD 13 "Size").
   useEffect(() => { const h = setTimeout(() => { void platform.engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { lines: 1, ms: 10 }); }, 1200); return () => clearTimeout(h); }, [platform]);
 
-  const start = useCallback((o: Options) => { setResult(null); void session.begin(o); go('board'); }, [session, go]);
-  const erase = useCallback(async () => { Object.assign(state.current, fresh()); update(); go('home'); }, [update, go]);
+  const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; setResult(null); void session.begin(o); go('board'); }, [session, go]);
+  const erase = useCallback(async () => { Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
   const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : hash === 'board' && !session.active ? 'home' : hash === 'result' && !result ? 'home' : hash;
+  routeRef.current = route;
   const ctx: Ctx = {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
-    voiceOk, micOk, route, go, session, start, result, tick, erase
+    voiceOk, micOk, route, go, back, origin: origin.current, name: nickname.current || t(s.lang, 'ui.player', { n: 1 }), session, start, result, tick, erase
   };
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);
@@ -126,7 +148,7 @@ export function App({ platform }: { platform: Platform }) {
   }, [route]);
 
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, board: BoardScreen, result: ResultScreen, progress: Progress, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings }[route];
   return (
     <AppCtx.Provider value={ctx}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

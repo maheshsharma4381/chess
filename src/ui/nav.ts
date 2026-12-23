@@ -1,0 +1,16 @@
+// The five tabs, and where "back" goes from each screen (Android back, Escape and the back buttons).
+import type { Route } from './ctx.tsx';
+
+export type Tab = 'home' | 'learn' | 'play' | 'puzzles' | 'profile';
+export const TABS: Tab[] = ['home', 'learn', 'play', 'puzzles', 'profile'];
+
+const PARENT: Partial<Record<Route, Tab>> = { openings: 'learn', prefs: 'profile', licences: 'profile', privacy: 'profile' };
+/** The tab to light up; null on the board, the result and the welcome flow. */
+export const tabOf = (r: Route): Tab | null => (TABS as Route[]).includes(r) ? r as Tab : PARENT[r] ?? null;
+
+const UP: Partial<Record<Route, Route>> = { openings: 'learn', prefs: 'profile', licences: 'prefs', privacy: 'prefs' };
+/** null means there is nowhere to go back to: leave the app. `origin` is the tab the board was opened from. */
+export function backFrom(r: Route, origin: Tab): Route | null {
+  if (r === 'home' || r === 'welcome') return null;
+  return r === 'board' ? origin : UP[r] ?? 'home';
+}

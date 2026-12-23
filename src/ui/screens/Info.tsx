@@ -4,10 +4,10 @@ import { useApp } from '../ctx.tsx';
 import { Page } from '../bits.tsx';
 
 export function Licences() {
-  const { lang, tr, go } = useApp();
+  const { lang, tr } = useApp();
   const cols = raw<string[]>(lang, 'ui.licCols');
   return (
-    <Page>
+    <Page here="licences">
       <h1>{tr('ui.licTitle')}</h1>
       <p>{tr('ui.licIntro')}</p>
       <div style={{ overflowX: 'auto' }}>
@@ -19,18 +19,16 @@ export function Licences() {
         </table>
       </div>
       <p><a href="licences.txt" target="_blank" rel="noopener">licences.txt</a></p>
-      <div className="row"><button onClick={() => go('prefs')}>{tr('ui.back')}</button></div>
     </Page>
   );
 }
 
 export function Privacy() {
-  const { lang, tr, go } = useApp();
+  const { lang, tr } = useApp();
   return (
-    <Page>
+    <Page here="privacy">
       <h1>{tr('ui.privTitle')}</h1>
       {raw<string[]>(lang, 'ui.privText').map((x, i) => <p key={i}>{x}</p>)}
-      <div className="row"><button onClick={() => go('prefs')}>{tr('ui.back')}</button></div>
     </Page>
   );
 }

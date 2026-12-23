@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { AppState, PieceSet, Wood } from '../../core/types.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
-import { Page } from '../bits.tsx';
+import { Page, Seg } from '../bits.tsx';
 import { LangButtons, useTestVoice } from './Welcome.tsx';
 
 const WOODS: Wood[] = ['walnut', 'blue', 'green', 'dark', 'marble', 'purple', 'pink', 'night'];
@@ -20,11 +20,8 @@ export function Settings() {
   useEffect(() => { let live = true; void voice.voices(lang).then(v => live && setNames(v)); return () => { live = false; }; }, [voice, lang]);
 
   // A plain function, not a component: a component made inside render would remount and lose focus on every click.
-  const seg = <K extends keyof AppState>(k: K, vals: AppState[K][], labels: string[], label: string) => (
-      <div className="seg" role="group" aria-label={label}>
-        {vals.map((v, i) => <button key={String(v)} aria-pressed={s[k] === v} onClick={() => update(x => { x[k] = v; })}>{labels[i]}</button>)}
-      </div>
-  );
+  const seg = <K extends keyof AppState>(k: K, vals: AppState[K][], labels: string[], label: string) =>
+    <Seg value={s[k]} values={vals} labels={labels} label={label} onPick={v => update(x => { x[k] = v; })} />;
   const swatch = <K extends 'wood' | 'set'>(k: K, vals: AppState[K][], label: (v: AppState[K]) => string) => (
     <div className="look" role="group" aria-label={tr(k === 'wood' ? 'ui.wood' : 'ui.sets')}>
       {vals.map(v => (

@@ -12,7 +12,7 @@
 html { -webkit-text-size-adjust: 100% }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 Mukta, "Noto Sans Devanagari", system-ui, sans-serif; overflow-x: clip }
 body.playing { background: var(--room); height: 100dvh; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none }
-h1, h2, h3, .brand { font-family: "Baloo 2", Mukta, sans-serif; font-weight: 700; margin: 0 }
+h1, h2, h3 { font-family: "Baloo 2", Mukta, sans-serif; font-weight: 700; margin: 0 }
 h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.12 } h2 { font-size: 24px; line-height: 1.25 } h1:focus { outline: 0 } p { margin: 0 }
 a { color: inherit }
 button, .btn {
@@ -32,12 +32,6 @@ i { background-size: contain; background-repeat: no-repeat; display: block; flex
 .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--deep); padding: 8px 12px; border-radius: 8px; z-index: 10 }
 .skip:focus { left: 8px }
 
-header.top { display: flex; justify-content: space-between; align-items: center; padding: 8px var(--pad); gap: 8px }
-header.top button { border: 0; padding: 8px 10px }
-nav { display: flex; gap: 4px }
-.brand { font-size: 21px; gap: 6px } .brand i { width: 34px; height: 34px }
-[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--gold) }
-
 .hero { background: #e2c08f; color: var(--deep); padding: clamp(20px, 4vw, 44px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 5vw, 64px); align-items: center }
 .hero > div:first-child { display: grid; gap: 14px; justify-items: start }
 .tag { font-weight: 600 } .welcome { min-height: 100dvh }
@@ -51,15 +45,31 @@ nav { display: flex; gap: 4px }
 [aria-pressed=true] { background: var(--deep); color: #fff4e2; border-color: var(--deep) }
 .page [aria-pressed=true] { background: var(--gold); color: var(--deep); border-color: var(--gold) }
 .opts { display: grid; gap: 10px; width: 100% }
-.opts button, .two > * { gap: 14px; text-align: left; padding: 12px 16px; font-weight: 400; display: flex; align-items: center; justify-content: flex-start }
-.opts i, .two i { width: 52px; height: 52px } .opts strong, .two strong { display: block; font-size: 20px; line-height: 1.3 }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--dark) }
-.two > * { border: 0; border-radius: 0; min-height: 96px; background: #6d432a; color: #fff4e2; padding-left: var(--pad) }
-.two > * + * { background: #54321f; padding-left: 20px }
-.two > .alt { background: #4a2c1b; padding-left: var(--pad) } .two > .alt + .alt { background: #3d2416; padding-left: 20px }
-.two button:hover { background: #7d4f33 }
-.two i { background-color: #e2c08f; border-radius: 8px }
-.path { padding: 32px var(--pad) 56px } .path h2 { font-size: 30px }
+.opts button { gap: 14px; text-align: left; padding: 12px 16px; font-weight: 400; display: flex; align-items: center; justify-content: flex-start }
+.opts i, .tile i { width: 52px; height: 52px } .opts strong, .tile strong { display: block; font-size: 20px; line-height: 1.3 }
+.tile { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; text-align: left; padding: 14px 16px; min-height: 80px; border: 0; border-radius: 14px; background: #54321f; color: #fff4e2; font-weight: 400 }
+button.tile:hover { background: #6d432a }
+.tile i { background-color: #e2c08f; border-radius: 8px }
+.card { display: grid; gap: 12px; justify-items: start; padding: 18px 16px; border-radius: 14px; border: 1px solid #5a3a28; background: #2d1c12 }
+.card h2 { font-size: 22px } .card h3 { font-size: 17px; margin-top: 4px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 600 } .chips span { border: 1px solid #7d6552; border-radius: 999px; padding: 2px 14px; color: var(--ink) }
+.switch { width: 100%; justify-content: space-between; gap: 14px; text-align: left; font-weight: 400; border-color: #7d6552 }
+.switch span { display: grid } .switch small { font-size: 15px; color: var(--soft) }
+.switch b { flex: none; width: 48px; height: 28px; border-radius: 999px; border: 2px solid #7d6552; background: radial-gradient(circle at 12px 50%, var(--soft) 9px, #0000 10px) }
+.switch[aria-checked=true] b { border-color: var(--gold); background: radial-gradient(circle at 32px 50%, var(--deep) 9px, #0000 10px) var(--gold) }
+.page .hero { padding: 20px 16px; border-radius: 14px; gap: 20px }
+.page .hero p { color: var(--deep) } .page .hero h2 { font-size: 30px } .page .hero .mini { max-width: 260px; justify-self: center }
+.page .hero .main { background: var(--deep); color: #fff4e2; border-color: var(--deep) }
+/* The bottom tab bar: about 64 px, above the phone's gesture bar. Never on the board screen. */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 5px max(4px, calc(50vw - 380px)) calc(5px + env(safe-area-inset-bottom)); background: var(--room); border-top: 1px solid #5a3a28 }
+.tabs button { flex-direction: column; gap: 2px; min-height: 54px; padding: 4px 0; border: 0; color: var(--soft); font-size: 13px; line-height: 1.3; white-space: nowrap }
+.tabs button[aria-current] { color: var(--gold); background: #3a2417 }
+.tabs button:focus-visible { outline-offset: -3px }
+.tabs svg, .backb svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+body.playing .tabs { display: none }
+html { scroll-padding-bottom: 80px }
+.backb { margin: max(8px, env(safe-area-inset-top)) 0 0 max(8px, calc(50vw - 372px)); border: 0; gap: 4px; padding: 8px 12px 8px 4px }
+.path h1 { font-size: 30px }
 .path h3 { font-size: 20px; margin: 22px 0 8px; display: flex; justify-content: space-between } .path h3 span { color: var(--soft); font-weight: 500 }
 .rank { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 8px; overflow: hidden }
 .rank button { all: unset; box-sizing: border-box; cursor: pointer; background: var(--light); color: var(--deep); min-height: clamp(132px, 16vw, 190px); padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; text-align: center }
@@ -71,7 +81,7 @@ nav { display: flex; gap: 4px }
 .stars .on { fill: var(--gold); stroke: var(--deep) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: #c2411f }
 .moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; padding: 28px var(--pad) 48px }
 .moments figure { margin: 0; display: grid; gap: 8px } .moments figcaption { color: var(--soft); font-size: 15px } .moments .mini { border: 0; justify-self: start }
-.page { max-width: 760px; margin: auto; padding: 24px 16px 64px; display: grid; gap: 14px }
+.page { max-width: 760px; margin: auto; padding: 24px 16px; display: grid; gap: 14px }
 .page > h2 { margin-top: 22px } .page p { color: var(--soft) }
 dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-radius: 8px; overflow: hidden }
 dl div { background: var(--light); color: var(--deep); padding: 14px; display: flex; flex-direction: column-reverse; justify-content: flex-end }
@@ -96,8 +106,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .note { color: var(--soft) }
 @media (max-width: 700px) {
   .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center } .welcome { align-content: center }
-  .rank { grid-template-columns: repeat(3, minmax(0, 1fr)) } .two > * { padding: 12px; gap: 10px } .two > .alt { padding-left: 12px }
-  .two i { width: 40px; height: 40px } .two strong { font-size: 18px }
+  .rank { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)) } dl div:nth-child(3) { background: var(--dark); color: #fff4e2 } dl div:nth-child(4) { background: var(--light); color: var(--deep) }
   .seg button { font-size: 15px; padding: 6px 4px } .bar { grid-template-columns: 90px minmax(0, 1fr) 44px }
 }
@@ -134,7 +143,9 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .page .mini { justify-self: start }
 label { font-weight: 600 }
 /* Phones with a notch or gesture bar (Android app): keep controls out of the system areas. */
-header.top { padding-top: max(8px, env(safe-area-inset-top)) }
 #game { padding-top: max(56px, calc(env(safe-area-inset-top) + 48px)); padding-bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px)) }
 #tools { top: max(8px, env(safe-area-inset-top)) }
-.page, .path { padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px)) }
+.page { padding-top: max(24px, env(safe-area-inset-top)) }
+.tabbed > .hero { padding-top: max(24px, env(safe-area-inset-top)) }
+/* Room to scroll the last thing clear of the tab bar. */
+.page, .tabbed { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }

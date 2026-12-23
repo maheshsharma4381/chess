@@ -1,8 +1,8 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab } from './helpers.ts';
 
-test('welcome, lessons, free game, mistakes, progress and settings', async ({ page }) => {
+test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
@@ -21,14 +21,14 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   // Board screen shows only the board; the rook lesson
   await piece(page, 'a1', 'wr');
   await expect(page.locator('#tools')).toBeHidden();
-  await expect(page.locator('header')).toHaveCount(0);
+  await expect(page.locator('nav.tabs')).toHaveCount(0);
   await expect.poll(async () => (await said(page)).join(' ')).toContain('ये रूक है');
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
   expect((await state(page)).done.rook).toBe(3);
 
   // Italian game, then the same from memory
-  await page.getByRole('button', { name: 'होम' }).click();
+  await tab(page, 'सीखो').click();
   await page.getByRole('button', { name: /इटैलियन गेम/ }).click();
   const italian = async () => {
     for (const [a, b, sq, p] of [['e2', 'e4', 'e5', 'bp'], ['g1', 'f3', 'c6', 'bn'], ['f1', 'c4', 'c5', 'bb'], ['c2', 'c3', 'f6', 'bn'], ['d2', 'd3', 'd6', 'bp']] as const) {
@@ -48,14 +48,14 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   await expect(page.locator('.tag')).toContainText('1 बार');
 
   // Back rank mate lesson
-  await page.getByRole('button', { name: 'होम' }).click();
+  await tab(page, 'सीखो').click();
   await page.getByRole('button', { name: /आखिरी लाइन की मात/ }).click();
   await move(page, 'd1', 'd8');
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 15_000 });
 
   // Free game with a clear mistake; it is saved and lands in "My mistakes"
-  await page.getByRole('button', { name: 'होम' }).click();
-  await page.getByRole('button', { name: /कोच के साथ खेलो/ }).click();
+  await tab(page, 'खेलो').click();
+  await page.getByRole('button', { name: 'नया गेम' }).click();
   await move(page, 'e2', 'e4');
   await expect.poll(async () => page.locator('#board i.bp, #board i.bn, #board i.bb').count()).toBeGreaterThan(0);
   await expect(page.locator('#board .q.last')).toHaveCount(2, { timeout: 20_000 });
@@ -63,6 +63,7 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
 
   // "My mistakes": put one known slip in, then fix it (the back rank mate)
   await page.keyboard.press('Escape');
+  await onTab(page, 'खेलो'); // back to the tab the game was started from
   await page.evaluate(() => new Promise<void>((ok, no) => {
     const r = indexedDB.open('chess-coach', 1);
     r.onsuccess = () => {
@@ -82,14 +83,14 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   await expect.poll(async () => (await said(page)).some(t => /^(सही|बहुत अच्छे)/.test(t)), { timeout: 20_000 }).toBe(true);
   await expect(page.locator('h1')).toContainText(/सुधार/, { timeout: 15_000 });
   expect((await state(page)).slips[0].box).toBe(1);
-  await page.getByRole('button', { name: 'होम' }).click();
+  await tab(page, 'होम').click();
   await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
   await piece(page, 'e4', 'wp');
 
   // Touch outside the board: listening shows the tools
   await page.mouse.click(6, 380);
   await expect(page.locator('#tools')).toBeVisible();
-  await page.locator('#tools').getByRole('button', { name: 'होम' }).click();
+  await page.locator('#tools').getByRole('button', { name: 'वापस', exact: true }).click();
   await expect(page.getByRole('button', { name: /गेम जारी रखो/ })).toBeVisible();
 
   // Spoken question through the fake microphone
@@ -101,10 +102,10 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   await page.keyboard.press('Space');
   await expect.poll(async () => (await said(page)).length, { timeout: 20_000 }).toBeGreaterThan(n);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.path')).toBeVisible();
+  await onTab(page, 'होम');
 
-  // Progress and settings
-  await page.getByRole('button', { name: 'प्रगति' }).click();
+  // Profile (the weekly report) and settings
+  await tab(page, 'प्रोफ़ाइल').click();
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
   await page.getByRole('button', { name: 'सेटिंग' }).click();
@@ -121,10 +122,12 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   // Phone widths: no sideways scrolling anywhere
   for (const width of [360, 380]) {
     await page.setViewportSize({ width, height: 780 });
-    for (const go of ['होम', 'प्रगति', 'सेटिंग']) {
-      await page.getByRole('button', { name: go === 'होम' ? 'चेस कोच' : go }).first().click();
+    for (const go of ['होम', 'प्रोफ़ाइल']) {
+      await tab(page, go).click();
       await noOverflow(page);
     }
+    await page.getByRole('button', { name: 'सेटिंग' }).click();
+    await noOverflow(page);
   }
 
   // Erase progress goes back to welcome
@@ -134,4 +137,48 @@ test('welcome, lessons, free game, mistakes, progress and settings', async ({ pa
   await noOverflow(page);
 
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});
+
+const newLearner = async (page: import('@playwright/test').Page) => {
+  await fakeVoice(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.locator('.opts button').first().click();
+  await page.getByRole('button', { name: /शुरू/ }).click();
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await onTab(page, 'होम');
+};
+
+test('360 px: every tab fits, and its last item clears the tab bar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await newLearner(page);
+  for (const name of ['होम', 'सीखो', 'खेलो', 'पहेली', 'प्रोफ़ाइल']) {
+    await tab(page, name).click();
+    await onTab(page, name);
+    await noOverflow(page);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const gap = await page.evaluate(() =>
+      document.querySelector('nav.tabs')!.getBoundingClientRect().top - document.querySelector('#main')!.lastElementChild!.getBoundingClientRect().bottom);
+    expect(gap, name).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('a friend game keeps White at the bottom, and back goes to the Play tab', async ({ page }) => {
+  await newLearner(page);
+  await tab(page, 'खेलो').click();
+  await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
+  await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toHaveAttribute('aria-checked', 'true');
+  expect((await state(page)).noHelp).toBe(true);
+  await page.getByRole('button', { name: 'मुश्किल' }).click();
+  expect((await state(page)).level).toBe(2);
+  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  const first = page.locator('#board .q').first();
+  await expect(first).toHaveAttribute('data-s', 'a8');
+  await move(page, 'e2', 'e4');
+  await move(page, 'e7', 'e5'); // the friend moves Black without the board turning
+  await piece(page, 'e5', 'bp');
+  await expect(first).toHaveAttribute('data-s', 'a8');
+  await page.keyboard.press('Escape');
+  await onTab(page, 'खेलो');
 });

@@ -12,7 +12,7 @@ const squares = (side: 'w' | 'b') => {
 };
 
 export function BoardScreen() {
-  const { session, s, lang, tr, go, listener, micOk, voiceOk, tick } = useApp();
+  const { session, s, lang, tr, back, listener, micOk, voiceOk, tick } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
@@ -21,7 +21,7 @@ export function BoardScreen() {
   const textRef = useRef<HTMLInputElement>(null);
   const drag = useRef<{ s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean } | null>(null);
   const dragged = useRef(false);
-  const all = squares(session.side);
+  const all = squares(session.view);
   const targets = sel ? session.legalTargets(sel) : [];
   const mine = (sq: string) => session.pieceAt(sq)?.color === session.side;
 
@@ -67,7 +67,7 @@ export function BoardScreen() {
   }, [session, micOk, listener, lang]);
   const endMic = useCallback(() => listener.stop(), [listener]);
   const stopTools = () => { if (listening) { listener.stop(); setListening(false); } closeBox(); };
-  const leave = useCallback(() => { listener.stop(); session.stop(); go('home'); }, [listener, session, go]);
+  const leave = useCallback(() => { listener.stop(); back(); }, [listener, back]);
 
   useEffect(() => () => listener.stop(), [listener]);
 
@@ -138,7 +138,7 @@ export function BoardScreen() {
     }}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       <div id="tools" hidden={!tools}>
-        <button onClick={() => { stopTools(); leave(); }}>{tr('ui.home')}</button>
+        <button onClick={() => { stopTools(); leave(); }}>{tr('ui.back')}</button>
         <button onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
       </div>

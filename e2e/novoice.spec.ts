@@ -1,6 +1,6 @@
 // A device with no voice and no microphone: captions show the coach's words and a text box replaces the mic (PRD 6.3).
 import { test, expect } from '@playwright/test';
-import { noVoice, piece, noOverflow, watchErrors } from './helpers.ts';
+import { noVoice, piece, noOverflow, watchErrors, onTab } from './helpers.ts';
 
 test('works without voice: captions, text box, keyboard play, 360 px', async ({ page }) => {
   const errs = watchErrors(page);
@@ -39,9 +39,9 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#txt')).toBeHidden();
   await expect(page.locator('#cap')).not.toHaveText('what is the threat', { timeout: 15_000 });
 
-  // Escape goes home
+  // Escape goes back to the tab the lesson was opened from: Home
   await page.keyboard.press('Escape');
-  await expect(page.locator('.path')).toBeVisible();
+  await onTab(page, 'Home');
   await noOverflow(page);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });

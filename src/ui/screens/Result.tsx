@@ -3,7 +3,7 @@ import { LESSONS } from '../../core/lessons.ts';
 import { due, nextLesson } from '../../core/srs.ts';
 import { loadTheme, choosePuzzle } from '../../content/puzzles.ts';
 import { useApp } from '../ctx.tsx';
-import { MiniBoard, Stars, Top } from '../bits.tsx';
+import { MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 export function ResultScreen() {
   const { s, lang, tr, result: r, start, go } = useApp();
@@ -81,5 +81,5 @@ export function ResultScreen() {
       </section>
     );
   }
-  return <><Top /><main id="main"><section className="hero"><div>{body}</div>{board}</section>{extra}</main></>;
+  return <><main id="main" className="tabbed"><section className="hero"><div>{body}</div>{board}</section>{extra}</main><Tabs here={null} /></>;
 }

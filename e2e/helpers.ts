@@ -67,6 +67,10 @@ export const state = (page: Page) => page.evaluate(() => new Promise<Record<stri
   r.onerror = () => no(r.error);
 }));
 
+/** A button in the bottom tab bar. */
+export const tab = (page: Page, name: string) => page.locator('nav.tabs').getByRole('button', { name, exact: true });
+export const onTab = (page: Page, name: string) => expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+
 export async function noOverflow(page: Page) {
   const x = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(x, 'horizontal overflow in px').toBeLessThanOrEqual(0);
