@@ -432,3 +432,13 @@ test('an engine that fails gives a calm message, and trying again works', async 
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
 });
+
+test('if the review screen cannot be loaded, a calm message leads home', async ({ page }) => {
+  await welcome(page);
+  await seed(page);
+  await page.route('**/assets/Review-*.js', r => r.abort());
+  await openReview(page);
+  await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया');
+  await page.locator('#main').getByRole('button', { name: 'होम', exact: true }).click();
+  await onTab(page, 'होम');
+});

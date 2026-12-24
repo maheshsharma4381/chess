@@ -20,11 +20,12 @@ import { Settings } from './screens/Settings.tsx';
 import { Licences, Privacy } from './screens/Info.tsx';
 import { Puzzles } from './screens/Puzzles.tsx';
 import { Openings } from './screens/Openings.tsx';
+import { ReviewMissing } from './screens/ReviewMissing.tsx';
 import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 
-// Loaded when first opened, so it adds nothing to the first load.
-const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review })));
+// Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
+const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
 
 const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
