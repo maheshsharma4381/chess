@@ -463,6 +463,9 @@ export class Session {
     this.d.done({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges() });
   }
 
+  /** Who gave mate, if the game ended that way. */
+  private winner(): Color | null { return this.g.isCheckmate() ? (this.g.turn() === 'w' ? 'b' : 'w') : null; }
+
   private async finish() {
     this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
     const id = this.run;
@@ -481,7 +484,7 @@ export class Session {
         rating = rateGame(this.S.rating, COACH_RATING[k]!, won === null ? 0.5 : won ? 1 : 0, this.noHelpGame ? 0 : this.helps, today());
         if (won) this.S.wins[k]!++;
       }
-      gameId = this.keep(this.side, this.minLevel, won === null ? null : won ? this.side : this.g.turn() === 'w' ? 'b' : 'w');
+      gameId = this.keep(this.side, this.minLevel, this.winner());
       this.d.save();
     }
     void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
@@ -507,7 +510,7 @@ export class Session {
   private async friendDone() {
     this.busy = true; this.emit();
     const id = this.run;
-    const winner: Color | null = this.g.isCheckmate() ? (this.g.turn() === 'w' ? 'b' : 'w') : null;
+    const winner = this.winner();
     // Kept at once, like a coach game; so it is over, and a take-back cannot replay it into a second record.
     this.ended = true;
     const gameId = this.keep(null, 'friend', winner);
@@ -580,6 +583,8 @@ export class Session {
   takeBack(): void {
     if (!this.active || this.ended) return;
     if (this.noHelpGame) { void this.line('helpOff'); return; }
+    // Nothing of the child's to take back in a coach game: a restart here would forget the first tries and change the coach's opening.
+    if (this.opts.mode === 'free' && !this.g.history({ verbose: true }).some(x => x.color === this.side)) return;
     if (this.goal() === 'collect' || this.opts.mode === 'puzzle' || !this.g.history().length) { void this.begin(this.opts); return; }
     this.run++; this.hush(); this.d.engine.stop();
     this.g.undo();

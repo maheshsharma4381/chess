@@ -616,6 +616,56 @@ describe('kept games and first attempts', () => {
     expect(later.game!.attempts).toEqual([{ ply: 2, uci: 'd1h5', san: 'Qh5' }]);
   });
 
+  test('Undo with no move of the child\'s own keeps the first attempt (White, also resumed)', async () => {
+    const st = state();
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', fen: fork, side: 'w' });
+    const resume = st.game!;
+    for (const o of [{ mode: 'free', fen: fork, side: 'w' }, { mode: 'free', resume }] as const) {
+      await s.begin(o);
+      await s.play('f3', 'e5');
+      s.takeBack(); await flush();
+      expect(s.fen).toBe(fork);
+      expect(st.game!.attempts).toEqual([first]);
+      await s.play('f1', 'b5'); await flush();
+    }
+  });
+
+  test('Undo before Black has moved keeps the coach\'s opening and the first attempt', async () => {
+    const st = state();
+    const { s } = setup(st, fakeEngine({
+      [fork.split(' ')[0]!]: [{ cp: 40, pv: ['f1b5'] }],
+      'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b': [{ cp: 0, pv: ['a7a6'] }],
+      'r1bqkbnr/pppp1ppp/8/1B2p3/3nP3/5N2/PPPP1PPP/RNBQK2R w': [{ cp: 300, pv: ['f3d4'] }]
+    }));
+    await s.begin({ mode: 'free', fen: fork, side: 'b' });
+    const opened = s.fen;
+    await s.play('c6', 'd4');
+    s.takeBack(); await flush();
+    expect(s.fen).toBe(opened);
+    expect(st.game!.attempts).toEqual([{ ply: 1, uci: 'c6d4', san: 'Nd4' }]);
+  });
+
+  test('a lost game and a drawn game are kept with their result', async () => {
+    const lost = state();
+    const a = setup(lost, fakeEngine({
+      'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b': [{ cp: 0, pv: ['e7e5'] }],
+      'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b': [{ cp: 0, pv: ['d8h4'] }]
+    }));
+    await a.s.begin({ mode: 'free' });
+    await play(a.s, 'f2f3 g2g4');
+    expect(lost.games[0]).toMatchObject({ side: 'w', result: 'b' });
+
+    const drawn = state();
+    const b = setup(drawn, fakeEngine({
+      'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b': [{ cp: 0, pv: ['g8f6'] }],
+      'rnbqkb1r/pppppppp/5n2/8/8/8/PPPPPPPP/RNBQKBNR b': [{ cp: 0, pv: ['f6g8'] }]
+    }));
+    await b.s.begin({ mode: 'free' });
+    await play(b.s, 'g1f3 f3g1 g1f3 f3g1');
+    expect(drawn.games[0]).toMatchObject({ side: 'w', result: 'draw' });
+  });
+
   test('attempts survive save and resume', async () => {
     const st = state();
     const a = setup(st, fool());
