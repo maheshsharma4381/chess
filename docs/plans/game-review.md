@@ -29,7 +29,7 @@ Coach ke saath bhi aise hi: **खेलो** → **नया गेम**, game *
 - **Aage-peeche:** neeche ke teer wale buttons, keyboard ke ← → , chaalon ki list, ya graph par click.
 - **क्यों?:** us chaal ka kaaran. Coach wahi kaaran bolta hai jo app ne sach mein check kiya hai. Kaaran na mile to seedha bolta hai.
 - **खुद कोशिश करो:** sirf गलती ya बड़ी गलती par. Board us chaal se pehle wali jagah par khulta hai.
-- **गेम का सार** (neeche, jaanch poori hone par): सटीकता (100 mein se kitna sahi khela), ओपनिंग / मिडिलगेम / एंडगेम alag (jab us hisse mein 3 ya zyada chaalein hon), aur **सुधार कहाँ करें** ke saath puzzles ka button. Sudhaar wali line tabhi dikhti hai jab milti-julti puzzle maujood ho.
+- **गेम का सार** (neeche, jaanch poori hone par): सटीकता (100 mein se kitna sahi khela), ओपनिंग / मिडिलगेम / एंडगेम alag (jab us hisse mein 3 ya zyada chaalein hon), aur **सुधार कहाँ करें**: sabse aam galti par ek salah. Puzzles ka button tabhi dikhta hai jab milti-julti puzzle maujood ho.
 - **पुराने गेम:** प्रोफ़ाइल tab mein aakhri 20 poore game. Is update se pehle khele game yahan nahi aayenge.
 
 ## Kuch niyam, jo jaan lena achha hai
@@ -58,3 +58,20 @@ Computer par automatic tests pass hain. Par ye cheezein kisi ne asli mein check 
 - Review karne wale chess coach ne taareef aur kamzori wali nayi lines check nahi ki. Ye coach ko dikhani zaroori hain.
 
 Phone par dekhne layak: 360 px jaisi chhoti screen par board ke neeche list aur graph tak pahunchna, aur coach ki boli ki raftaar.
+
+## Chess coach ko dikhane wali nayi lines
+
+"सुधार कहाँ करें" ki ye lines nayi hain:
+
+| Galti | Hindi | English |
+|---|---|---|
+| `losesExchange` | अपना रूक किसी घर पर रखने से पहले देखिए कि सामने वाले का घोड़ा या बिशप उसे मार तो नहीं सकता। | Before you put your rook on a square, check that no knight or bishop can take it. |
+| `kingStuckInCentre` | अपने किंग को सुरक्षित रखने के लिए जल्दी कैसल कीजिए। | Castle early to keep your king safe. |
+| `earlyQueen` | क्वीन को बाहर लाने से पहले अपने घोड़े और बिशप बाहर निकालिए। | Bring your knights and bishops out before your queen. |
+| `movedTwiceInOpening` | ओपनिंग में एक ही मोहरे को दोबारा चलने से पहले दूसरे मोहरे बाहर निकालिए। | In the opening, bring out other pieces before you move the same one again. |
+| `undevelopedPieces` | ओपनिंग में पहले अपने घोड़े और बिशप बाहर निकालिए। | In the opening, bring out your knights and bishops first. |
+| `givesUpCentre` | ओपनिंग में किनारे के प्यादों से पहले बीच के घरों पर ध्यान दीजिए। | In the opening, look after the centre before the edge pawns. |
+| `openFileForRook` | अपने रूक को ऐसी खड़ी लाइन पर लाइए जिस पर आपका कोई प्यादा न हो। | Put your rook on a file where you have no pawn. |
+| `stalemateRisk` | जब आप आगे हों, तो चाल चलने से पहले देखिए कि सामने वाले के पास कोई चाल बचेगी या नहीं। | When you are ahead, check before you move that the other side will still have a move. |
+
+Aakalan mein maat wali line bhi nayi hai: "सफ़ेद 3 चाल में मात दे सकता है" (काला ke liye bhi aisi hi) / "White mates in 3".

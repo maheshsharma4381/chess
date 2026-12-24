@@ -337,7 +337,15 @@
       "backRankWeak": "Give your king a way off the back rank.",
       "kingInactiveInEndgame": "In the endgame, bring your king towards the centre.",
       "losesOpposition": "Practise taking the opposition with your king in the endgame.",
-      "passedPawn": "In the endgame, look for chances to push your passed pawn."
+      "passedPawn": "In the endgame, look for chances to push your passed pawn.",
+      "losesExchange": "Before you put your rook on a square, check that no knight or bishop can take it.",
+      "kingStuckInCentre": "Castle early to keep your king safe.",
+      "earlyQueen": "Bring your knights and bishops out before your queen.",
+      "movedTwiceInOpening": "In the opening, bring out other pieces before you move the same one again.",
+      "undevelopedPieces": "In the opening, bring out your knights and bishops first.",
+      "givesUpCentre": "In the opening, look after the centre before the edge pawns.",
+      "openFileForRook": "Put your rook on a file where you have no pawn.",
+      "stalemateRisk": "When you are ahead, check before you move that the other side will still have a move."
     },
     "moment": {
       "worst": "Let us look at your weakest move.",

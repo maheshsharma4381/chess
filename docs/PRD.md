@@ -178,7 +178,7 @@ Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened f
 - **Players who know the game** (Welcome answers "अक्सर खेलता हूँ" or "मैं अच्छा खेलता हूँ") also see the evaluation and the best line, up to 6 moves.
 - **खुद कोशिश करो / Try it yourself** on a mistake or blunder: the board opens before that move. It grades and gives XP only when that slip is in "मेरी गलतियाँ" and due today; otherwise it is practice.
 - **मेरी गलतियाँ**: the child's mistakes and blunders from a coach game are added once per game, with no duplicate positions. Friend games add nothing and never change rating; both sides are shown as सफ़ेद and काला.
-- **Where to improve**: accuracy by phase; one sentence about the most common computed fault; a button for the matching puzzle theme. Endgame faults go to `rookEndgame` when a rook is on the board, otherwise `pawnEndgame`. With no matching theme, neither sentence nor button shows.
+- **Where to improve**: accuracy by phase; one sentence about the most common computed fault; a button for the matching puzzle theme. Endgame faults go to `rookEndgame` when a rook is on the board, otherwise `pawnEndgame`. Every fault has a sentence; with no matching theme only the button is left out.
 
 Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB (bytes transferred, i.e. compressed).
 

@@ -26,10 +26,10 @@ export function Summary({ record, review, onLeave }: { record: GameRecord; revie
               {p.accuracy !== null && <p className="accuracy">{tr('review.accuracy', { n: p.accuracy })}</p>}
               {!!gain && <p>{tr('review.gain', { n: gain })}</p>}
               {PHASES.map(ph => p.phases[ph] !== undefined && <p key={ph}>{tr('review.phase.' + ph)} {p.phases[ph]}%</p>)}
-              {p.theme && <>
+              {p.weakness && <>
                 <h4>{tr('review.improve')}</h4>
                 <p>{tr('review.weak.' + p.weakness)}</p>
-                <button aria-busy={busy === p.theme} disabled={!!busy} onClick={() => { onLeave(); void open(p.theme!); }}>{tr('review.practice')}</button>
+                {p.theme && <button aria-busy={busy === p.theme} disabled={!!busy} onClick={() => { onLeave(); void open(p.theme!); }}>{tr('review.practice')}</button>}
               </>}
             </section>
           );
