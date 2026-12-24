@@ -275,6 +275,7 @@
     "next": "Next move",
     "end": "Last move",
     "startPos": "Starting position",
+    "before": "The board shows the position before this move.",
     "controls": "Step through the moves",
     "moves": "All moves",
     "graph": "Graph: White's winning chance after each move",

@@ -14,20 +14,22 @@ export function MoveList({ review, at, onMove, onAttempt }: Props) {
     rows.set(n, { ...rows.get(n), [m.color]: m });
   }
   const cell = (m: ReviewMove | undefined) => (
-    <div>
-      {m && <>
+    <td>
+      {m && <div>
         <button className="move" data-mark={m.mark ?? undefined} aria-current={at === m.ply + 1 ? 'step' : undefined} onClick={() => onMove(m.ply)}>
           {m.mark && <span className="mark" aria-hidden="true">{SYMBOLS[m.mark]}</span>}
           {m.san}
           {m.mark && <small>{tr('review.marks.' + m.mark)}</small>}
         </button>
         {m.attempt && <button className="stop" onClick={() => onAttempt(m.ply)}>{tr('review.stopped')}</button>}
-      </>}
-    </div>
+      </div>}
+    </td>
   );
+  // A table, so a screen reader reads each move with its side.
   return (
-    <ol className="movelist" aria-label={tr('review.moves')}>
-      {[...rows].map(([n, pair]) => <li key={n}><span>{n}.</span>{cell(pair.w)}{cell(pair.b)}</li>)}
-    </ol>
+    <table className="movelist" aria-label={tr('review.moves')}>
+      <thead><tr><td /><th scope="col">{tr('review.white')}</th><th scope="col">{tr('review.black')}</th></tr></thead>
+      <tbody>{[...rows].map(([n, pair]) => <tr key={n}><th scope="row">{n}.</th>{cell(pair.w)}{cell(pair.b)}</tr>)}</tbody>
+    </table>
   );
 }

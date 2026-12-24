@@ -90,6 +90,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   await expect(moves(page)).toHaveCount(4);
   await expect(moves(page).nth(2)).toContainText('बड़ी गलती', { timeout: 30_000 });
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
+  expect((await progress(page)).length).toBeGreaterThan(0);
   for (const n of await progress(page)) expect(n).toBeGreaterThanOrEqual(kept);
   for (let i = 0; i < 4; i++) await expect(moves(page).nth(i)).toContainText(/शानदार|अच्छी|ठीक|चूक|गलती/);
   await noOverflow(page);
@@ -97,11 +98,22 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   // Keys and buttons move the board.
   await on(page, 'g2', 'wp');
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-  await on(page, 'g4', 'wp');
+  // A blunder is shown on the position before it, so both arrows start on their pieces.
   await expect(current(page)).toContainText('g4');
+  await on(page, 'g2', 'wp');
+  await expect(cell(page, 'g4').locator('i')).toHaveCount(0);
+  await on(page, 'f3', 'wp');
   await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
   await expect(page.locator('.review .now')).toContainText('बेहतर चाल');
-  await expect(page.locator('.review .mini svg line')).toHaveCount(2);
+  await expect(page.locator('.review .now')).toContainText('इस चाल से पहले');
+  await expect(page.getByRole('img', { name: /इस चाल से पहले/ })).toBeVisible();
+  const lines = page.locator('.review .mini svg line');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0)).toHaveCSS('stroke', 'rgb(214, 58, 46)');
+  await expect(lines.nth(1)).toHaveCSS('stroke', 'rgb(47, 158, 110)');
+  // Each column of the move list is named for its side.
+  await expect(page.getByRole('columnheader', { name: 'सफ़ेद' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'काला' })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await on(page, 'g2', 'wp');
   await page.getByRole('button', { name: 'आखिरी चाल' }).click();
@@ -113,7 +125,11 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   await page.getByRole('button', { name: 'शुरुआत' }).click();
   await on(page, 'f2', 'wp');
   await page.getByRole('button', { name: 'अगली चाल' }).click();
-  await on(page, 'f3', 'wp');
+  await expect(current(page)).toContainText('f3');
+  await page.getByRole('button', { name: 'अगली चाल' }).click();
+  // A good move is shown on the position after it.
+  await on(page, 'e5', 'bp');
+  await expect(page.locator('.review .now')).not.toContainText('इस चाल से पहले');
 
   // Tapping a move or the graph jumps there.
   await moves(page).nth(3).click();
@@ -159,7 +175,10 @@ test('a coach game shows where the coach stopped the child, and its accuracy in 
   await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
   await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
-  await on(page, 'g4', 'wp');
+  // The first try is shown on the position before it, with its arrow and the better move's.
+  await on(page, 'g2', 'wp');
+  await expect(cell(page, 'g4').locator('i')).toHaveCount(0);
+  await expect(page.locator('.review .mini svg line')).toHaveCount(2);
   await noOverflow(page);
   await page.getByRole('button', { name: 'पिछली चाल' }).click();
   await on(page, 'g2', 'wp');

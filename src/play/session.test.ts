@@ -405,7 +405,7 @@ describe('rating, help and rewards', () => {
     expect(s.fen).toBe(fen);
     expect(st.game).toMatchObject({ rated: true, noHelp: true, helps: 0 });
     await win(s, [['d1', 'h5']]);
-    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { helped: false }, slips: [{ playedSan: 'a3' }] });
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, rating: { helped: false }, slips: [{ played: ['a2', 'a3'] }] });
   });
 
   test('a finished game cannot be taken back and counted again', async () => {

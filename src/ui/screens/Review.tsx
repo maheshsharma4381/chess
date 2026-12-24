@@ -1,10 +1,8 @@
 // The game review: step through a finished game, with the engine's marks, the move list and the graph.
 // Opening it runs the analysis, which goes on from where an earlier visit stopped.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Chess } from 'chess.js';
 import type { GameRecord } from '../../core/types.ts';
 import { gameById } from '../../core/games.ts';
-import { uciMove } from '../../core/judge.ts';
 import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
 import { analyseGame } from '../../play/analysis.ts';
 import { useApp } from '../ctx.tsx';
@@ -23,14 +21,13 @@ function inTurn(r: GameRecord, run: () => Promise<void>): Promise<void> {
 
 const BAD: Mark[] = ['inaccuracy', 'mistake', 'blunder'];
 const squares = (uci: string): [string, string] => [uci.slice(0, 2), uci.slice(2, 4)];
-/** The better move, when there is one to show beside a move that lost something. */
-const better = (m: { uci: string; mark: Mark | null }, best: ReviewMove['best']) => (m.mark && BAD.includes(m.mark) && best && best.uci !== m.uci ? best : null);
-
-function arrowsFor(m: { uci: string; mark: Mark | null }, best: ReviewMove['best']): Arrow[] {
-  if (m.mark === 'great' || m.mark === 'good') return [[...squares(m.uci), 'var(--gold)']];
-  if (!m.mark || !BAD.includes(m.mark)) return [];
-  const b = better(m, best);
-  return [[...squares(m.uci), 'var(--arrow-bad)'], ...(b ? [[...squares(b.uci), 'var(--arrow-better)'] satisfies Arrow] : [])];
+/**
+ * The arrows for the move shown. `before` means the board is as it was before the move: the move played is red and
+ * the better one, when it is another move, green. Otherwise the board is after the move.
+ */
+function arrowsFor(m: { uci: string; mark: Mark | null }, better: ReviewMove['best'], before: boolean): Arrow[] {
+  if (!before) return m.mark === 'great' || m.mark === 'good' ? [[...squares(m.uci), 'var(--gold)']] : [];
+  return [[...squares(m.uci), 'var(--arrow-bad)'], ...(better ? [[...squares(better.uci), 'var(--arrow-better)'] satisfies Arrow] : [])];
 }
 
 const STEPS = { start: 'M18 6l-6 6 6 6M7 6v12', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', end: 'M6 6l6 6-6 6M17 6v12' };
@@ -81,11 +78,13 @@ export function Review() {
   const move = review.moves[view.at - 1];
   const tried = view.attempt ? move?.attempt : undefined;
   const shown = tried ?? move;
-  const fen = tried ? new Chess(review.fens[move!.ply]!).move(uciMove(tried.uci)).after : review.fens[view.at]!;
+  // A move that lost something, and a first try, are shown where the better move could still be played.
+  const before = !!tried || !!shown?.mark && BAD.includes(shown.mark);
+  const fen = review.fens[before ? move!.ply : view.at]!;
   const number = move && `${review.fens[move.ply]!.split(' ')[5]}${move.color === 'w' ? '.' : '…'}`;
-  const best = move && shown && better(shown, move.best);
+  const best = before && move!.best && move!.best.uci !== shown!.uci ? move!.best : null;
   const label = !move ? tr('review.startPos')
-    : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san })].filter(Boolean).join(', ');
+    : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san }), before && tr('review.before')].filter(Boolean).join(', ');
 
   // On a phone the list and graph are below the board: bring it back into view.
   const jump = (at: number, attempt = false) => { setView({ at, attempt }); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
@@ -100,10 +99,10 @@ export function Review() {
     <Page here="review">
       <h1>{tr('ui.review')}</h1>
       {failed ? <><p role="alert">{tr('review.failed')}</p><div className="row"><button className="main" onClick={() => setTries(tries + 1)}>{tr('review.retry')}</button></div></>
-        : review.done < review.total && <p className="analysing">{tr('review.analysing', { done: review.done, total: review.total })}</p>}
+        : review.done < review.total && <p className="analysing" role="status">{tr('review.analysing', { done: review.done, total: review.total })}</p>}
       <div className="review">
         <div>
-          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={move ? arrowsFor(shown!, move.best) : []} label={label} /></div>
+          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={shown ? arrowsFor(shown, best, before) : []} label={label} /></div>
           <div className="steps" role="group" aria-label={tr('review.controls')}>
             {step('start', 0, view.at === 0)}
             {step('prev', view.at - 1, view.at === 0)}
@@ -118,6 +117,7 @@ export function Review() {
                 {shown!.mark && <><span className="mark" aria-hidden="true">{SYMBOLS[shown!.mark]}</span><span>{tr('review.marks.' + shown!.mark)}</span></>}
               </strong>
               {best && <p>{tr('review.better', { san: best.san })}</p>}
+              {before && <p>{tr('review.before')}</p>}
             </>}
           </div>
         </div>

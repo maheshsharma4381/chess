@@ -33,7 +33,7 @@ test('new badges are shown with their names, and only when there are any', () =>
 
 test('a finished game offers its review instead of the mistake boards', () => {
   const fen = '8/8/8/8/8/8/8/8 w - - 0 1';
-  const slips = [{ fen, played: ['g2', 'g4'] as [string, string], best: ['g1', 'f3'] as [string, string], playedSan: 'g4', bestSan: 'Nf3' }];
+  const slips = [{ fen, played: ['g2', 'g4'] as [string, string], best: ['g1', 'f3'] as [string, string] }];
   const coach = (gameId?: string) => html({ kind: 'game', won: false, slips, fen, side: 'w', gameId });
   const friend = (gameId?: string) => html({ kind: 'friend', winner: 'b', fen, gameId });
   for (const withId of [coach('g1'), friend('g1')]) expect(withId).toMatch(/<button class="main">गेम रिव्यू<\/button>/);

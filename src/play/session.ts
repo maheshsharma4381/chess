@@ -31,7 +31,7 @@ export interface Options {
   flip?: boolean;
 }
 
-export interface Moment { fen: string; played: [string, string]; best: [string, string]; playedSan: string; bestSan: string }
+export interface Moment { fen: string; played: [string, string]; best: [string, string] }
 export type Result =
   | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[] }
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
@@ -304,8 +304,8 @@ export class Session {
       countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
       if (this.opts.mode === 'fix') { grade(this.S, this.opts.fen!, !slip); if (!slip) { this.fixed++; this.S.xp += XP.fixed; } }
       else if (slip && lines[0]) {
-        const b = new Chess(fen0).move(uciMove(lines[0].pv[0]!));
-        const x: Moment = { fen: fen0, played: [m.from, m.to], best: [b.from, b.to], playedSan: m.san, bestSan: b.san };
+        const best = lines[0].pv[0]!;
+        const x: Moment = { fen: fen0, played: [m.from, m.to], best: [best.slice(0, 2), best.slice(2, 4)] };
         this.slips++; this.moments.push(x);
         if (this.opts.mode === 'free') addSlip(this.S, x);
       }

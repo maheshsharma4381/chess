@@ -13,7 +13,7 @@ export function ResultScreen() {
   // A finished game that was kept can be reviewed; then that is the main thing to do next.
   const gameId = r.kind === 'game' || r.kind === 'friend' ? r.gameId : undefined;
   const review = gameId && <button className="main" onClick={() => openReview(gameId, 'result')}>{tr('ui.review')}</button>;
-  const main = review ? '' : 'main';
+  const main = review ? undefined : 'main';
   // The row of buttons comes after any new badges, so a child sees the badge before tapping on.
   let body, row, board = <MiniBoard />;
 
