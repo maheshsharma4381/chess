@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { AppState, Lang } from '../core/types.ts';
 import type { Listener, Voice } from '../voice/voice.ts';
+import type { Engine } from '../engine/engine.ts';
 import type { Options, Result, Session } from '../play/session.ts';
 import type { Tab } from './nav.ts';
 import type { Avatar, Profile, ProfileList } from '../data/store.ts';
 
-export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings';
+export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings' | 'review';
 
 export interface Ctx {
   s: AppState;
@@ -15,6 +16,8 @@ export interface Ctx {
   tr(path: string, v?: Record<string, string | number | undefined>): string;
   voice: Voice;
   listener: Listener;
+  /** The same engine the Session uses. */
+  engine: Engine;
   voiceOk: boolean;
   micOk: boolean;
   route: Route;
@@ -39,6 +42,11 @@ export interface Ctx {
   /** Bumped on every session change, so the board re-renders. */
   tick: number;
   erase(): Promise<void>;
+  /** The game on the review screen. */
+  reviewId: string | null;
+  openReview(id: string, from: 'result' | 'profile'): void;
+  /** The current profile, held for work that outlasts a screen: `save` does nothing once another profile is open. */
+  pin(): { same(): boolean; save(): void };
 }
 
 export const AppCtx = createContext<Ctx | null>(null);

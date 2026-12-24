@@ -79,8 +79,6 @@ html { scroll-padding-bottom: 80px }
 .rank button:focus-visible { outline: 4px solid #fff; outline-offset: -4px }
 .stars { display: inline-flex } .stars svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6 }
 .stars .on { fill: var(--gold); stroke: var(--deep) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: #c2411f }
-.moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; padding: 28px var(--pad) 48px }
-.moments figure { margin: 0; display: grid; gap: 8px } .moments figcaption { color: var(--soft); font-size: 15px } .moments .mini { border: 0; justify-self: start }
 .page { max-width: 760px; margin: auto; padding: 24px 16px; display: grid; gap: 14px }
 .page > h2 { margin-top: 22px } .page p { color: var(--soft) }
 dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-radius: 8px; overflow: hidden }
@@ -190,3 +188,30 @@ label { font-weight: 600 }
 .medal.off { filter: grayscale(1); opacity: .4 }
 .people button { justify-content: flex-start } .people small { margin-left: auto }
 .people [aria-current] { border-color: var(--gold) }
+/* Game review: our own mark colours. A mark always comes with its symbol and name too. */
+:root { --mark-great: var(--gold); --mark-good: #8fce7a; --mark-ok: var(--soft); --mark-inaccuracy: #7cc4e8; --mark-mistake: #ff9a4d; --mark-blunder: var(--hear); --arrow-bad: #d63a2e; --arrow-better: #2f9e6e }
+.review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start }
+.review > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+.page .review .mini { justify-self: center; width: min(100%, 72dvh); max-width: none; scroll-margin: 12px }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.steps button { padding: 0; border-color: #7d6552 } .steps [aria-disabled=true] { opacity: .4; cursor: default }
+.steps svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+.now { display: grid; gap: 4px; justify-items: center; align-content: start; text-align: center; min-height: 84px }
+.now strong { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 20px } .page .now p { color: var(--ink) }
+.mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; color: var(--deep); font: 700 15px/1 system-ui, sans-serif }
+[data-mark=great] .mark { background: var(--mark-great) } [data-mark=good] .mark { background: var(--mark-good) } [data-mark=ok] .mark { background: var(--mark-ok) }
+[data-mark=inaccuracy] .mark { background: var(--mark-inaccuracy) } [data-mark=mistake] .mark { background: var(--mark-mistake) } [data-mark=blunder] .mark { background: var(--mark-blunder) }
+.evalgraph svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #2d1c12; border: 1px solid #5a3a28; cursor: pointer }
+.evalgraph polyline { fill: none; stroke: var(--light); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+.evalgraph .mid { stroke: #7d6552; stroke-dasharray: 4 4 } .evalgraph .here { stroke: var(--gold); stroke-width: 2 } .evalgraph circle { fill: var(--gold) }
+.evalgraph { display: grid; gap: 6px } .page .evalgraph p { font-size: 15px }
+.movelist { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none }
+.movelist li { display: grid; grid-template-columns: 2.2em repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start }
+.movelist li > span { line-height: 48px; color: var(--soft); text-align: right }
+.movelist li > div { display: grid; gap: 4px }
+.movelist button { flex-wrap: wrap; column-gap: 6px; row-gap: 0; padding: 6px; border-color: #5a3a28; font-weight: 600 }
+.movelist small { font-size: 14px; font-weight: 400; color: var(--soft) }
+.movelist [aria-current] { border-color: var(--gold); background: #3a2417 }
+.movelist .stop { font-size: 14px; font-weight: 400; min-height: 44px; border-style: dashed; border-color: #7d6552 }
+.games button { flex-direction: column; align-items: flex-start; gap: 0 }
+@media (min-width: 760px) { .review { grid-template-columns: repeat(2, minmax(0, 1fr)) } }

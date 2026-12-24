@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { GamePhase } from '../../core/types.ts';
+import type { Color, GamePhase, GameRecord } from '../../core/types.ts';
+import { buildReview } from '../../core/review.ts';
 import { strength, week } from '../../core/srs.ts';
 import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
@@ -92,6 +93,55 @@ function Graph() {
   );
 }
 
+/** An analysed game never changes, so its accuracy is worked out once. */
+const accuracies = new WeakMap<GameRecord, Partial<Record<Color, number | null>>>();
+/** The players' accuracy; null until the game is fully analysed. */
+function accuracyOf(g: GameRecord): Partial<Record<Color, number | null>> | null {
+  const known = accuracies.get(g);
+  if (known) return known;
+  if (!g.evals) return null;
+  const rv = buildReview(g);
+  if (rv.done < rv.total) return null;
+  const found = { w: rv.players.w?.accuracy, b: rv.players.b?.accuracy };
+  accuracies.set(g, found);
+  return found;
+}
+
+/** The kept games, newest first; each opens its review. */
+function PastGames() {
+  const { s, lang, tr, openReview } = useApp();
+  const levels = raw<string[]>(lang, 'ui.strs');
+  // `date` is a day number in local time, so it is read back as UTC.
+  const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const result = (g: GameRecord) => g.result === 'draw' ? tr('ui.draw')
+    : g.side ? tr(g.result === g.side ? 'ui.won' : 'ui.lost')
+    : tr('ui.friendWin', { side: tr('coach.' + (g.result === 'w' ? 'white' : 'black')) });
+  const accuracy = (g: GameRecord) => {
+    const a = accuracyOf(g);
+    if (!a) return '';
+    if (g.side) return a[g.side] == null ? '' : tr('review.accuracy', { n: a[g.side]! });
+    return (['w', 'b'] as const).filter(c => a[c] != null)
+      .map(c => `${tr(c === 'w' ? 'review.white' : 'review.black')}: ${tr('review.accuracy', { n: a[c]! })}`).join(' · ');
+  };
+  return (
+    <>
+      <h2>{tr('ui.pastGames')}</h2>
+      {!s.games.length ? <p>{tr('ui.noGames')}</p> : (
+        <ul className="list games">
+          {s.games.map(g => (
+            <li key={g.id}>
+              <button onClick={() => openReview(g.id, 'profile')}>
+                <span>{g.opp === 'friend' ? tr('review.vsFriend') : tr('review.vsCoach', { level: levels[g.opp] })} · {result(g)}</span>
+                <small>{[day.format(g.date * 864e5), accuracy(g)].filter(Boolean).join(' · ')}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 export function Profile() {
   const { s, tr, go, me, profiles, addProfile, switchProfile } = useApp();
   const [editing, setEditing] = useState(false);
@@ -109,6 +159,7 @@ export function Profile() {
         <strong className="big">{s.rating.value}</strong>
         <Graph />
       </section>
+      <PastGames />
       <section className="card" aria-labelledby="pr-h">
         <h2 id="pr-h">{tr('ui.puzzleRating')}</h2>
         <strong className="big">{s.puzzles.rating}</strong>

@@ -1,0 +1,131 @@
+// The game review: step through a finished game, with the engine's marks, the move list and the graph.
+// Opening it runs the analysis, which goes on from where an earlier visit stopped.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import type { GameRecord } from '../../core/types.ts';
+import { gameById } from '../../core/games.ts';
+import { uciMove } from '../../core/judge.ts';
+import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
+import { analyseGame } from '../../play/analysis.ts';
+import { useApp } from '../ctx.tsx';
+import { MiniBoard, Page, type Arrow } from '../bits.tsx';
+import { MoveList } from '../review/MoveList.tsx';
+import { EvalGraph } from '../review/EvalGraph.tsx';
+import { SYMBOLS } from '../review/marks.ts';
+
+const turns = new WeakMap<GameRecord, Promise<void>>();
+/** One run at a time on a record: a new one waits until the last one, cancelled or not, has let go. */
+function inTurn(r: GameRecord, run: () => Promise<void>): Promise<void> {
+  const next = (turns.get(r) ?? Promise.resolve()).catch(() => { /* reported by whoever started it */ }).then(run);
+  turns.set(r, next);
+  return next;
+}
+
+const BAD: Mark[] = ['inaccuracy', 'mistake', 'blunder'];
+const squares = (uci: string): [string, string] => [uci.slice(0, 2), uci.slice(2, 4)];
+/** The better move, when there is one to show beside a move that lost something. */
+const better = (m: { uci: string; mark: Mark | null }, best: ReviewMove['best']) => (m.mark && BAD.includes(m.mark) && best && best.uci !== m.uci ? best : null);
+
+function arrowsFor(m: { uci: string; mark: Mark | null }, best: ReviewMove['best']): Arrow[] {
+  if (m.mark === 'great' || m.mark === 'good') return [[...squares(m.uci), 'var(--gold)']];
+  if (!m.mark || !BAD.includes(m.mark)) return [];
+  const b = better(m, best);
+  return [[...squares(m.uci), 'var(--arrow-bad)'], ...(b ? [[...squares(b.uci), 'var(--arrow-better)'] satisfies Arrow] : [])];
+}
+
+const STEPS = { start: 'M18 6l-6 6 6 6M7 6v12', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', end: 'M6 6l6 6-6 6M17 6v12' };
+
+export function Review() {
+  const { s, tr, reviewId, engine, pin } = useApp();
+  const record = reviewId ? gameById(s, reviewId) : undefined;
+  /** `at` is the position shown: after that many half-moves. `attempt` shows the taken-back first try instead. */
+  const [view, setView] = useState({ at: 0, attempt: false });
+  const [progress, setProgress] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
+  // The engine fills the record in place, so progress is what says it changed.
+  const review = useMemo(() => record && buildReview(record), [record, progress]);
+  const last = review?.moves.length ?? 0;
+  const go = (at: number) => setView({ at: Math.max(0, Math.min(last, at)), attempt: false });
+
+  // The screen is loaded late, after App has looked for the heading to focus.
+  useEffect(() => { const h = document.querySelector<HTMLElement>('#main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, []);
+
+  useEffect(() => {
+    if (!record) return;
+    let gone = false;
+    const profile = pin();
+    const cancelled = () => gone || !profile.same();
+    setFailed(false);
+    inTurn(record, () => cancelled() ? Promise.resolve()
+      : analyseGame(engine, record, { state: s, save: profile.save, cancelled, onProgress: done => { if (!gone) setProgress(done); } })
+    ).catch(() => { if (!cancelled()) setFailed(true); });
+    // `gone` first: a search cut short by stop() must not be kept as a finished one.
+    return () => { gone = true; engine.stop(); };
+  }, [record, tries]);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      if (!d || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
+      e.preventDefault();
+      setView(v => ({ at: Math.max(0, Math.min(last, v.at + d)), attempt: false }));
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [last]);
+
+  if (!record || !review) return null;
+
+  const move = review.moves[view.at - 1];
+  const tried = view.attempt ? move?.attempt : undefined;
+  const shown = tried ?? move;
+  const fen = tried ? new Chess(review.fens[move!.ply]!).move(uciMove(tried.uci)).after : review.fens[view.at]!;
+  const number = move && `${review.fens[move.ply]!.split(' ')[5]}${move.color === 'w' ? '.' : '…'}`;
+  const best = move && shown && better(shown, move.best);
+  const label = !move ? tr('review.startPos')
+    : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san })].filter(Boolean).join(', ');
+
+  // On a phone the list and graph are below the board: bring it back into view.
+  const jump = (at: number, attempt = false) => { setView({ at, attempt }); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
+  const step = (name: keyof typeof STEPS, to: number, off: boolean) => (
+    // aria-disabled, not disabled: the button keeps keyboard focus at either end.
+    <button aria-label={tr('review.' + name)} aria-disabled={off} onClick={() => go(to)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STEPS[name]} /></svg>
+    </button>
+  );
+
+  return (
+    <Page here="review">
+      <h1>{tr('ui.review')}</h1>
+      {failed ? <><p role="alert">{tr('review.failed')}</p><div className="row"><button className="main" onClick={() => setTries(tries + 1)}>{tr('review.retry')}</button></div></>
+        : review.done < review.total && <p className="analysing">{tr('review.analysing', { done: review.done, total: review.total })}</p>}
+      <div className="review">
+        <div>
+          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={move ? arrowsFor(shown!, move.best) : []} label={label} /></div>
+          <div className="steps" role="group" aria-label={tr('review.controls')}>
+            {step('start', 0, view.at === 0)}
+            {step('prev', view.at - 1, view.at === 0)}
+            {step('next', view.at + 1, view.at === last)}
+            {step('end', last, view.at === last)}
+          </div>
+          <div className="now" aria-live="polite">
+            {!move ? <p>{tr('review.startPos')}</p> : <>
+              {tried && <p>{tr('review.stopped')}</p>}
+              <strong data-mark={shown!.mark ?? undefined}>
+                <span>{number} {tried ? tr('review.first', { san: tried.san }) : move.san}</span>
+                {shown!.mark && <><span className="mark" aria-hidden="true">{SYMBOLS[shown!.mark]}</span><span>{tr('review.marks.' + shown!.mark)}</span></>}
+              </strong>
+              {best && <p>{tr('review.better', { san: best.san })}</p>}
+            </>}
+          </div>
+        </div>
+        <div>
+          <EvalGraph wins={review.fens.map((f, i) => winFor('w', f, record.evals?.[i]))} at={view.at} onPick={at => jump(at)} />
+          <MoveList review={review} at={view.at} onMove={ply => jump(ply + 1)} onAttempt={ply => jump(ply + 1, true)} />
+        </div>
+      </div>
+    </Page>
+  );
+}

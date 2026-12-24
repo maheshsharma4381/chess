@@ -72,8 +72,8 @@ function assess(before: Line[] | null | undefined, uci: string, reply: Line[] | 
   return { loss, mark: markOf(loss, j.kind === 'great') };
 }
 
-/** The win chance of `color` in position i; undefined until it is analysed. */
-function winFor(color: Color, fen: string, lines: Line[] | null | undefined): number | undefined {
+/** The win chance of `color` in a position with these engine lines; undefined until it is analysed. */
+export function winFor(color: Color, fen: string, lines: Line[] | null | undefined): number | undefined {
   if (lines === undefined) return undefined;
   const turn = fen.split(' ')[1];
   const top = lines?.[0];
