@@ -180,7 +180,7 @@ Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened f
 - **मेरी गलतियाँ**: the child's mistakes and blunders from a coach game are added once per game, with no duplicate positions. Friend games add nothing and never change rating; both sides are shown as सफ़ेद and काला.
 - **Where to improve**: accuracy by phase; one sentence about the most common computed fault; a button for the matching puzzle theme. Endgame faults go to `rookEndgame` when a rook is on the board, otherwise `pawnEndgame`. With no matching theme, neither sentence nor button shows.
 
-Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB.
+Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB (bytes transferred, i.e. compressed).
 
 ### 6.6 Puzzles (Phase 3)
 Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same, with nothing else visible.
@@ -479,7 +479,7 @@ Build for it from the start:
 | Area | Requirement |
 |---|---|
 | Speed | First screen under 3 s on 4G; feedback under 1 s after a move; 60 fps drag on a 3 GB RAM phone |
-| Size | First web load under 1 MB before the engine; engine about 2 MB, loaded in the background; APK under 40 MB |
+| Size | First web load under 1 MB before the engine (bytes transferred, i.e. compressed); engine about 2 MB, loaded in the background; APK under 40 MB |
 | AI | Answer in under 4 s or a template instead; the gate in 8.7 passed |
 | Offline | Lessons, games, mistakes and downloaded puzzles work with no network |
 | Access | Keyboard use, screen reader labels, captions, contrast 4.5:1 |

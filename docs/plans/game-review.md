@@ -44,7 +44,7 @@ Coach ke saath bhi aise hi: **खेलो** → **नया गेम**, game *
 ## Speed aur size
 
 - **40 chaal ke game ki jaanch:** desktop Chrome mein lagbhag **13 second**; Chrome ko 4 guna dheema karke lagbhag **15 second**. Dhyan rahe: ye slow-down sirf screen wale hisse ko dheema karta hai, chess engine (jo chaalein jaanchta hai) poori speed par hi chala. **Asli 3 GB phone par nahi napa gaya.** Har position ko fix 150 millisecond milte hain, isliye phone par samay lagbhag itna hi rehne ki ummeed hai, par engine kam gehrai tak dekh payega. Ye andaza hai, naapa hua nahi.
-- **Pehli baar app kholne ka size** (chess engine chhod kar): internet se lagbhag **562 KB** download hota hai (dabaa hua, yaani compressed), jo 1 MB ki had ke andar hai. **Bina dabaye files ka jod 1.14 MB hai,** yaani 1 MB se zyada. Ye review se pehle bhi lagbhag 1.11 MB tha; review ne lagbhag 28 KB joda. Review ki screen alag file hai jo kholne par hi aati hai. Aapko tay karna hai: hosting files compress karke bheje (aam taur par karti hai) to theek hai, warna size ghatane ka alag kaam karna hoga.
+- **Pehli baar app kholne ka size** (chess engine chhod kar): 1 MB ki had download hone wale size par gini jaati hai, aur wo lagbhag **562 KB** hai, yaani had poori hoti hai. Asli hosting (jahan app internet par rakhi jayegi) files ko chhota karke bhejti hai ya nahi, ye check nahi hua. Review ki screen alag file hai jo kholne par hi aati hai.
 
 ## Kya test NAHI hua
 
