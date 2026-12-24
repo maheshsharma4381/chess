@@ -367,6 +367,27 @@
     "black": "काले"
   },
   "review": {
+    "side": {
+      "hangs": "इस चाल के बाद {sq} पर {piece} मार{piece_aa} जा सक{piece_ta} है।",
+      "allowsMate": "इस चाल के बाद {n} चाल में मात हो सकती है।",
+      "backRankWeak": "आखिरी लाइन कमज़ोर है और {to} पर मात हो सकती है।",
+      "missesMate": "यहाँ {n} चाल में मात मौजूद थी।",
+      "stalemateRisk": "यह स्टेलमेट है, इसलिए खेल बराबर हो गया।",
+      "allowsFork": "इस चाल के बाद {piece} {to} पर जाकर दो मोहरों पर एक साथ हमला कर सक{piece_ta} है।",
+      "missesFork": "{piece} {to} पर जाकर दो मोहरों पर एक साथ हमला कर सक{piece_ta} था।",
+      "missesPin": "{to} से {pinned_obl} को पिन किया जा सकता था, क्योंकि उसके पीछे {behind} है।",
+      "breaksPin": "वह मोहरा हटते ही {to} पर {target} मार{target_aa} जा सक{target_ta} है।",
+      "losesExchange": "{sq} पर रूक को {by} मार सकता है, और रूक की कीमत {by_obl} से ज़्यादा है।",
+      "earlyQueen": "क्वीन बहुत जल्दी बाहर आ गई।",
+      "movedTwiceInOpening": "दूसरे मोहरे अभी घर पर थे और {piece} दूसरी बार चला।",
+      "undevelopedPieces": "{n} घोड़े और बिशप अभी भी घर पर हैं।",
+      "givesUpCentre": "यहाँ किनारे से ज़्यादा बीच ज़रूरी था, और {sq} के लिए लड़ना था।",
+      "openFileForRook": "रूक की बेहतर जगह खुली {file} लाइन पर थी।",
+      "passedPawn": "{sq} वाले आगे निकले प्यादे को बढ़ाना चाहिए था।",
+      "kingInactiveInEndgame": "एंडगेम में किंग {sq} पर बैठा रह गया, जबकि उसे बीच की तरफ़ आना था।",
+      "losesOpposition": "अपोज़ीशन लेने वाली चाल थी {move}।",
+      "kingStuckInCentre": "किंग कैसल किए बिना घर से निकल गया और अब बीच में है।"
+    },
     "goodMove": "यह अच्छी चाल थी।",
     "noReason": "कोई साफ़ कारण नहीं मिला। बेहतर था {best}।"
   }

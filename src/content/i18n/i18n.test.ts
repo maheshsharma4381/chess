@@ -55,6 +55,12 @@ test('Hindi agreement follows the piece', () => {
   expect(fill('आपक{piece_aa} {piece} सक{piece_ta} है, अपन{piece_e} {piece_obl} को', { piece: 'घोड़ा' })).toBe('आपका घोड़ा सकता है, अपने घोड़े को');
 });
 
+test('Hindi review lines use the oblique form of a piece before a postposition', () => {
+  const hi = DICTS.hi as { facts: Record<string, unknown>; review: { side?: unknown } };
+  const lines = JSON.stringify([...['winsMaterial', 'makesFork', 'givesMate', 'stopsThreat'].map(id => hi.facts[id]), hi.review.side ?? {}]);
+  expect(lines.match(/\{(?:piece|by|target|pinned|behind)\} (?:का|की|के|को|पर|से|ने|में)(?![\u0900-\u097F])/g)).toBeNull();
+});
+
 test('pick never repeats the same wording twice in a row', () => {
   let prev = '';
   for (let i = 0; i < 30; i++) { const s = pick('en', 'coach.fixed', {}, () => 0); expect(s).not.toBe(prev); prev = s; }

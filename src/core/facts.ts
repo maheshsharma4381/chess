@@ -122,6 +122,8 @@ export interface FactInput {
   /** Engine lines after the move (opponent to move, opponent's view); null when the move was the engine's first choice. */
   after: Line[] | null;
   ply?: number;
+  /** The position before the previous move, and that move; goodFacts reads it to tell a recapture from a gain. */
+  prev?: { fen: string; move: string };
 }
 
 function play(g: Chess, u: string) { try { return g.move(uciMove(u)); } catch { return null; } }
@@ -194,10 +196,21 @@ export function facts(x: FactInput): Fact[] {
   return out.sort((a, b) => b.priority - a.priority);
 }
 
+/** Whether the other side can take back on the square the move `m` captured on. */
+const canTakeBack = (m: Move): boolean => load(m.after).moves({ verbose: true }).some(r => r.to === m.to && r.captured);
+
 /** A capture that wins material: the piece taken is worth more than its captor, or nothing can take back. */
 function winsBy(m: Move): boolean {
   if (!m.captured || m.captured === 'k') return false;
-  return VALUE[m.captured] > VALUE[m.piece] || !load(m.after).moves({ verbose: true }).some(r => r.to === m.to && r.captured);
+  return VALUE[m.captured] > VALUE[m.piece] || !canTakeBack(m);
+}
+
+/** winsBy, and when `m` takes back what just captured there, the two moves together must still gain. */
+function gains(m: Move, prev: FactInput['prev']): boolean {
+  if (!winsBy(m)) return false;
+  const last = prev && play(load(prev.fen), prev.move);
+  if (!last?.captured || last.to !== m.to) return true;
+  return VALUE[m.captured!] - VALUE[last.captured] - (canTakeBack(m) ? VALUE[m.piece] : 0) > 0;
 }
 
 /** The square of the piece a capture takes (not the landing square for en passant). */
@@ -222,8 +235,8 @@ export function goodFacts(x: FactInput): Fact[] {
   const out: Fact[] = [];
   const add = (id: FactId, vars: Fact['vars']) => out.push({ id, priority: PRIORITY[id], vars });
   if (g.isCheckmate()) add('givesMate', { piece: m.piece, to: m.to });
-  if (winsBy(m)) add('winsMaterial', { piece: m.captured!, sq: takenOn(m) });
-  if (!g.isCheckmate() && forkTargets(g, m.to).length >= 2) add('makesFork', { piece: m.piece, to: m.to });
+  if (gains(m, x.prev)) add('winsMaterial', { piece: m.captured!, sq: takenOn(m) });
+  if (!g.isCheckmate() && forkTargets(g, m.to).length >= 2) add('makesFork', { piece: m.promotion ?? m.piece, to: m.to });
   const stopped = stoppedThreat(x.fen, m);
   if (stopped) add('stopsThreat', stopped);
   return out.sort((a, b) => b.priority - a.priority);

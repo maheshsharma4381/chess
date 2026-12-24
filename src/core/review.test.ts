@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { accuracyGain, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor, whyText } from './review.ts';
+import { PRIORITY } from './facts.ts';
 import { judge } from './judge.ts';
 import { words } from './explain.ts';
 import { fill, raw } from '../content/i18n/index.ts';
@@ -287,9 +288,8 @@ describe('whyText', () => {
     expect(why(vague(30), 0)).toBe('I found no clear reason. Better was pawn to e4.');
   });
 
-  test('a mistake that walks into trouble names the reply, as the coach does in a game', () => {
-    const r = vague(70);
-    expect(wordings('threat', { san: 'e5', piece: 'p', from: 'e7', to: 'e5' })).toContain(why(r, 0));
+  test("the engine's reply alone is not a reason", () => {
+    expect(why(vague(70), 0)).toBe('I found no clear reason. Better was pawn to e4.');
   });
 
   test('a good move with a praise fact gives that fact', () => {
@@ -313,15 +313,45 @@ describe('whyText', () => {
     expect(whyText(vague(35), rv, 0, 'en')).toBe('That was a good move.');
   });
 
-  test("the opponent's move is seen from the opponent's side", () => {
+  /** The neutral wording of a fault, for a move that is not the child's own. */
+  const side = (id: string, vars: Record<string, string>, lang: Lang) => fill(raw<string>(lang, `review.side.${id}`), words(vars, lang));
+  // Black leaves the rook to White's queen; White does the same to Black's.
+  const blackHangs = (extra: Partial<GameRecord>) => rec('1... Ra4', { start: 'r3k3/8/8/8/3Q4/8/8/4K3 b - - 0 1', evals: [L(50, 'a8a1'), L(95, 'd4a4')], ...extra });
+
+  test("the opponent's good move is praised from the opponent's side", () => {
     const evals = fromWhite([50, 50, 50, 50, 50]);
     for (const extra of [{ side: 'w' }, { side: null, opp: 'friend' }] as const) {
       const r = rec('1. e4 d5 2. h3 dxe4', { evals, ...extra });
       expect(wordings('winsMaterial', { piece: 'p', sq: 'e4' })).toContain(why(r, 3));
     }
-    // Black leaves the rook to White's queen.
-    const hang = rec('1... Ra4', { start: 'r3k3/8/8/8/3Q4/8/8/4K3 b - - 0 1', side: 'w', evals: [L(50, 'a8a1'), L(95, 'd4a4')] });
-    expect(wordings('hangs', { piece: 'r', sq: 'a4' })).toContain(why(hang, 0));
+  });
+
+  test("the coach's blunder is told in the third person", () => {
+    for (const lang of ['en', 'hi'] as const)
+      expect(why(blackHangs({ side: 'w' }), 0, lang)).toBe(side('hangs', { piece: 'r', sq: 'a4' }, lang));
+    expect(why(blackHangs({ side: 'w' }), 0)).toBe('After this move, the rook on a4 can be taken.');
+  });
+
+  test('a friend game is told in the third person for White and Black', () => {
+    const friend = { side: null, opp: 'friend' } as const;
+    for (const lang of ['en', 'hi'] as const) {
+      expect(why({ ...HANG, ...friend }, 0, lang)).toBe(side('hangs', { piece: 'r', sq: 'a5' }, lang));
+      expect(why(blackHangs(friend), 0, lang)).toBe(side('hangs', { piece: 'r', sq: 'a4' }, lang));
+    }
+  });
+
+  test('every fault fact has a one-sentence neutral wording', () => {
+    const notFaults = ['threat', 'bestMove', 'worstPiece', 'winsMaterial', 'makesFork', 'givesMate', 'stopsThreat'];
+    for (const lang of ['en', 'hi'] as const) {
+      const all = raw<Record<string, string>>(lang, 'review.side') ?? {};
+      expect(Object.keys(all).sort()).toEqual(Object.keys(PRIORITY).filter(id => !notFaults.includes(id)).sort());
+      for (const s of Object.values(all)) expect(sentences(s), s).toBe(1);
+    }
+  });
+
+  test('taking back after an even trade is not praised as winning material', () => {
+    const r = rec('1... Bxc3 2. bxc3', { start: '4k3/8/8/8/1b6/2N5/1P6/K7 b - - 0 1', evals: [L(50), L(50), L(50)] });
+    expect(why(r, 1)).toBe('That was a good move.');
   });
 
   test('attempt: the taken-back try is explained, not the corrected move', () => {

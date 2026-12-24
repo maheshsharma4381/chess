@@ -259,6 +259,27 @@
     "black": "Black"
   },
   "review": {
+    "side": {
+      "hangs": "After this move, the {piece} on {sq} can be taken.",
+      "allowsMate": "This move allows checkmate in {n}.",
+      "backRankWeak": "The back rank is weak, and mate can come on {to}.",
+      "missesMate": "There was a checkmate in {n} here.",
+      "stalemateRisk": "This is stalemate, so the game is a draw.",
+      "allowsFork": "Now the {piece} can go to {to} and attack two pieces at once.",
+      "missesFork": "The {piece} could have gone to {to} and attacked two pieces at once.",
+      "missesPin": "From {to}, the {pinned} could have been pinned to the {behind}.",
+      "breaksPin": "With that piece gone, the {target} on {to} can be taken.",
+      "losesExchange": "The {by} can take the rook on {sq}, which is worth more than the {by}.",
+      "earlyQueen": "The queen came out very early.",
+      "movedTwiceInOpening": "The {piece} moved a second time while other pieces were still at home.",
+      "undevelopedPieces": "{n} knights and bishops are still at home.",
+      "givesUpCentre": "The centre mattered more than the edge here, and {sq} was the square to fight for.",
+      "openFileForRook": "The rook belonged on the open {file} file.",
+      "passedPawn": "The passed pawn on {sq} should have been pushed.",
+      "kingInactiveInEndgame": "The king stayed on {sq} instead of coming towards the centre.",
+      "losesOpposition": "The move to take the opposition was {move}.",
+      "kingStuckInCentre": "The king left home without castling and is now in the centre."
+    },
     "goodMove": "That was a good move.",
     "noReason": "I found no clear reason. Better was {best}."
   }

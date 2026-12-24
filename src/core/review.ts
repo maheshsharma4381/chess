@@ -1,6 +1,6 @@
 // The game review: marks, accuracy, key moments, where to improve and why, from the saved game and its engine lines. Pure logic.
 import { Chess } from 'chess.js';
-import { explain, factText, spokenMove } from './explain.ts';
+import { explain, factText, spokenMove, words } from './explain.ts';
 import { facts, goodFacts, PRIORITY, type FactId } from './facts.ts';
 import { t } from '../content/i18n/index.ts';
 import { judge, phase, SLIP_LOSS, toSan, uciMove, win } from './judge.ts';
@@ -194,18 +194,19 @@ export function whyText(r: GameRecord, rv: Review, ply: number, lang: Lang, atte
   // A move with a mark has lines before it.
   const before = r.evals![ply]!;
   const after = (tried ? tried.after : r.evals![ply + 1]) ?? null;
-  const input = { fen: rv.fens[ply]!, move: tried?.uci ?? move.uci, before, after, ply };
+  const last = rv.moves[ply - 1];
+  const prev = last && { fen: rv.fens[ply - 1]!, move: last.uci };
+  const input = { fen: rv.fens[ply]!, move: tried?.uci ?? move.uci, before, after, ply, prev };
 
   if (GOOD_MARKS.includes(mark)) {
     const praise = goodFacts(input)[0];
     return praise ? factText(praise, lang, 'say') : t(lang, 'review.goodMove');
   }
-  // As in a game: the reply is the point when the move leaves the mover worse off, else the move that was missed.
-  const prefer = judge(before, input.move, after).now >= 55 ? 'bestMove' : 'threat';
-  const e = explain(facts(input), lang, 'say', prefer);
-  // "The computer prefers another move" is not a reason.
-  if (e.fact && e.fact.id !== 'bestMove') return e.text;
-  return t(lang, 'review.noReason', { best: move.best ? spokenMove(move.best.san, lang) : '' });
+  // The engine's reply and its preferred move are not reasons.
+  const { fact, text } = explain(facts(input), lang, 'say', 'bestMove', ['threat', 'bestMove']);
+  if (!fact) return t(lang, 'review.noReason', { best: move.best ? spokenMove(move.best.san, lang) : '' });
+  // The coach's wordings speak to the child about the child's move; any other move is told in the third person.
+  return move.color === r.side ? text : t(lang, `review.side.${fact.id}`, words(fact.vars, lang));
 }
 
 /** How much the child's accuracy rose since the previous fully analysed game they played; null when it did not. */

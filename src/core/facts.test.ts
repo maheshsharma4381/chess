@@ -1,6 +1,7 @@
 // Each fact: a position where it is true, one where it is false, and a tricky one (PRD 8.2).
 // Engine lines are written by hand so the tests are fast and exact; the facts must follow from them.
 import { describe, test, expect } from 'vitest';
+import { Chess } from 'chess.js';
 import { facts, goodFacts, PRIORITY, worstPiece, standing, pinBy, forkTargets, between, isPassed, inOpposition, load, type FactId } from './facts.ts';
 import type { Line } from './types.ts';
 
@@ -186,6 +187,30 @@ describe('goodFacts: what a good move did', () => {
   });
   test('makesFork: a knight forks king and rook', () => {
     expect(good('r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1', 'd5c7')).toEqual([{ id: 'makesFork', priority: PRIORITY.makesFork, vars: { piece: 'n', to: 'c7' } }]);
+  });
+  test('makesFork: a promotion names the new piece, not the pawn', () => {
+    expect(good('8/2q1P1k1/8/8/8/8/8/4K3 w - - 0 1', 'e7e8n')).toEqual([{ id: 'makesFork', priority: PRIORITY.makesFork, vars: { piece: 'n', to: 'e8' } }]);
+  });
+  /** Material facts for White's b2xc3, after Black's bishop took what stood on c3. */
+  const recapture = (onC3: string) => {
+    const start = `4k3/8/8/8/1b6/2${onC3}5/1P6/6K1 b - - 0 1`;
+    const after = new Chess(start).move('Bxc3').after;
+    return goodFacts({ fen: after, move: 'b2c3', before: [], after: null, prev: { fen: start, move: 'b4c3' } }).map(f => f.id);
+  };
+  test('winsMaterial: not for taking back after an even trade, or after losing more', () => {
+    expect(recapture('N')).not.toContain('winsMaterial');
+    expect(recapture('R')).not.toContain('winsMaterial');
+  });
+  test('winsMaterial: taking back counts when the two moves gain', () => {
+    expect(recapture('P')).toContain('winsMaterial');
+  });
+  test('winsMaterial: the gain counts the piece that can be taken back in turn', () => {
+    // A rook took the knight; the bishop that takes the rook can be taken by a pawn: 5 - 3 - 3.
+    const start = '2r1k3/8/8/8/3p4/2N5/3B4/6K1 b - - 0 1';
+    const fen = new Chess(start).move('Rxc3').after;
+    const x = { fen, move: 'd2c3', before: [], after: null };
+    expect(goodFacts(x).map(f => f.id)).toContain('winsMaterial');
+    expect(goodFacts({ ...x, prev: { fen: start, move: 'c8c3' } }).map(f => f.id)).not.toContain('winsMaterial');
   });
   test('givesMate: a mating move', () => {
     expect(good('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1d8')).toEqual([{ id: 'givesMate', priority: PRIORITY.givesMate, vars: { piece: 'r', to: 'd8' } }]);
