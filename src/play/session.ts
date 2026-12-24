@@ -29,13 +29,15 @@ export interface Options {
   puzzle?: Puzzle;
   /** Friend games: turn the board to the side to move. */
   flip?: boolean;
+  /** `fix` from a game review: this one position, then back to that review. */
+  reviewId?: string;
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string] }
 export type Result =
   | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[] }
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
-  | { kind: 'fix'; fixed: number; badges?: string[] }
+  | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string }
   | { kind: 'safety'; text: string };
@@ -61,6 +63,11 @@ export interface Deps {
 }
 
 const clean = (s: string) => s.replace(/[+#]/g, '');
+/** The words in the pieces they are spoken in: at most two sentences each (AGENTS: language rule). */
+export function chunks(text: string): string[] {
+  const parts = text.match(/[^.?!।]+[.?!।]+|[^.?!।]+$/g)?.map(s => s.trim()).filter(Boolean) ?? [text];
+  return parts.flatMap((_, i) => (i % 2 ? [] : [parts.slice(i, i + 2).join(' ')]));
+}
 const realWait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 export class Session {
@@ -153,10 +160,8 @@ export class Session {
     if (!text) return;
     const id = ++this.sayId;
     this.lastSaid = text;
-    const parts = text.match(/[^.?!।]+[.?!।]+|[^.?!।]+$/g)?.map(s => s.trim()).filter(Boolean) ?? [text];
-    for (let i = 0; i < parts.length; i += 2) {
+    for (const chunk of chunks(text)) {
       if (id !== this.sayId) return;
-      const chunk = parts.slice(i, i + 2).join(' ');
       this.caption = chunk; this.mood = 'talk'; this.emit();
       try { await this.d.speak(chunk, this.lang); } catch { /* voice failed: captions already show the words */ }
     }
@@ -301,8 +306,13 @@ export class Session {
     const fs = slip ? facts({ fen: fen0, move: m.lan, before: lines, after, ply: new Chess(fen0).history().length || this.g.history().length - 1 }) : [];
 
     if (this.tries === 0) {
-      countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
-      if (this.opts.mode === 'fix') { grade(this.S, this.opts.fen!, !slip); if (!slip) { this.fixed++; this.S.xp += XP.fixed; } }
+      // From a review the position may not be a saved mistake (a friend game): then nothing is counted or rewarded.
+      const saved = !this.opts.reviewId || this.S.slips.some(x => x.fen === this.opts.fen);
+      if (saved) countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
+      if (this.opts.mode === 'fix') {
+        grade(this.S, this.opts.fen!, !slip);
+        if (!slip) { this.fixed++; if (saved) this.S.xp += XP.fixed; }
+      }
       else if (slip && lines[0]) {
         const best = lines[0].pv[0]!;
         const x: Moment = { fen: fen0, played: [m.from, m.to], best: [best.slice(0, 2), best.slice(2, 4)] };
@@ -494,9 +504,11 @@ export class Session {
   }
 
   private nextFix() {
-    const n = due(this.S)[0];
+    const { reviewId } = this.opts;
+    const n = reviewId ? undefined : due(this.S)[0];
     if (n) { void this.begin({ mode: 'fix', fen: n.fen, more: true }); return; }
-    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed, badges: this.badges() });
+    // Back in a review there is no result screen to show a badge, so it waits for the next one.
+    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed, ...(reviewId ? { reviewId } : { badges: this.badges() }) });
   }
 
   // ---------- friend games: two people, one phone, no engine ----------

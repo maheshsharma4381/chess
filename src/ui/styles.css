@@ -214,4 +214,11 @@ label { font-weight: 600 }
 .movelist [aria-current] { border-color: var(--gold); background: #3a2417 }
 .movelist .stop { font-size: 14px; font-weight: 400; min-height: 44px; border-style: dashed; border-color: #7d6552 }
 .games button { flex-direction: column; align-items: flex-start; gap: 0 }
+.coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center; text-align: center }
+.coach .row { justify-content: center } .coach button:not(.main), .summary button { border-color: #7d6552 }
+.page .coach .caption { color: var(--talk); font-size: 19px; min-height: 57px }
+.coach .expert { font-size: 15px }
+.summary { display: grid; gap: 12px; margin-top: 8px } .summary .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px }
+.summary section { display: grid; gap: 6px; align-content: start; justify-items: start; border: 1px solid #5a3a28; border-radius: 10px; padding: 12px }
+.summary h3, .summary h4 { margin: 0 } .summary .accuracy { font-size: 24px; font-weight: 600 }
 @media (min-width: 760px) { .review { grid-template-columns: repeat(2, minmax(0, 1fr)) } }

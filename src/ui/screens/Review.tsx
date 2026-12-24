@@ -1,5 +1,6 @@
 // The game review: step through a finished game, with the engine's marks, the move list and the graph.
-// Opening it runs the analysis, which goes on from where an earlier visit stopped.
+// Opening it runs the analysis, which goes on from where an earlier visit stopped; then the coach goes through the
+// key moments, and the summary follows.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameRecord } from '../../core/types.ts';
 import { gameById } from '../../core/games.ts';
@@ -9,6 +10,10 @@ import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, type Arrow } from '../bits.tsx';
 import { MoveList } from '../review/MoveList.tsx';
 import { EvalGraph } from '../review/EvalGraph.tsx';
+import { CoachPanel } from '../review/CoachPanel.tsx';
+import { Summary } from '../review/Summary.tsx';
+import { useCoach } from '../review/useCoach.ts';
+import type { View } from '../review/coach.ts';
 import { SYMBOLS } from '../review/marks.ts';
 
 const turns = new WeakMap<GameRecord, Promise<void>>();
@@ -33,18 +38,22 @@ function arrowsFor(m: { uci: string; mark: Mark | null }, better: ReviewMove['be
 const STEPS = { start: 'M18 6l-6 6 6 6M7 6v12', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', end: 'M6 6l6 6-6 6M17 6v12' };
 
 export function Review() {
-  const { s, tr, reviewId, engine, pin } = useApp();
+  const { s, tr, reviewId, engine, pin, reviewView, start } = useApp();
   const record = reviewId ? gameById(s, reviewId) : undefined;
-  /** `at` is the position shown: after that many half-moves. `attempt` shows the taken-back first try instead. */
-  const [view, setView] = useState({ at: 0, attempt: false });
+  // Set on the way back from "try it yourself": the same position again, without the moments starting over.
+  const [back] = useState(() => reviewView.current);
+  const [view, setView] = useState<View>(back ?? { at: 0, attempt: false });
+  const coach = useCoach();
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // The engine fills the record in place, so progress is what says it changed.
   const review = useMemo(() => record && buildReview(record), [record, progress]);
   const last = review?.moves.length ?? 0;
-  const go = (at: number) => setView({ at: Math.max(0, Math.min(last, at)), attempt: false });
+  // Moving by hand takes the board back from the coach.
+  const go = (at: number) => { coach.stop(); setView({ at: Math.max(0, Math.min(last, at)), attempt: false }); };
 
   // The screen is loaded late, after App has looked for the heading to focus.
   useEffect(() => { const h = document.querySelector<HTMLElement>('#main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, []);
@@ -54,12 +63,14 @@ export function Review() {
     let gone = false;
     const profile = pin();
     const cancelled = () => gone || !profile.same();
+    let running = true;
     setFailed(false);
     inTurn(record, () => cancelled() ? Promise.resolve()
       : analyseGame(engine, record, { state: s, save: profile.save, cancelled, onProgress: done => { if (!gone) setProgress(done); } })
-    ).catch(() => { if (!cancelled()) setFailed(true); });
-    // `gone` first: a search cut short by stop() must not be kept as a finished one.
-    return () => { gone = true; engine.stop(); };
+    ).catch(() => { if (!cancelled()) setFailed(true); }).finally(() => { running = false; });
+    // `gone` first: a search cut short by stop() must not be kept as a finished one. A run that is over leaves the
+    // engine alone: the board that "try it yourself" opens may already be searching.
+    return () => { gone = true; if (running) engine.stop(); };
   }, [record, tries]);
 
   useEffect(() => {
@@ -67,6 +78,7 @@ export function Review() {
       const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       if (!d || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
       e.preventDefault();
+      coach.stop();
       setView(v => ({ at: Math.max(0, Math.min(last, v.at + d)), attempt: false }));
     };
     addEventListener('keydown', key);
@@ -87,7 +99,14 @@ export function Review() {
     : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san }), before && tr('review.before')].filter(Boolean).join(', ');
 
   // On a phone the list and graph are below the board: bring it back into view.
-  const jump = (at: number, attempt = false) => { setView({ at, attempt }); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
+  const show = (v: View) => { setView(v); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
+  const jump = (at: number, attempt = false) => { coach.stop(); show({ at, attempt }); };
+  const tryIt = (fen: string) => {
+    // Stopped before the board starts, so that its words are not cut off as this screen goes.
+    coach.stop();
+    reviewView.current = view;
+    start({ mode: 'fix', fen, reviewId: record.id });
+  };
   const step = (name: keyof typeof STEPS, to: number, off: boolean) => (
     // aria-disabled, not disabled: the button keeps keyboard focus at either end.
     <button aria-label={tr('review.' + name)} aria-disabled={off} onClick={() => go(to)}>
@@ -120,12 +139,15 @@ export function Review() {
               {before && <p>{tr('review.before')}</p>}
             </>}
           </div>
+          <CoachPanel record={record} review={review} view={view} coach={coach} index={before ? move!.ply : view.at} autoplay={!back}
+            onShow={show} onTry={tryIt} onSkip={() => listRef.current?.scrollIntoView({ block: 'nearest' })} />
         </div>
-        <div>
+        <div ref={listRef}>
           <EvalGraph wins={review.fens.map((f, i) => winFor('w', f, record.evals?.[i]))} at={view.at} onPick={at => jump(at)} />
           <MoveList review={review} at={view.at} onMove={ply => jump(ply + 1)} onAttempt={ply => jump(ply + 1, true)} />
         </div>
       </div>
+      {review.done === review.total && <Summary record={record} review={review} onLeave={coach.stop} />}
     </Page>
   );
 }

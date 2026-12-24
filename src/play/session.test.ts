@@ -749,3 +749,35 @@ describe('kept games and first attempts', () => {
     expect(st.games[0]!.opp).toBe(2);
   });
 });
+
+describe('try it yourself, from a review', () => {
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2';
+  const slip = (f: string) => ({ fen: f, played: ['g2', 'g4'] as [string, string], best: ['e2', 'e3'] as [string, string], box: 0, due: 0 });
+
+  test('fix with reviewId does one position and returns reviewId', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    // A second mistake is due: a normal "My mistakes" run would go on to it.
+    st.slips.push(slip(fen), slip(new Chess().fen()));
+    const { s, results } = setup(st);
+    await s.begin({ mode: 'fix', fen, reviewId: 'g1' });
+    await s.play('a2', 'a3');
+    await flush();
+    expect(results).toEqual([{ kind: 'fix', fixed: 1, reviewId: 'g1' }]);
+    expect(s.active).toBe(false);
+    expect(st.slips[0]!.box).toBe(1);
+    expect(st.slips[1]!.box).toBe(0);
+  });
+
+  test('a position that is not a saved mistake, as in a friend game, adds nothing', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results } = setup(st);
+    await s.begin({ mode: 'fix', fen, reviewId: 'g1' });
+    await s.play('a2', 'a3');
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'fix', reviewId: 'g1' });
+    expect(st.slips).toEqual([]);
+    expect(st.xp).toBe(0);
+    // Nor to the child's strength or day log: a friend game's moves may be the other player's.
+    expect([st.skill, st.log]).toEqual([{}, {}]);
+  });
+});

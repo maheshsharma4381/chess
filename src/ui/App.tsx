@@ -20,6 +20,7 @@ import { Settings } from './screens/Settings.tsx';
 import { Licences, Privacy } from './screens/Info.tsx';
 import { Puzzles } from './screens/Puzzles.tsx';
 import { Openings } from './screens/Openings.tsx';
+import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 
 // Loaded when first opened, so it adds nothing to the first load.
@@ -44,6 +45,7 @@ export function App({ platform }: { platform: Platform }) {
   const [result, setResult] = useState<Result | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
   const reviewFrom = useRef<'result' | 'profile'>('profile');
+  const reviewView = useRef<View | null>(null);
   const [voiceOk, setVoiceOk] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const s = state.current;
@@ -64,7 +66,9 @@ export function App({ platform }: { platform: Platform }) {
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
-    if (r === 'board' && location.hash.slice(1) === 'result') location.replace('#board');
+    const now = location.hash.slice(1);
+    // A board played from the result or the review is replaced, not stacked: the browser's back does not return to it.
+    if ((r === 'board' && now === 'result') || (r === 'review' && now === 'board')) location.replace('#' + r);
     else location.hash = r;
   }, []);
 
@@ -81,7 +85,11 @@ export function App({ platform }: { platform: Platform }) {
       await new Promise(r => setTimeout(r, Math.min(6000, 1200 + text.length * 35)));
     },
     stopSpeech: () => platform.voice.stop(),
-    done: r => { setResult(r); go('result'); },
+    done: r => {
+      // "Try it yourself" goes back to its review, not to a result screen.
+      if (r.kind === 'fix' && r.reviewId) { setReviewId(r.reviewId); go('review'); return; }
+      setResult(r); go('result');
+    },
     leave: () => go('home'),
     openingName
   }), [platform, save, go]);
@@ -111,7 +119,8 @@ export function App({ platform }: { platform: Platform }) {
 
   const back = useCallback(() => {
     if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
-    const to = backFrom(routeRef.current, origin.current, reviewFrom.current);
+    // Giving up on "try it yourself" also goes back to the review.
+    const to = routeRef.current === 'board' && session.opts.reviewId ? 'review' : backFrom(routeRef.current, origin.current, reviewFrom.current);
     if (!to) return false;
     session.stop(); go(to); return true;
   }, [session, go]);
@@ -220,7 +229,7 @@ export function App({ platform }: { platform: Platform }) {
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
-  const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; setReviewId(id); go('review'); }, [go]);
+  const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
   const pin = useCallback(() => {
     const id = profileId.current, same = () => profileId.current === id;
     return { same, save: () => { if (same()) update(); } };
@@ -235,7 +244,7 @@ export function App({ platform }: { platform: Platform }) {
   const me: Child = profiles.list.find(p => p.id === profiles.current) ?? { id: '', name: t(s.lang, 'ui.player', { n: 1 }), avatar: { piece: 'n', colour: 'gold' } };
   const ctx: Ctx = {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
-    voiceOk, micOk, engine: platform.engine, reviewId, openReview, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
+    voiceOk, micOk, engine: platform.engine, reviewId, openReview, reviewView, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
   };
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);

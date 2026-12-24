@@ -305,6 +305,48 @@
       "kingStuckInCentre": "The king left home without castling and is now in the centre."
     },
     "goodMove": "That was a good move.",
-    "noReason": "I found no clear reason. Better was {best}."
+    "noReason": "I found no clear reason. Better was {best}.",
+    "coach": "Coach",
+    "listen": "Hear the coach",
+    "skip": "Skip",
+    "why": "Why?",
+    "try": "Try it yourself",
+    "summary": "Game summary",
+    "gain": "{n} more than your last game",
+    "phase": {
+      "opening": "Opening",
+      "middlegame": "Middlegame",
+      "endgame": "Endgame"
+    },
+    "improve": "Where to improve",
+    "practice": "Practise these puzzles",
+    "weak": {
+      "hangs": "Sometimes you leave a piece where it can be taken.",
+      "allowsFork": "Before you move, check that no single piece can attack two of yours.",
+      "missesFork": "Look for chances to attack two pieces at once.",
+      "missesPin": "Look for chances to pin a piece.",
+      "breaksPin": "Before you move a piece away, look at what stands behind it.",
+      "allowsMate": "Before you move, check that your king cannot be mated.",
+      "missesMate": "On every move, look whether you can give checkmate.",
+      "backRankWeak": "Give your king a way off the back rank.",
+      "kingInactiveInEndgame": "In the endgame, bring your king towards the centre.",
+      "losesOpposition": "Practise taking the opposition with your king in the endgame.",
+      "passedPawn": "In the endgame, look for chances to push your passed pawn."
+    },
+    "moment": {
+      "worst": "Let us look at your weakest move.",
+      "turn": "Here the game turned against you.",
+      "good": "This was a good move of yours.",
+      "worstSide": "Let us look at the weakest move by {side}.",
+      "turnSide": "Here the game turned against {side}.",
+      "goodSide": "This was a good move by {side}."
+    },
+    "of": {
+      "w": "White",
+      "b": "Black"
+    },
+    "eval": "Evaluation: {v}",
+    "mateIn": "Mate in {n}",
+    "line": "Best line: {moves}"
   }
 }
