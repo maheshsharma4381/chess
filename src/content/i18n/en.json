@@ -257,5 +257,9 @@
     "pzShow": "The answer is {move}. Look at it, then try the next one.",
     "white": "White",
     "black": "Black"
+  },
+  "review": {
+    "goodMove": "That was a good move.",
+    "noReason": "I found no clear reason. Better was {best}."
   }
 }

@@ -1,8 +1,10 @@
 import { describe, test, expect } from 'vitest';
 import { Chess } from 'chess.js';
-import { accuracyGain, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor } from './review.ts';
+import { accuracyGain, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor, whyText } from './review.ts';
 import { judge } from './judge.ts';
-import type { GameRecord, Line } from './types.ts';
+import { words } from './explain.ts';
+import { fill, raw } from '../content/i18n/index.ts';
+import type { GameRecord, Lang, Line } from './types.ts';
 
 /** Engine lines with the given win chance for the side to move; `best` is the first move. */
 const line = (w: number, best = 'a1a1'): Line => ({ cp: -Math.log(100 / w - 1) / 0.00368208, pv: [best] });
@@ -250,5 +252,94 @@ describe('accuracyGain', () => {
     expect(accuracyGain([game('now', good), game('old', good)], 'now')).toBeNull();
     expect(accuracyGain([game('now', good.slice(0, 3)), game('old', bad)], 'now')).toBeNull();
     expect(accuracyGain([game('now', good)], 'gone')).toBeNull();
+  });
+});
+
+describe('whyText', () => {
+  const why = (r: GameRecord, ply: number, lang: Lang = 'en', attempt?: boolean) => whyText(r, buildReview(r), ply, lang, attempt);
+  /** Every wording of a fact: the one picked is random. */
+  const wordings = (id: string, vars: Record<string, string>, lang: Lang = 'en') =>
+    raw<string[]>(lang, `facts.${id}.say`).map(s => fill(s, words(vars, lang)));
+  const sentences = (s: string) => s.split(/[.?!।](?:\s|$)/).filter(Boolean).length;
+
+  // 1. Ra5 leaves the rook to the queen.
+  const HANG = rec('1. Ra5', { start: '4k3/8/8/3q4/8/8/8/R3K3 w - - 0 1', evals: [L(50, 'a1a8'), L(95, 'd5a5')] });
+  // 1. Nc3 where e4 was much better: nothing to say about why.
+  const vague = (after: number) => rec('1. Nc3', { evals: [L(80, 'e2e4'), L(after, 'e7e5')] });
+
+  test('a blunder with a computed fact uses that fact', () => {
+    expect(buildReview(HANG).moves[0]!.mark).toBe('blunder');
+    for (const lang of ['en', 'hi'] as const) {
+      const text = why(HANG, 0, lang);
+      expect(wordings('hangs', { piece: 'r', sq: 'a5' }, lang)).toContain(text);
+      expect(sentences(text)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('a mistake with no fact says so and names the better move', () => {
+    expect(buildReview(vague(35)).moves[0]!.mark).toBe('mistake');
+    expect(why(vague(35), 0)).toBe('I found no clear reason. Better was pawn to e4.');
+    expect(why(vague(35), 0, 'hi')).toBe('कोई साफ़ कारण नहीं मिला। बेहतर था प्यादा e4 पर।');
+  });
+
+  test('an inaccuracy is explained like a mistake, never as a good move', () => {
+    expect(buildReview(vague(30)).moves[0]!.mark).toBe('inaccuracy');
+    expect(why(vague(30), 0)).toBe('I found no clear reason. Better was pawn to e4.');
+  });
+
+  test('a mistake that walks into trouble names the reply, as the coach does in a game', () => {
+    const r = vague(70);
+    expect(wordings('threat', { san: 'e5', piece: 'p', from: 'e7', to: 'e5' })).toContain(why(r, 0));
+  });
+
+  test('a good move with a praise fact gives that fact', () => {
+    const r = rec('1. Rd8#', { start: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', evals: [L(99, 'd1d8'), null] });
+    for (const lang of ['en', 'hi'] as const) {
+      const text = why(r, 0, lang);
+      expect(wordings('givesMate', { piece: 'r', to: 'd8' }, lang)).toContain(text);
+      expect(sentences(text)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('a good move with no praise fact is just a good move', () => {
+    const r = rec(ITALIAN, { evals: fromWhite([50, 50, 50, 50, 50, 50, 50]) });
+    expect(why(r, 0)).toBe('That was a good move.');
+    expect(why(r, 0, 'hi')).toBe('यह अच्छी चाल थी।');
+  });
+
+  test('a great move is never explained as a slip, whatever it lost', () => {
+    const rv = buildReview(vague(35));
+    rv.moves[0]!.mark = 'great';
+    expect(whyText(vague(35), rv, 0, 'en')).toBe('That was a good move.');
+  });
+
+  test("the opponent's move is seen from the opponent's side", () => {
+    const evals = fromWhite([50, 50, 50, 50, 50]);
+    for (const extra of [{ side: 'w' }, { side: null, opp: 'friend' }] as const) {
+      const r = rec('1. e4 d5 2. h3 dxe4', { evals, ...extra });
+      expect(wordings('winsMaterial', { piece: 'p', sq: 'e4' })).toContain(why(r, 3));
+    }
+    // Black leaves the rook to White's queen.
+    const hang = rec('1... Ra4', { start: 'r3k3/8/8/8/3Q4/8/8/4K3 b - - 0 1', side: 'w', evals: [L(50, 'a8a1'), L(95, 'd4a4')] });
+    expect(wordings('hangs', { piece: 'r', sq: 'a4' })).toContain(why(hang, 0));
+  });
+
+  test('attempt: the taken-back try is explained, not the corrected move', () => {
+    const r = rec('1. Ra8+', {
+      start: HANG.start, evals: [L(50, 'a1a8'), L(50, 'e8e7')],
+      attempts: [{ ply: 0, uci: 'a1a5', san: 'Ra5', after: L(95, 'd5a5') }]
+    });
+    expect(why(r, 0)).toBe('That was a good move.');
+    expect(wordings('hangs', { piece: 'r', sq: 'a5' })).toContain(why(r, 0, 'en', true));
+  });
+
+  test('attempt: without one at that ply it is the same as the move', () => {
+    expect(why(HANG, 0, 'hi', true)).not.toBe('');
+    expect(why(vague(35), 0, 'en', true)).toBe(why(vague(35), 0));
+  });
+
+  test('nothing is said about a move that is not analysed or not there', () => {
+    expect(why(rec(ITALIAN), 0)).toBe('');
+    expect(why(HANG, 5)).toBe('');
   });
 });

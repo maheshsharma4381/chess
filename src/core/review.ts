@@ -1,8 +1,10 @@
-// The game review: marks, accuracy, key moments and where to improve, from the saved game and its engine lines. Pure logic.
+// The game review: marks, accuracy, key moments, where to improve and why, from the saved game and its engine lines. Pure logic.
 import { Chess } from 'chess.js';
-import { facts, PRIORITY, type FactId } from './facts.ts';
+import { explain, factText, spokenMove } from './explain.ts';
+import { facts, goodFacts, PRIORITY, type FactId } from './facts.ts';
+import { t } from '../content/i18n/index.ts';
 import { judge, phase, SLIP_LOSS, toSan, uciMove, win } from './judge.ts';
-import type { Attempt, Color, GamePhase, GameRecord, Line } from './types.ts';
+import type { Attempt, Color, GamePhase, GameRecord, Lang, Line } from './types.ts';
 
 export type Mark = 'great' | 'good' | 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -175,6 +177,35 @@ export function buildReview(r: GameRecord): Review {
   for (const c of r.side ? [r.side] : (['w', 'b'] as const)) players[c] = summarise(c, counted[c], fens, evals);
   const needed = [...evals, ...[...attempts.values()].map(a => a.after)];
   return { moves, fens, players, done: needed.filter(e => e !== undefined).length, total: needed.length };
+}
+
+const GOOD_MARKS: Mark[] = ['great', 'good', 'ok'];
+
+/**
+ * Why the move at `ply` got its mark, in the mover's view; '' until it is analysed.
+ * `attempt` asks about the child's taken-back first try there, when there was one.
+ */
+export function whyText(r: GameRecord, rv: Review, ply: number, lang: Lang, attempt = false): string {
+  const move = rv.moves[ply];
+  if (!move) return '';
+  const tried = attempt ? attemptsOf(r, rv.moves.length).get(ply) : undefined;
+  const { mark } = tried ? move.attempt! : move;
+  if (mark === null) return '';
+  // A move with a mark has lines before it.
+  const before = r.evals![ply]!;
+  const after = (tried ? tried.after : r.evals![ply + 1]) ?? null;
+  const input = { fen: rv.fens[ply]!, move: tried?.uci ?? move.uci, before, after, ply };
+
+  if (GOOD_MARKS.includes(mark)) {
+    const praise = goodFacts(input)[0];
+    return praise ? factText(praise, lang, 'say') : t(lang, 'review.goodMove');
+  }
+  // As in a game: the reply is the point when the move leaves the mover worse off, else the move that was missed.
+  const prefer = judge(before, input.move, after).now >= 55 ? 'bestMove' : 'threat';
+  const e = explain(facts(input), lang, 'say', prefer);
+  // "The computer prefers another move" is not a reason.
+  if (e.fact && e.fact.id !== 'bestMove') return e.text;
+  return t(lang, 'review.noReason', { best: move.best ? spokenMove(move.best.san, lang) : '' });
 }
 
 /** How much the child's accuracy rose since the previous fully analysed game they played; null when it did not. */

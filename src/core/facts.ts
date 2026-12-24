@@ -1,20 +1,22 @@
 // Facts: things about a move that can be computed and tested (PRD 8.2). The coach never states a reason that is not here.
 // Inputs are the position before the learner's move, the move, and Stockfish lines before and after it.
-import { Chess, type Square as Sq, type PieceSymbol } from 'chess.js';
+import { Chess, type Move, type Square as Sq, type PieceSymbol } from 'chess.js';
 import type { Color, Line } from './types.ts';
 import { phase, uciMove, win } from './judge.ts';
 
 export type FactId =
   | 'hangs' | 'allowsMate' | 'missesMate' | 'losesExchange' | 'allowsFork' | 'missesFork' | 'breaksPin' | 'missesPin'
   | 'backRankWeak' | 'kingStuckInCentre' | 'earlyQueen' | 'movedTwiceInOpening' | 'undevelopedPieces' | 'givesUpCentre'
-  | 'openFileForRook' | 'passedPawn' | 'kingInactiveInEndgame' | 'losesOpposition' | 'stalemateRisk' | 'bestMove' | 'threat' | 'worstPiece';
+  | 'openFileForRook' | 'passedPawn' | 'kingInactiveInEndgame' | 'losesOpposition' | 'stalemateRisk' | 'bestMove' | 'threat' | 'worstPiece'
+  // Praise: what a good move did (goodFacts).
+  | 'winsMaterial' | 'makesFork' | 'givesMate' | 'stopsThreat';
 
 /** Vars hold piece types ('n'), squares ('e4'), SAN moves and numbers. Words are added by explain.ts. */
 export interface Fact { id: FactId; priority: number; vars: Record<string, string | number> }
 
 export const PRIORITY: Record<FactId, number> = {
   allowsMate: 100, backRankWeak: 98, missesMate: 95, breaksPin: 91, hangs: 90, stalemateRisk: 88, allowsFork: 85, losesExchange: 80,
-  missesFork: 75, losesOpposition: 72, missesPin: 70, passedPawn: 62, kingInactiveInEndgame: 60, kingStuckInCentre: 58, earlyQueen: 55,
+  missesFork: 75, givesMate: 74, winsMaterial: 73, losesOpposition: 72, missesPin: 70, makesFork: 68, stopsThreat: 65, passedPawn: 62, kingInactiveInEndgame: 60, kingStuckInCentre: 58, earlyQueen: 55,
   movedTwiceInOpening: 50, undevelopedPieces: 45, givesUpCentre: 40, openFileForRook: 35, threat: 20, bestMove: 10, worstPiece: 5
 };
 
@@ -189,6 +191,41 @@ export function facts(x: FactInput): Fact[] {
   const wp = worstPiece(g1.fen(), me);
   if (wp) add('worstPiece', wp);
   void them;
+  return out.sort((a, b) => b.priority - a.priority);
+}
+
+/** A capture that wins material: the piece taken is worth more than its captor, or nothing can take back. */
+function winsBy(m: Move): boolean {
+  if (!m.captured || m.captured === 'k') return false;
+  return VALUE[m.captured] > VALUE[m.piece] || !load(m.after).moves({ verbose: true }).some(r => r.to === m.to && r.captured);
+}
+
+/** The square of the piece a capture takes (not the landing square for en passant). */
+const takenOn = (m: Move): Sq => (m.isEnPassant() ? ((m.to[0]! + m.from[1]!) as Sq) : m.to);
+
+/**
+ * The opponent's threat to win material that the move `m` ended: the most valuable piece they could win before it.
+ * Not ended while they can still win that piece, or any other worth as much, or when a check only puts it off.
+ */
+function stoppedThreat(fen: string, m: Move): { piece: PieceSymbol; sq: Sq } | null {
+  const top = flip(fen).moves({ verbose: true }).filter(winsBy).sort((a, b) => VALUE[b.captured!] - VALUE[a.captured!])[0];
+  const reply = load(m.after);
+  if (!top || reply.inCheck()) return null;
+  const left = reply.moves({ verbose: true }).some(r => winsBy(r) && VALUE[r.captured!] >= VALUE[top.captured!]);
+  return left ? null : { piece: top.captured!, sq: takenOn(top) };
+}
+
+/** Praise facts: what the move itself achieved. The caller decides that the move was a good one. */
+export function goodFacts(x: FactInput): Fact[] {
+  const g = load(x.fen), m = play(g, x.move);
+  if (!m) return [];
+  const out: Fact[] = [];
+  const add = (id: FactId, vars: Fact['vars']) => out.push({ id, priority: PRIORITY[id], vars });
+  if (g.isCheckmate()) add('givesMate', { piece: m.piece, to: m.to });
+  if (winsBy(m)) add('winsMaterial', { piece: m.captured!, sq: takenOn(m) });
+  if (!g.isCheckmate() && forkTargets(g, m.to).length >= 2) add('makesFork', { piece: m.piece, to: m.to });
+  const stopped = stoppedThreat(x.fen, m);
+  if (stopped) add('stopsThreat', stopped);
   return out.sort((a, b) => b.priority - a.priority);
 }
 

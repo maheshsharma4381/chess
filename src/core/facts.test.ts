@@ -1,7 +1,7 @@
 // Each fact: a position where it is true, one where it is false, and a tricky one (PRD 8.2).
 // Engine lines are written by hand so the tests are fast and exact; the facts must follow from them.
 import { describe, test, expect } from 'vitest';
-import { facts, worstPiece, standing, pinBy, forkTargets, between, isPassed, inOpposition, load, type FactId } from './facts.ts';
+import { facts, goodFacts, PRIORITY, worstPiece, standing, pinBy, forkTargets, between, isPassed, inOpposition, load, type FactId } from './facts.ts';
 import type { Line } from './types.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -165,5 +165,63 @@ describe('helpers', () => {
     expect(forkTargets(load('r3k2r/ppN2ppp/2n5/8/8/8/PPP2PPP/R3K2R b KQkq - 0 1'), 'c7').sort()).toEqual(['a8', 'e8']);
     expect(isPassed(load('8/8/4k3/8/1P6/8/8/4K3 w - - 0 1'), 'b4')).toBe(true);
     expect(inOpposition(load('8/4k3/8/4K3/8/4P3/8/8 b - - 0 1'))).toBe(true);
+  });
+});
+
+describe('goodFacts: what a good move did', () => {
+  const good = (fen: string, move: string) => goodFacts({ fen, move, before: [], after: null });
+  const found = (fen: string, move: string) => good(fen, move).map(f => f.id);
+  // A knight attacked by a pawn.
+  const ATTACKED = '4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1';
+
+  test('winsMaterial: an undefended piece is taken', () => {
+    expect(good('4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1', 'd1d5')).toEqual([{ id: 'winsMaterial', priority: PRIORITY.winsMaterial, vars: { piece: 'n', sq: 'd5' } }]);
+  });
+  test('winsMaterial: a defended piece worth more than its captor, but not an even trade', () => {
+    expect(found('4k3/8/4p3/3n4/4P3/8/8/4K3 w - - 0 1', 'e4d5')).toContain('winsMaterial');
+    expect(found('3rk3/8/8/3r4/8/8/8/3RK3 w - - 0 1', 'd1d5')).not.toContain('winsMaterial');
+  });
+  test('winsMaterial: en passant names the square of the pawn taken', () => {
+    expect(good('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'e5d6')[0]?.vars).toEqual({ piece: 'p', sq: 'd5' });
+  });
+  test('makesFork: a knight forks king and rook', () => {
+    expect(good('r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1', 'd5c7')).toEqual([{ id: 'makesFork', priority: PRIORITY.makesFork, vars: { piece: 'n', to: 'c7' } }]);
+  });
+  test('givesMate: a mating move', () => {
+    expect(good('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1d8')).toEqual([{ id: 'givesMate', priority: PRIORITY.givesMate, vars: { piece: 'r', to: 'd8' } }]);
+  });
+  test('makesFork: not a move that hits nothing, nor a check that hits only the king', () => {
+    expect(found('r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1', 'd5e3')).toEqual([]);
+    expect(found('2k5/1p6/p7/8/2N5/8/8/4K3 w - - 0 1', 'c4b6')).toEqual([]);
+  });
+  test('givesMate: not a check with a way out, nor stalemate', () => {
+    expect(found('6k1/5pp1/7p/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1d8')).not.toContain('givesMate');
+    expect(found('k7/8/8/2Q5/8/8/8/K7 w - - 0 1', 'c5b6')).not.toContain('givesMate');
+  });
+  test('stopsThreat: the attacked piece moves to safety', () => {
+    expect(good(ATTACKED, 'c3e4')).toEqual([{ id: 'stopsThreat', priority: PRIORITY.stopsThreat, vars: { piece: 'n', sq: 'c3' } }]);
+  });
+  test('stopsThreat: not when the piece can still be taken', () => {
+    expect(found(ATTACKED, 'e1e2')).toEqual([]);
+    expect(found('4k3/8/8/r7/8/8/8/R3K3 w - - 0 1', 'a1a2')).toEqual([]);
+  });
+  test('stopsThreat: not when a bigger piece is left to be taken', () => {
+    expect(found('4k3/8/8/8/1p1p4/2N1Q3/8/4K3 w - - 0 1', 'c3e4')).toEqual([]);
+  });
+  test('stopsThreat: not when a check only puts the capture off', () => {
+    expect(found('4k3/8/8/8/3p4/2N5/8/4K2R w - - 0 1', 'h1h8')).toEqual([]);
+  });
+  test('several facts come sorted by priority; taking the attacker also stops the threat', () => {
+    expect(found('4k3/8/8/r7/8/8/8/R3K3 w - - 0 1', 'a1a5')).toEqual(['winsMaterial', 'stopsThreat']);
+  });
+  test('works for Black', () => {
+    expect(found('3rk3/8/8/3N4/8/8/8/4K3 b - - 0 1', 'd8d5')).toContain('winsMaterial');
+  });
+  test('a quiet developing move, or an illegal one, gives nothing', () => {
+    expect(found(START, 'g1f3')).toEqual([]);
+    expect(found(START, 'e2e5')).toEqual([]);
+  });
+  test('the praise facts rank below missesFork', () => {
+    for (const id of ['winsMaterial', 'makesFork', 'givesMate', 'stopsThreat'] as const) expect(PRIORITY[id]).toBeLessThan(PRIORITY.missesFork);
   });
 });
