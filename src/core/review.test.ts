@@ -142,6 +142,28 @@ describe('buildReview', () => {
     expect(same.players.w!.moments).toEqual([2, 4]);
   });
 
+  test('moments: a move that lost nothing is not the turning point, though the win chance crossed 50', () => {
+    const evals = fromWhite([51, 51, 51, 49, 49, 49, 49, 49, 49]);
+    evals[2] = L(51, 'g1f3');
+    const r = buildReview(rec(EIGHT, { evals }));
+    expect(r.moves[2]!.loss).toBe(0);
+    expect(r.players.w!.moments).toEqual([]);
+  });
+
+  test('moments: a taken-back move is not the turning point', () => {
+    // Without the attempt, ply 2 is the turning point and ply 6 the worst. The attempt at ply 2 loses 10.
+    const evals = fromWhite([55, 55, 55, 40, 40, 40, 40, 10, 10]);
+    const r = buildReview(rec(EIGHT, { evals, attempts: [{ ply: 2, uci: 'd2d4', san: 'd4', after: L(55) }] }));
+    expect(r.moves[2]!.attempt!.loss).toBeCloseTo(10, 8);
+    expect(r.players.w!.moments).toEqual([6]);
+  });
+
+  test("moments from Black's side", () => {
+    // Black: ply 1 crosses below 50 (loss 10), ply 5 is the worst (loss 32), ply 7 is a good move while far behind.
+    const r = buildReview(rec(EIGHT, { side: 'b', evals: fromWhite([48, 48, 58, 58, 58, 58, 90, 90, 90]) }));
+    expect(r.players.b!.moments).toEqual([1, 5, 7]);
+  });
+
   test('moments: a good move in a hard position, only below 40', () => {
     const hard = buildReview(rec(EIGHT, { evals: fromWhite([45, 45, 35, 35, 30, 30, 38, 38, 38]) }));
     expect(hard.players.w!.moments).toEqual([4]);
@@ -177,6 +199,26 @@ describe('buildReview', () => {
     expect(themeFor('losesOpposition')).toBe('pawnEndgame');
     expect(themeFor('passedPawn')).toBe('pawnEndgame');
     expect(themeFor('earlyQueen')).toBeNull();
+  });
+
+  test('themeFor: endgame facts depend on a rook being on the board', () => {
+    const rook = '4k3/r7/8/8/8/8/7P/K7 w - - 0 1', pawns = '4k3/8/8/8/8/8/7P/K7 w - - 0 1';
+    for (const id of ['kingInactiveInEndgame', 'losesOpposition', 'passedPawn'] as const) {
+      expect(themeFor(id, rook)).toBe('rookEndgame');
+      expect(themeFor(id, pawns)).toBe('pawnEndgame');
+      expect(themeFor(id)).toBe('pawnEndgame');
+    }
+    expect(themeFor('hangs', rook)).toBe('hangingPiece');
+  });
+
+  test('theme: a mistake in a rook ending is practised with rook endings', () => {
+    // The king should have come to b2; h3 left it in the corner.
+    const evals = [L(60, 'a1b2'), L(80, 'e8d7')];
+    const summary = (start: string) => buildReview(rec('1. h3', { start, evals })).players.w!;
+    const rook = summary('4k3/2r5/8/8/8/8/7P/K6R w - - 0 1');
+    expect([rook.weakness, rook.theme]).toEqual(['kingInactiveInEndgame', 'rookEndgame']);
+    const pawns = summary('4k3/8/8/8/8/8/7P/K7 w - - 0 1');
+    expect([pawns.weakness, pawns.theme]).toEqual(['kingInactiveInEndgame', 'pawnEndgame']);
   });
 
   test('partial evals', () => {

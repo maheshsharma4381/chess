@@ -84,25 +84,33 @@ interface Counted { ply: number; uci: string; mark: Mark; loss: number; reply: L
 
 const THEMES: Partial<Record<FactId, string>> = {
   hangs: 'hangingPiece', allowsFork: 'fork', missesFork: 'fork', missesPin: 'pin', breaksPin: 'pin', allowsMate: 'mateIn1',
-  missesMate: 'mateIn2', backRankWeak: 'backRankMate', kingInactiveInEndgame: 'pawnEndgame', losesOpposition: 'pawnEndgame', passedPawn: 'pawnEndgame'
+  missesMate: 'mateIn2', backRankWeak: 'backRankMate'
 };
 
-/** The puzzle theme that practises a fact, if we have one. */
-export const themeFor = (id: FactId): string | null => THEMES[id] ?? null;
+const ENDGAME_FACTS: FactId[] = ['kingInactiveInEndgame', 'losesOpposition', 'passedPawn'];
+const hasRook = (fen: string) => /r/i.test(fen.split(' ')[0]!);
+
+/** The puzzle theme that practises a fact, if we have one. `fen` is where it happened: it tells rook endings from pawn endings. */
+export function themeFor(id: FactId, fen?: string): string | null {
+  if (ENDGAME_FACTS.includes(id)) return fen && hasRook(fen) ? 'rookEndgame' : 'pawnEndgame';
+  return THEMES[id] ?? null;
+}
 
 /** Facts that describe the position, not what the player did wrong. */
 const NOT_A_WEAKNESS: FactId[] = ['threat', 'bestMove', 'worstPiece'];
 
 const mean = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 
-function weaknessOf(moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): FactId | null {
-  const count = new Map<FactId, number>();
+/** The most frequent fact across the mistakes, with the positions where it was found. */
+function weaknessOf(moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): { id: FactId; fens: string[] } | null {
+  const found = new Map<FactId, string[]>();
   for (const m of moves.filter(m => m.loss >= SLIP_LOSS)) {
     for (const f of facts({ fen: fens[m.ply]!, move: m.uci, before: evals[m.ply]!, after: m.reply, ply: m.ply })) {
-      if (!NOT_A_WEAKNESS.includes(f.id)) count.set(f.id, (count.get(f.id) ?? 0) + 1);
+      if (!NOT_A_WEAKNESS.includes(f.id)) found.set(f.id, [...(found.get(f.id) ?? []), fens[m.ply]!]);
     }
   }
-  return [...count].sort(([a, n], [b, k]) => k - n || PRIORITY[b] - PRIORITY[a])[0]?.[0] ?? null;
+  const top = [...found].sort(([a, x], [b, y]) => y.length - x.length || PRIORITY[b] - PRIORITY[a])[0];
+  return top ? { id: top[0], fens: top[1] } : null;
 }
 
 /** The worst move, the turning point and a good move: plies in game order. */
@@ -110,8 +118,10 @@ function momentsOf(color: Color, moves: Counted[], fens: string[], evals: (Line[
   const wins = fens.map((fen, i) => winFor(color, fen, evals[i]));
   const worst = moves.filter(m => m.loss >= INACCURACY_LOSS).sort((a, b) => b.loss - a.loss)[0];
 
-  // The move from the last position where the player was not behind. A taken-back move did not turn the game.
-  const turning = moves.find(m => !m.taken && (wins[m.ply] ?? 0) >= 50 && wins.slice(m.ply + 1).every(w => w !== undefined && w < 50));
+  // The move from the last position where the player was not behind. It must have lost something itself: the two positions
+  // are separate searches, so the evaluation can drift past 50 on a fine move. A taken-back move did not turn the game.
+  const turning = moves.find(m => !m.taken && m.loss >= INACCURACY_LOSS
+    && (wins[m.ply] ?? 0) >= 50 && wins.slice(m.ply + 1).every(w => w !== undefined && w < 50));
 
   const hardest = (mark: Mark) => moves.filter(m => m.mark === mark).sort((a, b) => wins[a.ply]! - wins[b.ply]!)[0];
   const good = hardest('good');
@@ -123,16 +133,18 @@ function momentsOf(color: Color, moves: Counted[], fens: string[], evals: (Line[
 
 function summarise(color: Color, moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): PlayerSummary {
   const byPhase: Partial<Record<GamePhase, number[]>> = {};
-  for (const m of moves) (byPhase[phase(fens[m.ply]!, m.ply)] ??= []).push(moveAccuracy(m.loss));
+  const scores = moves.map(m => moveAccuracy(m.loss));
+  moves.forEach((m, i) => (byPhase[phase(fens[m.ply]!, m.ply)] ??= []).push(scores[i]!));
   const phases: PlayerSummary['phases'] = {};
   for (const [p, xs] of Object.entries(byPhase) as [GamePhase, number[]][]) if (xs.length >= 3) phases[p] = mean(xs);
   const weakness = weaknessOf(moves, fens, evals);
   return {
-    accuracy: moves.length ? mean(moves.map(m => moveAccuracy(m.loss))) : null,
+    accuracy: scores.length ? mean(scores) : null,
     phases,
     moments: momentsOf(color, moves, fens, evals),
-    weakness,
-    theme: weakness && themeFor(weakness)
+    weakness: weakness?.id ?? null,
+    // One rook ending among them is enough to practise rook endings.
+    theme: weakness ? themeFor(weakness.id, weakness.fens.find(hasRook)) : null
   };
 }
 
