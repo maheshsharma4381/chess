@@ -46,6 +46,8 @@ export function App({ platform }: { platform: Platform }) {
   const [reviewId, setReviewId] = useState<string | null>(null);
   const reviewFrom = useRef<'result' | 'profile'>('profile');
   const reviewView = useRef<View | null>(null);
+  // Set while the browser is on its way back to the review, so that a second Escape does not go back twice.
+  const returning = useRef(false);
   const [voiceOk, setVoiceOk] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const s = state.current;
@@ -66,9 +68,9 @@ export function App({ platform }: { platform: Platform }) {
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
-    const now = location.hash.slice(1);
-    // A board played from the result or the review is replaced, not stacked: the browser's back does not return to it.
-    if ((r === 'board' && now === 'result') || (r === 'review' && now === 'board')) location.replace('#' + r);
+    // "Try it yourself" goes back over its history entry, so the browser's back needs no extra press afterwards.
+    if (r === 'review' && location.hash === '#board') { if (!returning.current) { returning.current = true; history.back(); } }
+    else if (r === 'board' && location.hash.slice(1) === 'result') location.replace('#board');
     else location.hash = r;
   }, []);
 
@@ -112,7 +114,7 @@ export function App({ platform }: { platform: Platform }) {
   }, [store]);
 
   useEffect(() => {
-    const on = () => { const r = readHash(); setHash(r); if (r !== 'board') session.stop(); };
+    const on = () => { const r = readHash(); returning.current = false; setHash(r); if (r !== 'board') session.stop(); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, [session]);
@@ -226,7 +228,7 @@ export function App({ platform }: { platform: Platform }) {
     await store.remove(id);
   }), [store, move, open]);
 
-  const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; setResult(null); void session.begin(o); go('board'); }, [session, go]);
+  const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
   const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);

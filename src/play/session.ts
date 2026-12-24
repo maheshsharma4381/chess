@@ -92,6 +92,8 @@ export class Session {
   private hints = 0;
   private slips = 0;
   private fixed = 0;
+  /** This "My mistakes" position was just answered right and moved on towards being learned. */
+  private advanced = false;
   private moments: Moment[] = [];
   /** First tries the coach took back, one per position, for the game record. */
   private attempts: Attempt[] = [];
@@ -180,6 +182,7 @@ export class Session {
   begin(o: Options): Promise<void> {
     this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle();
     if (o.mode !== 'fix' || !o.more) this.fixed = 0;
+    this.advanced = false;
     this.opts = o;
     const free = o.mode === 'free';
     this.rated = free && (o.resume ? o.resume.rated === true : !o.fen);
@@ -225,7 +228,7 @@ export class Session {
     const moves = this.g.history().length;
     const open = async () => {
       if (id !== this.run || this.g.history().length !== moves) return;
-      if (o.mode === 'fix') return this.line('fix');
+      if (o.mode === 'fix') return this.line(o.reviewId ? 'try.start' : 'fix');
       if (o.mode === 'free') return o.fen || o.resume ? undefined : this.line('free');
       if (this.book()) return this.teach();
       return this.say(this.lesson!.text[this.lang].steps[0]!);
@@ -306,12 +309,15 @@ export class Session {
     const fs = slip ? facts({ fen: fen0, move: m.lan, before: lines, after, ply: new Chess(fen0).history().length || this.g.history().length - 1 }) : [];
 
     if (this.tries === 0) {
-      // From a review the position may not be a saved mistake (a friend game): then nothing is counted or rewarded.
-      const saved = !this.opts.reviewId || this.S.slips.some(x => x.fen === this.opts.fen);
-      if (saved) countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
+      // A try from a review counts only for a saved mistake that is due today. Any other is practice and changes
+      // nothing, so repeating it cannot earn XP or clear "My mistakes", and a friend game adds nothing.
+      const counts = !this.opts.reviewId || due(this.S).some(x => x.fen === this.opts.fen);
+      if (counts) countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
       if (this.opts.mode === 'fix') {
-        grade(this.S, this.opts.fen!, !slip);
-        if (!slip) { this.fixed++; if (saved) this.S.xp += XP.fixed; }
+        if (counts) {
+          grade(this.S, this.opts.fen!, !slip);
+          if (!slip) { this.fixed++; this.S.xp += XP.fixed; this.advanced = true; }
+        }
       }
       else if (slip && lines[0]) {
         const best = lines[0].pv[0]!;
@@ -329,7 +335,12 @@ export class Session {
       }
     }
     if (slip && this.tries < 3 && !this.noHelpGame) return this.mistake(j, m, lines, after, fen0, fs);
-    if (this.opts.mode === 'fix') { this.busy = true; await this.line('fixed'); if (id === this.run) this.nextFix(); return; }
+    if (this.opts.mode === 'fix') {
+      this.busy = true;
+      // In a try, say only what is true: a move let through after three slips is not right, and practice moves nothing on.
+      await this.line(!this.opts.reviewId ? 'fixed' : slip ? 'try.over' : this.advanced ? 'try.fixed' : 'try.right');
+      if (id === this.run) this.nextFix(); return;
+    }
     const goal = this.goal();
     if (goal === 'best' || (goal === 'mate' && this.g.isCheckmate()) || (goal === 'queen' && (this.g.isCheckmate() || m.promotion === 'q'))) return this.complete();
     if (over) return this.finish();

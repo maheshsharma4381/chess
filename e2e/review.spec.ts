@@ -211,6 +211,15 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await piece(page, 'g2', 'wp');
   await page.keyboard.press('Escape');
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
+  await on(page, 'g2', 'wp');
+  await on(page, 'f3', 'wp');
+  await on(page, 'e5', 'bp');
+
+  // The browser's back does the same.
+  await tryIt.click();
+  await piece(page, 'g2', 'wp');
+  await page.goBack();
+  await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
 
   await tryIt.click();
   await move(page, 'e2', 'e3');
@@ -219,6 +228,12 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   // Coming back does not start the moments over.
   await expect(button(page, 'कोच से सुनो')).toBeVisible();
   await expect(button(page, 'छोड़ें')).toHaveCount(0);
+  // One press of the browser's back leaves the review: the try added no history entry.
+  await page.goBack();
+  await onTab(page, 'प्रोफ़ाइल');
+  // Going forward again is a fresh look: from the start, with the moments.
+  await page.goForward();
+  await button(page, 'छोड़ें').click();
   await page.locator('.backb').click();
   await onTab(page, 'प्रोफ़ाइल');
 
@@ -233,6 +248,28 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await expect(page.locator('.review .now')).toContainText('g4', { timeout: 20_000 });
   expect((await state(page)).slips.length).toBe(2);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
+});
+
+test('a try in a review opened from the result screen leaves the way back to it', async ({ page }) => {
+  await welcome(page);
+  await tab(page, 'खेलो').click();
+  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  await move(page, 'f2', 'f3');
+  await move(page, 'e7', 'e5');
+  await move(page, 'g2', 'g4');
+  await move(page, 'd8', 'h4');
+  await button(page, 'गेम रिव्यू').click({ timeout: 10_000 });
+  await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
+  await button(page, 'छोड़ें').click();
+  await moves(page).filter({ hasText: 'g4' }).click();
+  await button(page, 'खुद कोशिश करो').click();
+  await move(page, 'e2', 'e3');
+  await expect(page.locator('.review .now')).toContainText('g4', { timeout: 20_000 });
+  await page.locator('.backb').click();
+  await expect(page.locator('h1')).toContainText('काले मोहरे जीत गए');
+  // Opened again from there, it starts afresh.
+  await button(page, 'गेम रिव्यू').click();
+  await expect(button(page, 'छोड़ें')).toBeVisible();
 });
 
 test('with no voice the words are captions and the moments still move on', async ({ page }) => {

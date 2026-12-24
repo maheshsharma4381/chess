@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { Chess } from 'chess.js';
 import { Session, type Result, type Deps } from './session.ts';
 import { fresh, today } from '../core/srs.ts';
+import { t } from '../content/i18n/index.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
 
@@ -779,5 +780,49 @@ describe('try it yourself, from a review', () => {
     expect(st.xp).toBe(0);
     // Nor to the child's strength or day log: a friend game's moves may be the other player's.
     expect([st.skill, st.log]).toEqual([{}, {}]);
+  });
+});
+
+describe('a try from a review: graded only when the mistake is due', () => {
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2';
+  // e3 is fine; a3 loses a lot.
+  const engine = () => fakeEngine({
+    [fen.split(' ')[0]!]: [{ cp: 0, pv: ['d2d4'] }],
+    'rnbqkbnr/pppp1ppp/8/4p3/8/P4P2/1PPPP1PP/RNBQKBNR': [{ cp: 600, pv: ['d8h4'] }]
+  });
+  const state = (box: number, due: number): AppState =>
+    ({ ...fresh(), ready: true, greeted: true, slips: [{ fen, played: ['g2', 'g4'], best: ['d2', 'd4'], box, due }] });
+  const progress = (st: AppState) => structuredClone({ slips: st.slips, xp: st.xp, skill: st.skill, log: st.log });
+  const tryIt = async (st: AppState, ...moves: [string, string][]) => {
+    const x = setup(st, engine());
+    await x.s.begin({ mode: 'fix', fen, reviewId: 'g1' });
+    for (const [a, b] of moves) { await x.s.play(a, b); await flush(); }
+    return x;
+  };
+  const say = (key: string) => t('hi', 'coach.try.' + key);
+
+  test.each([['right', ['e2', 'e3']], ['wrong', ['a2', 'a3']]] as [string, [string, string]][])(
+    'a %s try on a mistake that is not due changes nothing', async (_, m) => {
+      const st = state(2, today() + 3), before = progress(st);
+      await tryIt(st, m);
+      expect(progress(st)).toEqual(before);
+    });
+
+  test('a due mistake is graded once, however often it is tried', async () => {
+    const st = state(0, today());
+    const first = await tryIt(st, ['e2', 'e3']);
+    expect([st.slips[0]!.box, st.xp > 0]).toEqual([1, true]);
+    expect(first.said).toEqual([say('start'), say('fixed')]);
+    const before = progress(st);
+    const again = await tryIt(st, ['e2', 'e3']);
+    expect(progress(st)).toEqual(before);
+    // No progress is claimed where there was none.
+    expect(again.said).toEqual([say('start'), say('right')]);
+  });
+
+  test('a move let through after three slips is not called right', async () => {
+    const x = await tryIt(state(2, today() + 3), ['a2', 'a3'], ['a2', 'a3'], ['a2', 'a3'], ['a2', 'a3']);
+    expect(x.said.at(-1)).toBe(say('over'));
+    expect(x.results).toHaveLength(1);
   });
 });

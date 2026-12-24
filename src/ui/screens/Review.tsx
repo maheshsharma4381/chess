@@ -42,6 +42,8 @@ export function Review() {
   const record = reviewId ? gameById(s, reviewId) : undefined;
   // Set on the way back from "try it yourself": the same position again, without the moments starting over.
   const [back] = useState(() => reviewView.current);
+  // Read once: a later visit to this page starts afresh.
+  useEffect(() => { reviewView.current = null; }, [reviewView]);
   const [view, setView] = useState<View>(back ?? { at: 0, attempt: false });
   const coach = useCoach();
   const [progress, setProgress] = useState(0);

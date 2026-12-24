@@ -241,6 +241,12 @@
     "recall": "Now without arrows, from memory. Play the moves you learned.",
     "yourMove": "Your move.",
     "fix": "This position is from your own game, and last time you slipped here. Find the right move this time.",
+    "try": {
+      "start": "This position is from this game. Find a better move here.",
+      "right": "Correct, that is a good move.",
+      "fixed": "Correct, you found a better move. This mistake is getting fixed.",
+      "over": "That is all right. Let us go back to the review."
+    },
     "fixed": ["Correct, you saw it this time.", "Very good, this mistake is getting fixed.", "Right, that is the move."],
     "easier": "All right, I will play a little easier.",
     "harder": "All right, I will play stronger now.",
@@ -321,7 +327,7 @@
     "improve": "Where to improve",
     "practice": "Practise these puzzles",
     "weak": {
-      "hangs": "Sometimes you leave a piece where it can be taken.",
+      "hangs": "After a move, check that none of your pieces is left undefended.",
       "allowsFork": "Before you move, check that no single piece can attack two of yours.",
       "missesFork": "Look for chances to attack two pieces at once.",
       "missesPin": "Look for chances to pin a piece.",
