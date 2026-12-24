@@ -44,3 +44,10 @@ test('a finished game offers its review instead of the mistake boards', () => {
   expect(coach('g1').match(/class="main"/g)).toHaveLength(1);
   expect(friend('g1').match(/class="main"/g)).toHaveLength(1);
 });
+
+test('a lesson that ends a game does not speak of mistakes to fix', () => {
+  const fen = '8/8/8/8/8/8/8/8 w - - 0 1';
+  const slips = [{ fen, played: ['g2', 'g4'] as [string, string], best: ['g1', 'f3'] as [string, string] }];
+  expect(html({ kind: 'game', id: 'italian', won: true, slips, fen, side: 'w' })).not.toContain('सुधारनी');
+  expect(html({ kind: 'game', won: true, slips, fen, side: 'w', gameId: 'g1' })).toContain('1 चाल सुधारनी');
+});

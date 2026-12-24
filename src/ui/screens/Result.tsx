@@ -5,7 +5,7 @@ import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 export function ResultScreen() {
-  const { s, lang, tr, result: r, start, go, session, openReview } = useApp();
+  const { s, lang, tr, result: r, start, go, openReview } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
@@ -51,7 +51,7 @@ export function ResultScreen() {
     body = <>
       <h1>{r.winner ? tr('ui.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1>
     </>;
-    row = <div className="row">{review}<button className={main} onClick={() => start({ mode: 'friend', flip: session.opts.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
+    row = <div className="row">{review}<button className={main} onClick={() => start({ mode: 'friend', flip: r.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
     board = <MiniBoard fen={r.fen} />;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
@@ -65,7 +65,8 @@ export function ResultScreen() {
         {/* Rounding can leave a helped gain at 0: "a little less" would confuse then. */}
         {rt.helped && rt.delta > 0 && ' ' + tr('ui.rateHelped')}
       </p>}
-      <p>{tr('ui.gameN', { n: r.slips.length })}</p>
+      {/* A lesson that ended the game keeps neither the moves nor a review, so there is nothing to point to. */}
+      {gameId && <p>{tr('ui.gameN', { n: r.slips.length })}</p>}
     </>;
     row = <div className="row">
         {review}

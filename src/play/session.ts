@@ -39,7 +39,7 @@ export type Result =
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
-  | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string }
+  | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string; flip?: boolean }
   | { kind: 'safety'; text: string };
 
 export type Mood = 'idle' | 'talk' | 'think';
@@ -142,7 +142,9 @@ export class Session {
     this.sound = { n: this.sound.n + 1, kind: /[+#]/.test(m.san) ? 'check' : m.captured ? 'capture' : 'move' };
   }
   get canHint() { return !this.noHelpGame && !this.friend; }
-  get canUndo() { return !this.noHelpGame; }
+  get canUndo() { return !this.noHelpGame && !this.nothingToUndo; }
+  /** A coach game in which the child has not moved yet: at most the coach has. */
+  private get nothingToUndo() { return this.opts.mode === 'free' && this.g.history().length < (this.g.turn() === this.side ? 2 : 1); }
   /** Count help in a free game; written into the saved game at once, so leaving does not forget it. */
   private helped(n: number) {
     if (this.opts.mode !== 'free') return;
@@ -542,7 +544,7 @@ export class Session {
       : this.line(this.g.isStalemate() ? 'stalemate' : 'friendDraw'));
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'friend', winner, fen: this.g.fen(), gameId });
+    this.d.done({ kind: 'friend', winner, fen: this.g.fen(), gameId, flip: this.opts.flip });
   }
 
   // ---------- puzzles ----------
@@ -607,7 +609,7 @@ export class Session {
     if (!this.active || this.ended) return;
     if (this.noHelpGame) { void this.line('helpOff'); return; }
     // Nothing of the child's to take back in a coach game: a restart here would forget the first tries and change the coach's opening.
-    if (this.opts.mode === 'free' && !this.g.history({ verbose: true }).some(x => x.color === this.side)) return;
+    if (this.nothingToUndo) return;
     if (this.goal() === 'collect' || this.opts.mode === 'puzzle' || !this.g.history().length) { void this.begin(this.opts); return; }
     this.run++; this.hush(); this.d.engine.stop();
     this.g.undo();
@@ -655,7 +657,11 @@ export class Session {
         switch (it.cmd) {
           case 'free': return this.begin({ mode: 'free' });
           case 'home': this.stop(); this.d.leave(); return;
-          case 'back': this.takeBack(); return this.friend ? undefined : this.line('back');
+          case 'back': {
+            // Say "taken back" only when there was something to take back.
+            const undone = this.canUndo && !this.ended;
+            this.takeBack(); return this.friend || !undone ? undefined : this.line('back');
+          }
           case 'hint': return this.hint();
           case 'repeat': return this.say(this.lastSaid);
           case 'easier': case 'harder':

@@ -547,6 +547,39 @@ describe('friend games on one phone', () => {
   });
 });
 
+describe('friend result and Undo', () => {
+  const play = async (s: Session, moves: string) => {
+    for (const u of moves.split(' ')) { await s.play(u.slice(0, 2), u.slice(2, 4)); await flush(); }
+  };
+
+  test('the friend result carries whether the board turns', async () => {
+    for (const flip of [true, false]) {
+      const { s, results } = setup();
+      await s.begin({ mode: 'friend', flip });
+      await play(s, 'f2f3 e7e5 g2g4 d8h4');
+      expect(results[0]).toMatchObject({ kind: 'friend', flip });
+    }
+  });
+
+  test('with only the coach’s move made there is no Undo, and "back" does not claim one', async () => {
+    const { s, said } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'free', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', side: 'b' });
+    await flush();
+    expect(s.fen.split(' ')[1]).toBe('b');
+    expect(s.canUndo).toBe(false);
+    said.length = 0;
+    await s.hear('take back');
+    expect(said).toEqual([]);
+    const move = new Chess(s.fen).moves({ verbose: true })[0]!;
+    await s.play(move.from, move.to); await flush();
+    expect(s.canUndo).toBe(true);
+    said.length = 0;
+    await s.hear('take back');
+    expect(said).toHaveLength(1);
+    expect(s.canUndo).toBe(false);
+  });
+});
+
 describe('kept games and first attempts', () => {
   const state = (more: Partial<AppState> = {}): AppState => ({ ...fresh(), ready: true, greeted: true, adapt: false, ...more });
   const play = async (s: Session, moves: string) => {
