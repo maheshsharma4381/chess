@@ -360,7 +360,7 @@
       "b": "Black"
     },
     "eval": "Evaluation: {v}",
-    "mateIn": "Mate in {n}",
+    "mateIn": "{side} mates in {n}",
     "line": "Best line: {moves}"
   }
 }

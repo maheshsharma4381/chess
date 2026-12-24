@@ -2,7 +2,7 @@ import { test, expect } from 'vitest';
 import { t } from '../../content/i18n/index.ts';
 import type { GameRecord, Line } from '../../core/types.ts';
 import { buildReview } from '../../core/review.ts';
-import { evalText, momentsOf } from './coach.ts';
+import { evalText, momentsOf, stepFrom } from './coach.ts';
 
 const tr = (p: string, v?: Record<string, string | number | undefined>) => t('hi', p, v);
 const white = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -12,7 +12,32 @@ test('the evaluation is in pawns from White’s side, or the moves to mate', () 
   expect(evalText({ cp: 130, pv: [] }, white, tr)).toBe('+1.3');
   expect(evalText({ cp: 130, pv: [] }, black, tr)).toBe('-1.3');
   expect(evalText({ cp: -4, pv: [] }, black, tr)).toBe('0.0');
-  expect(evalText({ mate: -3, pv: [] }, white, tr)).toBe('मात 3 में');
+});
+
+test('a mate in the evaluation names the side that mates', () => {
+  const en = (p: string, v?: Record<string, string | number | undefined>) => t('en', p, v);
+  expect(evalText({ mate: 3, pv: [] }, white, tr)).toBe('सफ़ेद 3 चाल में मात दे सकता है');
+  expect(evalText({ mate: -3, pv: [] }, white, tr)).toBe('काला 3 चाल में मात दे सकता है');
+  expect(evalText({ mate: 2, pv: [] }, black, en)).toBe('Black mates in 2');
+  expect(evalText({ mate: -2, pv: [] }, black, en)).toBe('White mates in 2');
+});
+
+test('Next from a first try shows the move actually played; otherwise steps stay inside the game', () => {
+  expect(stepFrom({ at: 3, attempt: true }, 1, 5)).toEqual({ at: 3, attempt: false });
+  expect(stepFrom({ at: 5, attempt: true }, 1, 5)).toEqual({ at: 5, attempt: false });
+  expect(stepFrom({ at: 3, attempt: true }, -1, 5)).toEqual({ at: 2, attempt: false });
+  expect(stepFrom({ at: 3, attempt: false }, 1, 5)).toEqual({ at: 4, attempt: false });
+  expect(stepFrom({ at: 5, attempt: false }, 1, 5)).toEqual({ at: 5, attempt: false });
+  expect(stepFrom({ at: 0, attempt: false }, -1, 5)).toEqual({ at: 0, attempt: false });
+});
+
+test('a good moment with no praise fact says "good" only once', () => {
+  // White is behind all game, so the good move in a hard position is a moment; 1.e4 has nothing to praise.
+  const r: GameRecord = {
+    id: 'h', date: 1, pgn: '1. e4 e5', side: 'w', opp: 1, result: 'b', attempts: [],
+    evals: [[line(-200, 'a2a3')], [line(200, 'a7a6')], [line(-200, 'a2a3')]]
+  };
+  expect(momentsOf(r, buildReview(r), 'hi', tr).map(m => m.lines)).toEqual([['आपकी यह चाल अच्छी रही।']]);
 });
 
 const line = (cp: number, ...pv: string[]): Line => ({ cp, pv });
@@ -40,11 +65,11 @@ test('a moment on a taken-back move shows the first try', () => {
   expect(momentsOf(r, buildReview(r), 'hi', tr).at(-1)!.view).toEqual({ at: 3, attempt: true });
 });
 
-test('every fact with a puzzle theme has a sentence for the summary', async () => {
+test('every fact that can be a weakness has a sentence for the summary', async () => {
   const { PRIORITY } = await import('../../core/facts.ts');
-  const { themeFor } = await import('../../core/review.ts');
-  for (const id of Object.keys(PRIORITY) as (keyof typeof PRIORITY)[]) {
-    if (!themeFor(id)) continue;
+  // The rest describe the position or praise a move, so weaknessOf never returns them.
+  const never = ['threat', 'bestMove', 'worstPiece', 'winsMaterial', 'makesFork', 'givesMate', 'stopsThreat'];
+  for (const id of Object.keys(PRIORITY).filter(id => !never.includes(id))) {
     for (const lang of ['hi', 'en'] as const) expect(t(lang, 'review.weak.' + id), id).not.toBe('review.weak.' + id);
   }
 });

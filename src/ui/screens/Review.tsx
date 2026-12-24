@@ -13,7 +13,7 @@ import { EvalGraph } from '../review/EvalGraph.tsx';
 import { CoachPanel } from '../review/CoachPanel.tsx';
 import { Summary } from '../review/Summary.tsx';
 import { useCoach } from '../review/useCoach.ts';
-import type { View } from '../review/coach.ts';
+import { stepFrom, type View } from '../review/coach.ts';
 import { SYMBOLS } from '../review/marks.ts';
 
 const turns = new WeakMap<GameRecord, Promise<void>>();
@@ -86,7 +86,7 @@ export function Review() {
       if (!d || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
       e.preventDefault();
       coach.stop();
-      setView(v => ({ at: Math.max(0, Math.min(last, v.at + d)), attempt: false }));
+      setView(v => stepFrom(v, d, last));
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
@@ -131,8 +131,8 @@ export function Review() {
           <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={shown ? arrowsFor(shown, best, before) : []} label={label} /></div>
           <div className="steps" role="group" aria-label={tr('review.controls')}>
             {step('start', 0, view.at === 0)}
-            {step('prev', view.at - 1, view.at === 0)}
-            {step('next', view.at + 1, view.at === last)}
+            {step('prev', stepFrom(view, -1, last).at, view.at === 0)}
+            {step('next', stepFrom(view, 1, last).at, view.at === last && !view.attempt)}
             {step('end', last, view.at === last)}
           </div>
           <div className="now" aria-live="polite">

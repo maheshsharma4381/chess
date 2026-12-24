@@ -8,6 +8,10 @@ type Tr = (path: string, v?: Record<string, string | number | undefined>) => str
 export interface View { at: number; attempt: boolean }
 export interface Step { view: View; lines: string[] }
 
+/** One step back or forward. Next from a first try shows the move actually played, on the same half-move. */
+export const stepFrom = ({ at, attempt }: View, d: number, last: number): View =>
+  ({ at: Math.max(0, Math.min(last, at + (attempt && d > 0 ? 0 : d))), attempt: false });
+
 const PRAISED: Mark[] = ['great', 'good', 'ok'];
 
 /** The move as it counts for the player: the first try where the coach took one back. */
@@ -24,14 +28,18 @@ export function momentsOf(record: GameRecord, review: Review, lang: Lang, tr: Tr
       // A moment that lost something and is not the worst move is where the game turned.
       const kind = PRAISED.includes(counted(review, ply).mark!) ? 'good' : ply === worst ? 'worst' : 'turn';
       const lead = record.side ? tr('review.moment.' + kind) : tr(`review.moment.${kind}Side`, { side: tr('review.of.' + color) });
-      return { view: { at: ply + 1, attempt }, lines: [lead, whyText(record, review, ply, lang, attempt)] };
+      const why = whyText(record, review, ply, lang, attempt);
+      // With nothing to praise the reason only says "good" again.
+      return { view: { at: ply + 1, attempt }, lines: why === tr('review.goodMove') ? [lead] : [lead, why] };
     });
   });
 }
 
-/** An engine line's verdict on `fen` from White's side: pawns ("+1.3"), or the moves to mate. */
+/** An engine line's verdict on `fen`: pawns from White's side ("+1.3"), or who mates and in how many moves. */
 export function evalText(line: Line, fen: string, tr: Tr): string {
-  if (line.mate != null) return tr('review.mateIn', { n: Math.abs(line.mate) });
-  const pawns = ((fen.split(' ')[1] === 'w' ? 1 : -1) * (line.cp ?? 0) / 100).toFixed(1);
+  // The engine counts from the side to move.
+  const turn = fen.split(' ')[1] === 'w' ? 1 : -1;
+  if (line.mate != null) return tr('review.mateIn', { side: tr(turn * line.mate > 0 ? 'review.white' : 'review.black'), n: Math.abs(line.mate) });
+  const pawns = (turn * (line.cp ?? 0) / 100).toFixed(1);
   return Number(pawns) === 0 ? '0.0' : Number(pawns) > 0 ? '+' + pawns : pawns;
 }
