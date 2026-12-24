@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { Chess } from 'chess.js';
 import { Session, type Result, type Deps } from './session.ts';
-import { fresh } from '../core/srs.ts';
+import { fresh, today } from '../core/srs.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
 
@@ -457,7 +457,7 @@ describe('friend games on one phone', () => {
     await s.begin({ mode: 'friend' });
     await play(s, 'f2f3 e7e5 g2g4 d8h4');
     expect(engine.calls.length).toBe(0);
-    expect(results[0]).toEqual({ kind: 'friend', winner: 'b', fen: expect.any(String) });
+    expect(results[0]).toEqual({ kind: 'friend', winner: 'b', fen: expect.any(String), gameId: expect.any(String) });
     expect(said).toEqual(['शह और मात! काले मोहरे जीत गए।']);
     expect(state.log).toEqual({});
     expect(state.game).toBeNull();
@@ -469,7 +469,7 @@ describe('friend games on one phone', () => {
     const { s, said, results } = setup();
     await s.begin({ mode: 'friend', fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1' });
     await play(s, 'g1g6');
-    expect(results[0]).toEqual({ kind: 'friend', winner: null, fen: expect.any(String) });
+    expect(results[0]).toEqual({ kind: 'friend', winner: null, fen: expect.any(String), gameId: expect.any(String) });
     expect(said.at(-1)).toMatch(/स्टेलमेट/);
   });
 
@@ -543,5 +543,159 @@ describe('friend games on one phone', () => {
     const n = s.sound.n;
     await play(s, 'e2e4');
     expect(s.sound.n).toBe(n + 2);
+  });
+});
+
+describe('kept games and first attempts', () => {
+  const state = (more: Partial<AppState> = {}): AppState => ({ ...fresh(), ready: true, greeted: true, adapt: false, ...more });
+  const play = async (s: Session, moves: string) => {
+    for (const u of moves.split(' ')) { await s.play(u.slice(0, 2), u.slice(2)); await flush(); }
+  };
+  // After 1.e4 e5 2.Nf3 Nc6, Nxe5 loses the knight.
+  const fork = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  const forkEngine = () => fakeEngine({
+    [fork.split(' ')[0]!]: [{ cp: 40, pv: ['f1b5'] }],
+    'r1bqkbnr/pppp1ppp/2n5/4N3/4P3': [{ cp: 250, pv: ['c6e5'] }]
+  });
+  const first = { ply: 0, uci: 'f3e5', san: 'Nxe5' };
+  // 1.e4 f6 2.d4 g5 3.Qh5# (the coach, Black, blunders into mate).
+  const fool = () => fakeEngine({
+    'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b': [{ cp: 0, pv: ['f7f6'] }],
+    'rnbqkbnr/ppppp1pp/5p2/8/3PP3/8/PPP2PPP/RNBQKBNR b': [{ cp: 0, pv: ['g7g5'] }]
+  });
+  const mate = 'e2e4 d2d4 d1h5';
+  const mateIn1 = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+
+  test('a coach take-back records the first attempt once, saved at once', async () => {
+    const st = state();
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', fen: fork, side: 'w' });
+    await s.play('f3', 'e5');
+    expect(st.game!.attempts).toEqual([first]); // kept even if the child leaves now
+    await s.play('f3', 'e5');
+    expect(st.game!.attempts).toEqual([first]);
+    await s.play('f1', 'b5'); await flush();
+    expect(st.game!.attempts).toEqual([first]);
+    expect(st.game!.start).toBe(fork);
+  });
+
+  test('the attempt counts half-moves already played', async () => {
+    const st = state();
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', resume: { pgn: '1. e4 e5 2. Nf3 Nc6', side: 'w' } });
+    await s.play('f3', 'e5');
+    expect(st.game!.attempts).toEqual([{ ...first, ply: 4 }]);
+  });
+
+  test('an encourage, which skips to the second prompt, does not hide the first attempt', async () => {
+    const st = state({ adapt: true });
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', fen: fork, side: 'w' });
+    const inner = s as unknown as { manner: { lastChange: number | null }; levelShift: number };
+    inner.manner.lastChange = 0; inner.levelShift = -1;
+    await s.play('f3', 'e5');
+    expect(st.game!.attempts).toEqual([first]);
+  });
+
+  test('a take-back keeps one attempt per position and drops those on a line that was undone', async () => {
+    const st = state();
+    const { s } = setup(st, forkEngine());
+    await s.begin({ mode: 'free', fen: fork, side: 'w' });
+    await play(s, 'f3e5 f1b5');
+    s.takeBack(); await flush(); // back to the position of the attempt
+    await s.play('f3', 'e5');
+    expect(st.game!.attempts).toEqual([first]);
+
+    const later = state();
+    const b = setup(later, fakeEngine({
+      'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2': [{ cp: 0, pv: ['g8f6'] }]
+    }));
+    await b.s.begin({ mode: 'free', resume: { pgn: '1. e4 e5 2. Nf3 Nc6', side: 'w', attempts: [{ ply: 2, uci: 'd1h5', san: 'Qh5' }, { ply: 6, uci: 'f3e5', san: 'Nxe5' }] } });
+    await play(b.s, 'f1c4');
+    b.s.takeBack(); await flush(); // four half-moves left
+    expect(later.game!.attempts).toEqual([{ ply: 2, uci: 'd1h5', san: 'Qh5' }]);
+  });
+
+  test('attempts survive save and resume', async () => {
+    const st = state();
+    const a = setup(st, fool());
+    await a.s.begin({ mode: 'free' });
+    await play(a.s, 'e2e4');
+    const old = [{ ply: 0, uci: 'a2a4', san: 'a4' }];
+    const resume = { ...st.game!, attempts: old };
+    a.s.stop();
+    await a.s.begin({ mode: 'free', resume });
+    await play(a.s, 'd2d4 d1h5');
+    expect(st.games[0]!.attempts).toEqual(old);
+  });
+
+  test('a finished free game is kept with side, opp, result and gameId', async () => {
+    const st = state({ level: 1 });
+    const { s, results } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await play(s, mate);
+    const g = st.games[0]!;
+    expect(st.games).toHaveLength(1);
+    expect(g).toEqual({ id: expect.any(String), date: today(), pgn: expect.stringContaining('Qh5#'), side: 'w', opp: 1, result: 'w', attempts: [] });
+    expect(results[0]).toMatchObject({ kind: 'game', gameId: g.id });
+  });
+
+  test('opp is the weakest level the child chose, also in an unrated game', async () => {
+    const st = state({ level: 2 });
+    const { s } = setup(st, fakeEngine({ '6k1/5ppp': [{ mate: 1, pv: ['d1d8'] }] }));
+    await s.begin({ mode: 'free', fen: mateIn1, side: 'w' });
+    await s.hear('easier');
+    await play(s, 'd1d8');
+    expect(st.games[0]!.opp).toBe(1);
+  });
+
+  test('a game from a position keeps the start FEN, also after resume', async () => {
+    const st = state();
+    const { s } = setup(st, fool());
+    await s.begin({ mode: 'free', fen: mateIn1, side: 'w' });
+    const resume = st.game!;
+    s.stop();
+    await s.begin({ mode: 'free', resume });
+    await play(s, 'd1d8');
+    expect(st.games[0]).toMatchObject({ start: mateIn1, result: 'w' });
+  });
+
+  test('a friend game is kept with side null and opp friend, and cannot be taken back once over', async () => {
+    const st = state();
+    let release = () => {}, saved = 0;
+    const { s, results } = setup(st, fakeEngine(), { save: () => { saved = st.games.length; }, wait: () => new Promise<void>(r => { release = r; }) });
+    await s.begin({ mode: 'friend' });
+    await play(s, 'f2f3 e7e5 g2g4');
+    const last = s.play('d8', 'h4'); await flush();
+    expect(saved).toBe(1); // saved before the announcement ends
+    s.takeBack();
+    release(); await last;
+    expect(st.games).toHaveLength(1);
+    expect(st.games[0]).toMatchObject({ side: null, opp: 'friend', result: 'b', attempts: [] });
+    expect(results[0]).toMatchObject({ kind: 'friend', gameId: st.games[0]!.id });
+  });
+
+  test('an abandoned game is not kept, and lessons and puzzles keep nothing', async () => {
+    const st = state();
+    const { s } = setup(st);
+    await s.begin({ mode: 'free' });
+    await play(s, 'e2e4 d2d4');
+    await s.begin({ mode: 'friend' });
+    await play(s, 'e2e4');
+    await s.begin({ mode: 'learn', id: 'rook' });
+    await play(s, 'a1a7 a7d7 d7d3 d3h3 h3h7');
+    await s.begin({ mode: 'puzzle', puzzle: { id: 'p1', fen: '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1', moves: ['a1a2', 'd1d8'], rating: 900, theme: 'mateIn1' } });
+    await play(s, 'd1d8');
+    expect(st.games).toEqual([]);
+  });
+
+  test('no manner value in the record', async () => {
+    const st = state({ adapt: true, level: 2 });
+    const { s } = setup(st, fool());
+    await s.begin({ mode: 'free' });
+    await s.hear("I can't do it");
+    await play(s, mate);
+    expect(Object.keys(st.games[0]!).sort()).toEqual(['attempts', 'date', 'id', 'opp', 'pgn', 'result', 'side']);
+    expect(st.games[0]!.opp).toBe(2);
   });
 });

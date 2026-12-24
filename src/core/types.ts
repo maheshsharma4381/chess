@@ -42,7 +42,32 @@ export interface DayLog { lessons: number; games: number; fixed: number; moves: 
 
 export interface SkillCount { moves: number; slips: number }
 
-export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number }
+/** A move the coach took back: the child's first try at position `ply` (half-moves from the game's start). */
+export interface Attempt { ply: number; uci: string; san: string; after?: Line[] | null }
+
+/** A game in progress. `start` is the FEN it began from, when not the normal position. */
+export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number; attempts?: Attempt[]; start?: string }
+
+/** A finished game, kept for review. */
+export interface GameRecord {
+  id: string;
+  /** Day number, as `today()` gives it. */
+  date: number;
+  /** FEN when the game did not start from the normal position. */
+  start?: string;
+  /** The played line. */
+  pgn: string;
+  /** The child's side; null in a friend game. */
+  side: Color | null;
+  /** Coach level 0..3 the child chose, or 'friend'. */
+  opp: number | 'friend';
+  result: 'w' | 'b' | 'draw';
+  attempts: Attempt[];
+  /** Index i is the position after i half-moves; filled by the review. */
+  evals?: (Line[] | null)[];
+  /** The review's mistakes are already in "My mistakes". */
+  slipsAdded?: boolean;
+}
 
 /** The learner's game rating; history holds the day and the rating after each rated game. */
 export interface GameRating { value: number; games: number; history: { d: number; r: number }[] }
@@ -79,6 +104,8 @@ export interface AppState extends Settings {
   log: Record<number, DayLog>;
   skill: Partial<Record<GamePhase, SkillCount>>;
   game: SavedGame | null;
+  /** Finished games, newest first. */
+  games: GameRecord[];
   puzzles: PuzzleStats;
   rating: GameRating;
   xp: number;
