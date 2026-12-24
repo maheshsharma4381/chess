@@ -161,10 +161,26 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 Accept: works at 360 px width; every square is reachable by keyboard and has a spoken label.
 
 ### 6.4 Result
-Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, and up to six key mistakes as small boards with a red arrow (played) and a green arrow (better).
+Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, the rating change, new badges and the buttons. A finished coach or friend game has a large "गेम रिव्यू" / "Game review" button (6.5a); the review does not start by itself. It replaces the earlier six small mistake boards.
 
 ### 6.5 My mistakes
 Runs all due positions one after another. The coach confirms or gives a hint.
+
+### 6.5a Game review
+Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened from the result screen, or from "पुराने गेम" / "Past games" on Profile: the last 20 finished games of the profile, newest first (date, coach level or friend, result, accuracy once reviewed). Only games that reached an end (checkmate, stalemate, draw) are kept. The review screen is loaded only when opened.
+
+- **Analysis**: on the device, after the game, through `Engine`: 150 ms per position, 2 lines. A progress line shows while it runs and the child can already step through the moves. Leaving stops it; coming back continues from where it stopped. Nothing leaves the device.
+- **Marks** for every move of both sides, by the win chance it lost: शानदार / Great (`judge` says great and loss under 12), अच्छी / Good (under 3), ठीक / OK (under 7), चूक / Inaccuracy (under 12), गलती / Mistake (under 25), बड़ी गलती / Blunder (25 or more). Mistake and worse start at the same loss as the in-game slip (12).
+- **Accuracy**: each move scores round(100·e^(−loss/25)); the scores are averaged. Shown for every player, and per phase where the player has at least 3 moves in it. "पिछले गेम से N ज़्यादा" shows only when it went up.
+- **First attempt**: where the coach took a move back, the child's first try counts for accuracy, key moments and "where to improve". The move list shows the game as played, with a marker.
+- **Key moments** (up to 3 for each reviewed player): the biggest loss; the turning point (the move itself must have lost at least 7); and a great move, or a good move in a hard position, when there is one. The coach speaks them first and can be skipped. The words also show as text.
+- **Stepping through**: move list, first/back/forward/last, arrow keys, and an SVG graph that can be tapped. "क्यों?" asks about any move. A reason is given only when it was computed; otherwise the fixed good-move line, or "no clear reason" with the better move. The reason for a bad move by the coach, or by either side of a friend game, is told in neutral side wording.
+- **Players who know the game** (Welcome answers "अक्सर खेलता हूँ" or "मैं अच्छा खेलता हूँ") also see the evaluation and the best line, up to 6 moves.
+- **खुद कोशिश करो / Try it yourself** on a mistake or blunder: the board opens before that move. It grades and gives XP only when that slip is in "मेरी गलतियाँ" and due today; otherwise it is practice.
+- **मेरी गलतियाँ**: the child's mistakes and blunders from a coach game are added once per game, with no duplicate positions. Friend games add nothing and never change rating; both sides are shown as सफ़ेद and काला.
+- **Where to improve**: accuracy by phase; one sentence about the most common computed fault; a button for the matching puzzle theme. Endgame faults go to `rookEndgame` when a rook is on the board, otherwise `pawnEndgame`. With no matching theme, neither sentence nor button shows.
+
+Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB.
 
 ### 6.6 Puzzles (Phase 3)
 Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same, with nothing else visible.
@@ -420,7 +436,7 @@ Ten games from before 1930, moves from two independent sources that agree, repla
 ## 11. Data
 
 ### 11.1 Local (Phases 1 to 4)
-Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game. See `prototype/site/store.js`. No name, no account, nothing leaves the device.
+Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game, and the last 20 finished games with the child's first attempts and, once reviewed, their analysis (per profile; deleted with the profile). See `prototype/site/store.js`. No name, no account, nothing leaves the device.
 
 ### 11.2 Supabase (Phase 5)
 
