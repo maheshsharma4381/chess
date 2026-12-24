@@ -65,6 +65,8 @@ export interface GameRecord {
   attempts: Attempt[];
   /** Index i is the position after i half-moves; filled by the review. */
   evals?: (Line[] | null)[];
+  /** Each player's accuracy, stored when the analysis completes, so that lists need not build the review again. */
+  accuracy?: Partial<Record<Color, number | null>>;
   /** The review's mistakes are already in "My mistakes". */
   slipsAdded?: boolean;
 }

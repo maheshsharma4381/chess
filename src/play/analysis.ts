@@ -1,7 +1,7 @@
 // Runs the engine over a finished game for its review, on the phone. It keeps what it finished, so a later run goes on
 // from there. No React and no browser calls; the engine comes in as an argument.
 import { Chess } from 'chess.js';
-import { buildReview, positionsToAnalyse, type Review } from '../core/review.ts';
+import { accuraciesOf, buildReview, positionsToAnalyse, type Review } from '../core/review.ts';
 import { uciMove } from '../core/judge.ts';
 import { addSlip } from '../core/srs.ts';
 import type { AppState, GameRecord, Line, Square } from '../core/types.ts';
@@ -11,6 +11,10 @@ export interface RunOptions { ms?: number; onProgress?(done: number, total: numb
 
 export const ANALYSE_MS = 150;
 const SAVE_EVERY = 10;
+const REBUILD_EVERY = 5;
+
+/** Building a review is slow on a cheap phone, so while the analysis runs the screen does it only now and then. */
+export const rebuildAt = (done: number, total: number): boolean => done === total || done % REBUILD_EVERY === 0;
 
 /** Only what the review reads: two lines, the first to 6 moves and the second to 1, to keep saved games small. */
 const trim = (lines: Line[]): Line[] => lines.slice(0, 2).map((l, i) => ({ ...l, pv: l.pv.slice(0, i ? 1 : 6) }));
@@ -34,13 +38,16 @@ function gameOverKeys({ fens, moves }: Review): Set<string> {
 
 const squares = (uci: string): [Square, Square] => [uci.slice(0, 2), uci.slice(2, 4)];
 
-/** The child's mistakes of a fully analysed coach game go to "My mistakes"; the first attempt counts where there is one. */
-function addReviewSlips(r: GameRecord, state: AppState): void {
+/**
+ * The child's mistakes of a fully analysed coach game go to "My mistakes"; the first attempt counts where there is one.
+ * A position already there is left as it is: the child may have fixed it since the game.
+ */
+function addReviewSlips(r: GameRecord, { moves, fens }: Review, state: AppState): void {
   if (!r.side || r.slipsAdded) return;
-  const { moves, fens } = buildReview(r);
   for (const m of moves) {
     const { mark, uci } = m.attempt ?? m;
     if (m.color !== r.side || (mark !== 'mistake' && mark !== 'blunder') || !m.best) continue;
+    if (state.slips.some(s => s.fen === fens[m.ply])) continue;
     addSlip(state, { fen: fens[m.ply]!, played: squares(uci), best: squares(m.best.uci) });
   }
   r.slipsAdded = true;
@@ -73,7 +80,11 @@ export async function analyseGame(engine: Engine, r: GameRecord, o: RunOptions):
       o.onProgress?.(++done, needed.length);
       if (++unsaved % SAVE_EVERY === 0) o.save();
     }
-    if (!o.cancelled()) addReviewSlips(r, o.state);
+    if (!o.cancelled()) {
+      const full = buildReview(r);
+      r.accuracy = accuraciesOf(full);
+      addReviewSlips(r, full, o.state);
+    }
   } finally {
     o.save();
   }

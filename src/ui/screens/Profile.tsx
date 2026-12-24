@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { Color, GamePhase, GameRecord } from '../../core/types.ts';
-import { buildReview } from '../../core/review.ts';
+import type { GamePhase, GameRecord } from '../../core/types.ts';
+import { accuracyOf } from '../../core/review.ts';
 import { strength, week } from '../../core/srs.ts';
 import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
@@ -91,20 +91,6 @@ function Graph() {
       <p aria-hidden="true"><span>{ends.from}</span><span>{ends.to}</span></p>
     </div>
   );
-}
-
-/** An analysed game never changes, so its accuracy is worked out once. */
-const accuracies = new WeakMap<GameRecord, Partial<Record<Color, number | null>>>();
-/** The players' accuracy; null until the game is fully analysed. */
-function accuracyOf(g: GameRecord): Partial<Record<Color, number | null>> | null {
-  const known = accuracies.get(g);
-  if (known) return known;
-  if (!g.evals) return null;
-  const rv = buildReview(g);
-  if (rv.done < rv.total) return null;
-  const found = { w: rv.players.w?.accuracy, b: rv.players.b?.accuracy };
-  accuracies.set(g, found);
-  return found;
 }
 
 /** The kept games, newest first; each opens its review. */

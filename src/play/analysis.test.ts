@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'vitest';
 import { Chess } from 'chess.js';
-import { analyseGame, ANALYSE_MS, type RunOptions } from './analysis.ts';
+import { analyseGame, rebuildAt, ANALYSE_MS, type RunOptions } from './analysis.ts';
 import { buildReview, positionsToAnalyse } from '../core/review.ts';
 import { fresh } from '../core/srs.ts';
 import { nodeEngine } from '../engine/node.ts';
@@ -228,3 +228,30 @@ test('real Stockfish: g4 in the fool\'s mate is a blunder', async () => {
   expect(review.moves[2]).toMatchObject({ san: 'g4', mark: 'blunder' });
   expect(state.slips.map(s => s.fen)).toContain(fenAfter('f3', 'e5'));
 }, 30_000);
+
+test('a mistake already in "My mistakes" keeps the progress the child earned', async () => {
+  const state = fresh();
+  const old = { fen: fenAfter(), played: ['a2', 'a3'] as [string, string], best: ['d2', 'd4'] as [string, string], box: 3, due: 999999 };
+  state.slips = [{ ...old }];
+  const r = record(['f3']);
+  const { engine } = fake(fen => [fen === fenAfter() ? { cp: 0, pv: ['e2e4'] } : { cp: 900, pv: ['e7e5'] }]);
+  await analyseGame(engine, r, options({ state }));
+  expect(r.slipsAdded).toBe(true);
+  expect(state.slips).toEqual([old]);
+});
+
+test('a finished run stores each player’s accuracy; a cancelled one does not', async () => {
+  const r = record(['e4', 'e5'], { side: null, opp: 'friend' });
+  let stop = false;
+  await analyseGame(fake().engine, r, options({ cancelled: () => stop, onProgress: () => { stop = true; } }));
+  expect(r.accuracy).toBeUndefined();
+  let savedWith: unknown;
+  await analyseGame(fake().engine, r, options({ save: () => { savedWith = r.accuracy; } }));
+  const { players } = buildReview(r);
+  expect(r.accuracy).toEqual({ w: players.w!.accuracy, b: players.b!.accuracy });
+  expect(savedWith).toEqual(r.accuracy);
+});
+
+test('during analysis the review is rebuilt every few positions and at the end', () => {
+  expect(Array.from({ length: 12 }, (_, i) => i + 1).filter(d => rebuildAt(d, 12))).toEqual([5, 10, 12]);
+});

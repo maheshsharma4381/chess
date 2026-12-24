@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { Chess } from 'chess.js';
-import { accuracyGain, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor, whyText } from './review.ts';
+import { accuracyGain, accuracyOf, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor, whyText } from './review.ts';
 import { PRIORITY } from './facts.ts';
 import { judge } from './judge.ts';
 import { words } from './explain.ts';
@@ -234,6 +234,26 @@ describe('buildReview', () => {
     const none = buildReview(rec(ITALIAN));
     expect(none.players.w).toEqual({ accuracy: null, phases: {}, moments: [], weakness: null, theme: null });
   });
+});
+
+test('a partly analysed game has no moments or weakness yet', () => {
+  const full: Line[][] = [L(50, 'e2e4'), L(95, 'e7e5'), L(50, 'd2d4'), L(95, 'd8h4'), L(5, 'a2a3')];
+  const whole = buildReview(rec('1. f3 e5 2. g4 a6', { evals: full })).players.w!;
+  expect(whole.moments.length).toBeGreaterThan(0);
+  expect(whole.weakness).not.toBeNull();
+  const part = buildReview(rec('1. f3 e5 2. g4 a6', { evals: full.slice(0, 4) })).players.w!;
+  expect([part.moments, part.weakness, part.theme]).toEqual([[], null, null]);
+  expect(part.accuracy).not.toBeNull();
+});
+
+test('a stored accuracy is used as it is; an old record has it worked out and kept', () => {
+  expect(accuracyOf(rec(ITALIAN, { accuracy: { w: 42 } }))).toEqual({ w: 42 });
+  const old = rec(ITALIAN, { evals: fromWhite([50, 50, 50, 50, 50, 50, 50]) });
+  expect(accuracyOf(old)).toEqual({ w: 100 });
+  expect(old.accuracy).toEqual({ w: 100 });
+  const half = rec(ITALIAN, { evals: fromWhite([50, 50]) });
+  expect(accuracyOf(half)).toBeNull();
+  expect(half.accuracy).toBeUndefined();
 });
 
 describe('accuracyGain', () => {

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameRecord } from '../../core/types.ts';
 import { gameById } from '../../core/games.ts';
 import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
-import { analyseGame } from '../../play/analysis.ts';
+import { analyseGame, rebuildAt } from '../../play/analysis.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, type Arrow } from '../bits.tsx';
 import { MoveList } from '../review/MoveList.tsx';
@@ -47,12 +47,14 @@ export function Review() {
   const [view, setView] = useState<View>(back ?? { at: 0, attempt: false });
   const coach = useCoach();
   const [progress, setProgress] = useState(0);
+  const [built, setBuilt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  // The engine fills the record in place, so progress is what says it changed.
-  const review = useMemo(() => record && buildReview(record), [record, progress]);
+  // The engine fills the record in place, so `built` is what says it changed: every few positions, see rebuildAt.
+  // A failure also rebuilds, to show everything that was finished.
+  const review = useMemo(() => record && buildReview(record), [record, built, failed]);
   const last = review?.moves.length ?? 0;
   // Moving by hand takes the board back from the coach.
   const go = (at: number) => { coach.stop(); setView({ at: Math.max(0, Math.min(last, at)), attempt: false }); };
@@ -68,8 +70,11 @@ export function Review() {
     let running = true;
     setFailed(false);
     inTurn(record, () => cancelled() ? Promise.resolve()
-      : analyseGame(engine, record, { state: s, save: profile.save, cancelled, onProgress: done => { if (!gone) setProgress(done); } })
-    ).catch(() => { if (!cancelled()) setFailed(true); }).finally(() => { running = false; });
+      : analyseGame(engine, record, {
+        state: s, save: profile.save, cancelled,
+        onProgress: (done, total) => { if (gone) return; setProgress(done); if (rebuildAt(done, total)) setBuilt(done); }
+      })
+    ).catch(() => { if (!cancelled()) { setFailed(true); } }).finally(() => { running = false; });
     // `gone` first: a search cut short by stop() must not be kept as a finished one. A run that is over leaves the
     // engine alone: the board that "try it yourself" opens may already be searching.
     return () => { gone = true; if (running) engine.stop(); };
@@ -120,7 +125,7 @@ export function Review() {
     <Page here="review">
       <h1>{tr('ui.review')}</h1>
       {failed ? <><p role="alert">{tr('review.failed')}</p><div className="row"><button className="main" onClick={() => setTries(tries + 1)}>{tr('review.retry')}</button></div></>
-        : review.done < review.total && <p className="analysing" role="status">{tr('review.analysing', { done: review.done, total: review.total })}</p>}
+        : review.done < review.total && <p className="analysing" role="status">{tr('review.analysing', { done: Math.max(progress, review.done), total: review.total })}</p>}
       <div className="review">
         <div>
           <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={shown ? arrowsFor(shown, best, before) : []} label={label} /></div>

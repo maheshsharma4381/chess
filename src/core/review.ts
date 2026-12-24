@@ -133,17 +133,18 @@ function momentsOf(color: Color, moves: Counted[], fens: string[], evals: (Line[
   return [...new Set(plies)].sort((a, b) => a - b);
 }
 
-function summarise(color: Color, moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): PlayerSummary {
+/** Moments and the weakness wait for the `complete` analysis: they are slow to find and would change as it goes on. */
+function summarise(color: Color, moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[], complete: boolean): PlayerSummary {
   const byPhase: Partial<Record<GamePhase, number[]>> = {};
   const scores = moves.map(m => moveAccuracy(m.loss));
   moves.forEach((m, i) => (byPhase[phase(fens[m.ply]!, m.ply)] ??= []).push(scores[i]!));
   const phases: PlayerSummary['phases'] = {};
   for (const [p, xs] of Object.entries(byPhase) as [GamePhase, number[]][]) if (xs.length >= 3) phases[p] = mean(xs);
-  const weakness = weaknessOf(moves, fens, evals);
+  const weakness = complete ? weaknessOf(moves, fens, evals) : null;
   return {
     accuracy: scores.length ? mean(scores) : null,
     phases,
-    moments: momentsOf(color, moves, fens, evals),
+    moments: complete ? momentsOf(color, moves, fens, evals) : [],
     weakness: weakness?.id ?? null,
     // One rook ending among them is enough to practise rook endings.
     theme: weakness ? themeFor(weakness.id, weakness.fens.find(hasRook)) : null
@@ -173,10 +174,26 @@ export function buildReview(r: GameRecord): Review {
     return move;
   });
 
-  const players: Review['players'] = {};
-  for (const c of r.side ? [r.side] : (['w', 'b'] as const)) players[c] = summarise(c, counted[c], fens, evals);
   const needed = [...evals, ...[...attempts.values()].map(a => a.after)];
-  return { moves, fens, players, done: needed.filter(e => e !== undefined).length, total: needed.length };
+  const done = needed.filter(e => e !== undefined).length, total = needed.length;
+  const players: Review['players'] = {};
+  for (const c of r.side ? [r.side] : (['w', 'b'] as const)) players[c] = summarise(c, counted[c], fens, evals, done === total);
+  return { moves, fens, players, done, total };
+}
+
+/** The players' accuracy from a review, as it is stored on the record. */
+export const accuraciesOf = ({ players }: Review): NonNullable<GameRecord['accuracy']> =>
+  Object.fromEntries(Object.entries(players).map(([color, p]) => [color, p.accuracy]));
+
+/**
+ * The players' accuracy; null until the game is fully analysed. A record from before it was stored has it worked out
+ * once and put on the record, which is saved with the next save.
+ */
+export function accuracyOf(g: GameRecord): GameRecord['accuracy'] | null {
+  if (g.accuracy) return g.accuracy;
+  if (!g.evals) return null;
+  const review = buildReview(g);
+  return review.done === review.total ? (g.accuracy = accuraciesOf(review)) : null;
 }
 
 const GOOD_MARKS: Mark[] = ['great', 'good', 'ok'];
@@ -211,11 +228,7 @@ export function whyText(r: GameRecord, rv: Review, ply: number, lang: Lang, atte
 
 /** How much the child's accuracy rose since the previous fully analysed game they played; null when it did not. */
 export function accuracyGain(games: GameRecord[], id: string): number | null {
-  const accuracy = (g: GameRecord): number | null => {
-    if (!g.side) return null;
-    const review = buildReview(g);
-    return review.done === review.total ? review.players[g.side]!.accuracy : null;
-  };
+  const accuracy = (g: GameRecord): number | null => (g.side ? accuracyOf(g)?.[g.side] ?? null : null);
   const i = games.findIndex(g => g.id === id);
   const now = i < 0 ? null : accuracy(games[i]!);
   if (now === null) return null;
