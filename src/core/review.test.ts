@@ -1,0 +1,212 @@
+import { describe, test, expect } from 'vitest';
+import { Chess } from 'chess.js';
+import { accuracyGain, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor } from './review.ts';
+import { judge } from './judge.ts';
+import type { GameRecord, Line } from './types.ts';
+
+/** Engine lines with the given win chance for the side to move; `best` is the first move. */
+const line = (w: number, best = 'a1a1'): Line => ({ cp: -Math.log(100 / w - 1) / 0.00368208, pv: [best] });
+const L = (w: number, best?: string): Line[] => [line(w, best)];
+/** Evals from White's win chance for each position. */
+const fromWhite = (ws: number[]): Line[][] => ws.map((w, i) => L(i % 2 ? 100 - w : w));
+
+const rec = (pgn: string, extra: Partial<GameRecord> = {}): GameRecord =>
+  ({ id: 'g', date: 1, pgn, side: 'w', opp: 1, result: 'draw', attempts: [], ...extra });
+
+const ITALIAN = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5';
+
+describe('markOf and moveAccuracy', () => {
+  test('markOf thresholds', () => {
+    expect(markOf(0, true)).toBe('great');
+    expect(markOf(2.9, false)).toBe('good');
+    expect(markOf(3, false)).toBe('ok');
+    expect(markOf(7, false)).toBe('inaccuracy');
+    expect(markOf(11.9, false)).toBe('inaccuracy');
+    expect(markOf(12, false)).toBe('mistake');
+    expect(markOf(24.9, false)).toBe('mistake');
+    expect(markOf(25, false)).toBe('blunder');
+    expect(markOf(12, true)).toBe('mistake');
+  });
+  test('moveAccuracy', () => {
+    expect(moveAccuracy(0)).toBe(100);
+    expect(moveAccuracy(25)).toBe(37);
+    expect(moveAccuracy(12)).toBe(62);
+    expect(moveAccuracy(1000)).toBe(0);
+  });
+});
+
+describe('positionsToAnalyse', () => {
+  test('lists every position and every attempt after-position', () => {
+    const r = rec(ITALIAN, { attempts: [{ ply: 4, uci: 'f3g5', san: 'Ng5' }] });
+    const list = positionsToAnalyse(r);
+    expect(list.map(p => p.key)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'a4']);
+    expect(list[0]!.fen).toBe(new Chess().fen());
+    const g = new Chess();
+    for (const m of ['e4', 'e5', 'Nf3', 'Nc6', 'Ng5']) g.move(m);
+    expect(list[7]!.fen).toBe(g.fen());
+  });
+});
+
+describe('buildReview', () => {
+  test('loss and great come from judge', () => {
+    const evals: Line[][] = [
+      [line(55, 'e2e4'), line(30, 'd2d4')], L(45, 'c7c5'), L(65, 'g1f3'), L(40, 'b8c6'), L(60, 'f1b5'), L(42, 'g8f6'), L(58)
+    ];
+    const r = buildReview(rec(ITALIAN, { evals }));
+    r.moves.forEach((m, i) => expect(m.loss).toBeCloseTo(judge(evals[i]!, m.uci, evals[i + 1]!).loss, 8));
+    expect(r.moves[0]!.mark).toBe('great');
+    expect(r.moves[2]!.mark).toBe('good');
+    expect(r.moves[1]!.san).toBe('e5');
+    expect(r.moves[1]!.color).toBe('b');
+    expect(r.moves[1]!.best).toEqual({ uci: 'c7c5', san: 'c5' });
+    expect([r.done, r.total]).toEqual([7, 7]);
+    expect(r.fens).toHaveLength(7);
+  });
+
+  test('players: only the child in a coach game, both in a friend game', () => {
+    const evals = fromWhite([50, 50, 50, 50, 50, 50, 50]);
+    expect(Object.keys(buildReview(rec(ITALIAN, { evals, side: 'b' })).players)).toEqual(['b']);
+    expect(Object.keys(buildReview(rec(ITALIAN, { evals, side: null, opp: 'friend' })).players)).toEqual(['w', 'b']);
+  });
+
+  test('final checkmate is not a loss', () => {
+    const evals = [L(50), L(50), L(50), L(99, 'd8h4'), null];
+    const r = buildReview(rec('1. f3 e5 2. g4 Qh4#', { side: 'b', evals }));
+    expect(r.moves[3]!.loss).toBe(0);
+    expect(r.moves[3]!.mark).toBe('good');
+    expect(r.done).toBe(5);
+  });
+
+  test('a move into stalemate from a winning position is a loss', () => {
+    const start = '7k/8/6K1/8/8/8/5Q2/8 w - - 0 1';
+    const r = buildReview(rec('1. Qf7', { start, evals: [L(90, 'f2f8'), null] }));
+    expect(r.moves[0]!.loss).toBeCloseTo(40, 8);
+    expect(r.moves[0]!.mark).toBe('blunder');
+  });
+
+  test('start FEN is used, with or without PGN headers', () => {
+    const start = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+    const g = new Chess(start);
+    g.move('e4');
+    for (const pgn of [g.pgn(), '1. e4']) {
+      const r = buildReview(rec(pgn, { start }));
+      expect(r.fens).toEqual([start, g.fen()]);
+      expect(r.moves[0]!.san).toBe('e4');
+    }
+  });
+
+  test('attempt replaces the move for accuracy and moments, not in the list', () => {
+    const evals = fromWhite([50, 50, 50, 50, 50, 50, 50]);
+    // The opponent wins 80 after Ng5, so White dropped from 50 to 20.
+    const r = buildReview(rec(ITALIAN, { evals, attempts: [{ ply: 4, uci: 'f3g5', san: 'Ng5', after: L(80) }] }));
+    const m = r.moves[4]!;
+    expect(m.san).toBe('Bc4');
+    expect(m.mark).toBe('good');
+    expect(m.attempt).toMatchObject({ san: 'Ng5', uci: 'f3g5', mark: 'blunder' });
+    expect(m.attempt!.loss).toBeCloseTo(30, 8);
+    expect(r.players.w!.accuracy).toBe(Math.round((100 + 100 + moveAccuracy(30)) / 3));
+    expect(r.players.w!.moments).toContain(4);
+    expect([r.done, r.total]).toEqual([8, 8]);
+  });
+
+  test('an attempt that is not analysed yet leaves that move out of accuracy', () => {
+    const evals = fromWhite([50, 50, 50, 50, 50, 50, 50]);
+    const r = buildReview(rec(ITALIAN, { evals, attempts: [{ ply: 4, uci: 'f3g5', san: 'Ng5' }] }));
+    expect(r.moves[4]!.attempt).toMatchObject({ mark: null, loss: null });
+    expect(r.players.w!.accuracy).toBe(100);
+    expect(r.done).toBeLessThan(r.total);
+  });
+
+  test('phases need 3 moves', () => {
+    const four = buildReview(rec('1. e4 e5 2. Nf3 Nc6', { evals: fromWhite([50, 50, 50, 50, 50]) }));
+    expect(four.players.w!.phases).toEqual({});
+    const six = buildReview(rec(ITALIAN, { evals: fromWhite([50, 50, 50, 50, 50, 50, 50]) }));
+    expect(six.players.w!.phases).toEqual({ opening: 100 });
+  });
+
+  const EIGHT = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6';
+
+  test('moments: worst, turning point and a great move, in game order', () => {
+    // White: ply 2 crosses below 50 (loss 15), ply 4 is the only good move, ply 6 is the worst (loss 30).
+    const evals = fromWhite([55, 55, 55, 40, 40, 40, 40, 10, 10]);
+    evals[4] = [line(40, 'f1c4'), line(10, 'd2d4')];
+    const p = buildReview(rec(EIGHT, { evals })).players.w!;
+    expect(p.moments).toEqual([2, 4, 6]);
+  });
+
+  test('moments: no turning point when the player recovered, or it is the worst move', () => {
+    const back = buildReview(rec(EIGHT, { evals: fromWhite([55, 55, 55, 45, 45, 60, 60, 60, 60]) }));
+    expect(back.players.w!.moments).toEqual([2]);
+    const same = buildReview(rec(EIGHT, { evals: fromWhite([55, 55, 55, 20, 20, 20, 20, 20, 20]) }));
+    // Ply 2 is both the worst and the turning point; ply 4 is the good move found while behind.
+    expect(same.players.w!.moments).toEqual([2, 4]);
+  });
+
+  test('moments: a good move in a hard position, only below 40', () => {
+    const hard = buildReview(rec(EIGHT, { evals: fromWhite([45, 45, 35, 35, 30, 30, 38, 38, 38]) }));
+    expect(hard.players.w!.moments).toEqual([4]);
+    const easy = buildReview(rec(EIGHT, { evals: fromWhite([50, 50, 50, 50, 50, 50, 50, 50, 50]) }));
+    expect(easy.players.w!.moments).toEqual([]);
+  });
+
+  test('weakness: a tie goes to the higher priority, and gives a theme', () => {
+    // 3. Nxe5 leaves the knight to Nxe5: "hangs" and "moved twice" once each.
+    const evals = [L(50), L(50), L(50), L(50), L(55, 'd2d4'), L(80, 'c6e5'), L(20)];
+    const p = buildReview(rec('1. e4 e5 2. Nf3 Nc6 3. Nxe5 Nxe5', { evals })).players.w!;
+    expect(p.weakness).toBe('hangs');
+    expect(p.theme).toBe('hangingPiece');
+  });
+
+  test('weakness: the most frequent fact wins over priority', () => {
+    const evals = [L(50), L(50), L(60, 'd2d4'), L(60, 'a7a6'), L(60, 'd2d4'), L(60, 'a6a5'), L(60, 'd2d4'), L(80, 'f8c5'), L(20)];
+    const p = buildReview(rec('1. Nf3 e6 2. Ng5 a6 3. Ne4 a5 4. Nc5 Bxc5', { evals })).players.w!;
+    expect(p.weakness).toBe('movedTwiceInOpening');
+    expect(p.theme).toBeNull();
+  });
+
+  test('themeFor', () => {
+    expect(themeFor('hangs')).toBe('hangingPiece');
+    expect(themeFor('allowsFork')).toBe('fork');
+    expect(themeFor('missesFork')).toBe('fork');
+    expect(themeFor('missesPin')).toBe('pin');
+    expect(themeFor('breaksPin')).toBe('pin');
+    expect(themeFor('allowsMate')).toBe('mateIn1');
+    expect(themeFor('missesMate')).toBe('mateIn2');
+    expect(themeFor('backRankWeak')).toBe('backRankMate');
+    expect(themeFor('kingInactiveInEndgame')).toBe('pawnEndgame');
+    expect(themeFor('losesOpposition')).toBe('pawnEndgame');
+    expect(themeFor('passedPawn')).toBe('pawnEndgame');
+    expect(themeFor('earlyQueen')).toBeNull();
+  });
+
+  test('partial evals', () => {
+    const r = buildReview(rec(ITALIAN, { evals: [L(50), L(50), L(50)] }));
+    expect(r.moves.map(m => m.mark)).toEqual(['good', 'good', null, null, null, null]);
+    expect(r.moves[2]!.loss).toBeNull();
+    expect(r.moves[3]!.best).toBeNull();
+    expect(r.players.w!.accuracy).toBe(100);
+    expect([r.done, r.total]).toEqual([3, 7]);
+    const none = buildReview(rec(ITALIAN));
+    expect(none.players.w).toEqual({ accuracy: null, phases: {}, moments: [], weakness: null, theme: null });
+  });
+});
+
+describe('accuracyGain', () => {
+  const good = fromWhite([50, 50, 50, 50, 50, 50, 50]);
+  const bad = fromWhite([50, 50, 50, 50, 50, 20, 20]);
+  const game = (id: string, evals: Line[][], extra: Partial<GameRecord> = {}) => rec(ITALIAN, { id, evals, ...extra });
+
+  test('compares with the previous fully analysed game the child played', () => {
+    const games = [game('now', good), game('friend', good, { side: null, opp: 'friend' }), game('half', good.slice(0, 3)), game('old', bad)];
+    const acc = (g: GameRecord) => buildReview(g).players.w!.accuracy!;
+    expect(accuracyGain(games, 'now')).toBe(acc(games[0]!) - acc(games[3]!));
+    expect(accuracyGain(games, 'now')).toBeGreaterThan(0);
+  });
+  test('null when there is nothing earlier, no gain, or this game is not ready', () => {
+    expect(accuracyGain([game('now', good)], 'now')).toBeNull();
+    expect(accuracyGain([game('now', bad), game('old', good)], 'now')).toBeNull();
+    expect(accuracyGain([game('now', good), game('old', good)], 'now')).toBeNull();
+    expect(accuracyGain([game('now', good.slice(0, 3)), game('old', bad)], 'now')).toBeNull();
+    expect(accuracyGain([game('now', good)], 'gone')).toBeNull();
+  });
+});

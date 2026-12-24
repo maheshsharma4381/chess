@@ -1,0 +1,184 @@
+// The game review: marks, accuracy, key moments and where to improve, from the saved game and its engine lines. Pure logic.
+import { Chess } from 'chess.js';
+import { facts, PRIORITY, type FactId } from './facts.ts';
+import { judge, phase, SLIP_LOSS, toSan, uciMove, win } from './judge.ts';
+import type { Attempt, Color, GamePhase, GameRecord, Line } from './types.ts';
+
+export type Mark = 'great' | 'good' | 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
+
+/** Losses of win chance from which a move is no longer good, no longer ok, and a blunder. */
+const OK_LOSS = 3, INACCURACY_LOSS = 7, BLUNDER_LOSS = 25;
+
+export function markOf(loss: number, great: boolean): Mark {
+  if (great && loss < SLIP_LOSS) return 'great';
+  if (loss < OK_LOSS) return 'good';
+  if (loss < INACCURACY_LOSS) return 'ok';
+  if (loss < SLIP_LOSS) return 'inaccuracy';
+  return loss < BLUNDER_LOSS ? 'mistake' : 'blunder';
+}
+
+/** Score 0..100 of one move from the win chance it lost. */
+export const moveAccuracy = (loss: number): number => Math.round(100 * Math.exp(-loss / 25));
+
+export interface ReviewMove {
+  ply: number; color: Color; san: string; uci: string;
+  /** null until the positions before and after are analysed. */
+  mark: Mark | null; loss: number | null;
+  best: { uci: string; san: string } | null;
+  /** The child's first try here, which the coach took back. */
+  attempt?: { san: string; uci: string; mark: Mark | null; loss: number | null };
+}
+export interface PlayerSummary { accuracy: number | null; phases: Partial<Record<GamePhase, number>>; moments: number[]; weakness: FactId | null; theme: string | null }
+export interface Review { moves: ReviewMove[]; fens: string[]; players: Partial<Record<Color, PlayerSummary>>; done: number; total: number }
+
+function replay(r: GameRecord) {
+  const g = new Chess();
+  // A game from another start needs it in the PGN; add the headers when the PGN has none.
+  g.loadPgn(r.start && !r.pgn.includes('[FEN ') ? `[SetUp "1"]\n[FEN "${r.start}"]\n\n${r.pgn}` : r.pgn);
+  const history = g.history({ verbose: true });
+  const fens = [history[0]?.before ?? r.start ?? g.fen(), ...history.map(m => m.after)];
+  return { history, fens };
+}
+
+/** The first attempt at each played position. */
+function attemptsOf(r: GameRecord, plies: number): Map<number, Attempt> {
+  const out = new Map<number, Attempt>();
+  for (const a of r.attempts) if (a.ply < plies && !out.has(a.ply)) out.set(a.ply, a);
+  return out;
+}
+
+const after = (fen: string, uci: string): string => new Chess(fen).move(uciMove(uci)).after;
+
+/** Every position the review needs the engine for: `p<i>` on the played line, `a<ply>` after an attempt. */
+export function positionsToAnalyse(r: GameRecord): { key: string; fen: string }[] {
+  const { fens } = replay(r);
+  return [
+    ...fens.map((fen, i) => ({ key: `p${i}`, fen })),
+    ...[...attemptsOf(r, fens.length - 1).values()].map(a => ({ key: `a${a.ply}`, fen: after(fens[a.ply]!, a.uci) }))
+  ];
+}
+
+/**
+ * The loss of one move; null until both positions are analysed.
+ * `reply` is null when the game ended with the move: no lines to judge it by.
+ */
+function assess(before: Line[] | null | undefined, uci: string, reply: Line[] | null | undefined, fenAfter: string) {
+  if (!before || reply === undefined) return null;
+  const j = judge(before, uci, reply);
+  // judge() takes a missing reply as "nothing lost", which is right for checkmate but not for a draw.
+  const loss = reply === null && !new Chess(fenAfter).isCheckmate() ? Math.max(0, j.best - 50) : j.loss;
+  return { loss, mark: markOf(loss, j.kind === 'great') };
+}
+
+/** The win chance of `color` in position i; undefined until it is analysed. */
+function winFor(color: Color, fen: string, lines: Line[] | null | undefined): number | undefined {
+  if (lines === undefined) return undefined;
+  const turn = fen.split(' ')[1];
+  const top = lines?.[0];
+  const w = top ? win(top) : new Chess(fen).isCheckmate() ? 0 : 50;
+  return turn === color ? w : 100 - w;
+}
+
+/** A move as it counts for the player: the first attempt where there is one. */
+interface Counted { ply: number; uci: string; mark: Mark; loss: number; reply: Line[] | null; taken: boolean }
+
+const THEMES: Partial<Record<FactId, string>> = {
+  hangs: 'hangingPiece', allowsFork: 'fork', missesFork: 'fork', missesPin: 'pin', breaksPin: 'pin', allowsMate: 'mateIn1',
+  missesMate: 'mateIn2', backRankWeak: 'backRankMate', kingInactiveInEndgame: 'pawnEndgame', losesOpposition: 'pawnEndgame', passedPawn: 'pawnEndgame'
+};
+
+/** The puzzle theme that practises a fact, if we have one. */
+export const themeFor = (id: FactId): string | null => THEMES[id] ?? null;
+
+/** Facts that describe the position, not what the player did wrong. */
+const NOT_A_WEAKNESS: FactId[] = ['threat', 'bestMove', 'worstPiece'];
+
+const mean = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+
+function weaknessOf(moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): FactId | null {
+  const count = new Map<FactId, number>();
+  for (const m of moves.filter(m => m.loss >= SLIP_LOSS)) {
+    for (const f of facts({ fen: fens[m.ply]!, move: m.uci, before: evals[m.ply]!, after: m.reply, ply: m.ply })) {
+      if (!NOT_A_WEAKNESS.includes(f.id)) count.set(f.id, (count.get(f.id) ?? 0) + 1);
+    }
+  }
+  return [...count].sort(([a, n], [b, k]) => k - n || PRIORITY[b] - PRIORITY[a])[0]?.[0] ?? null;
+}
+
+/** The worst move, the turning point and a good move: plies in game order. */
+function momentsOf(color: Color, moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): number[] {
+  const wins = fens.map((fen, i) => winFor(color, fen, evals[i]));
+  const worst = moves.filter(m => m.loss >= INACCURACY_LOSS).sort((a, b) => b.loss - a.loss)[0];
+
+  // The move from the last position where the player was not behind. A taken-back move did not turn the game.
+  const turning = moves.find(m => !m.taken && (wins[m.ply] ?? 0) >= 50 && wins.slice(m.ply + 1).every(w => w !== undefined && w < 50));
+
+  const hardest = (mark: Mark) => moves.filter(m => m.mark === mark).sort((a, b) => wins[a.ply]! - wins[b.ply]!)[0];
+  const good = hardest('good');
+  const best = hardest('great') ?? (good && wins[good.ply]! < 40 ? good : undefined);
+
+  const plies = [worst, turning, best].flatMap(m => (m ? [m.ply] : []));
+  return [...new Set(plies)].sort((a, b) => a - b);
+}
+
+function summarise(color: Color, moves: Counted[], fens: string[], evals: (Line[] | null | undefined)[]): PlayerSummary {
+  const byPhase: Partial<Record<GamePhase, number[]>> = {};
+  for (const m of moves) (byPhase[phase(fens[m.ply]!, m.ply)] ??= []).push(moveAccuracy(m.loss));
+  const phases: PlayerSummary['phases'] = {};
+  for (const [p, xs] of Object.entries(byPhase) as [GamePhase, number[]][]) if (xs.length >= 3) phases[p] = mean(xs);
+  const weakness = weaknessOf(moves, fens, evals);
+  return {
+    accuracy: moves.length ? mean(moves.map(m => moveAccuracy(m.loss))) : null,
+    phases,
+    moments: momentsOf(color, moves, fens, evals),
+    weakness,
+    theme: weakness && themeFor(weakness)
+  };
+}
+
+export function buildReview(r: GameRecord): Review {
+  const { history, fens } = replay(r);
+  const evals: (Line[] | null | undefined)[] = fens.map((_, i) => r.evals?.[i]);
+  const attempts = attemptsOf(r, history.length);
+  const counted: Record<Color, Counted[]> = { w: [], b: [] };
+
+  const moves = history.map((h, ply): ReviewMove => {
+    const bestUci = evals[ply]?.[0]?.pv[0];
+    const bestSan = bestUci ? toSan(fens[ply]!, [bestUci])[0] : undefined;
+    const played = assess(evals[ply], h.lan, evals[ply + 1], h.after);
+    const move: ReviewMove = {
+      ply, color: h.color, san: h.san, uci: h.lan, mark: played?.mark ?? null, loss: played?.loss ?? null,
+      best: bestUci && bestSan ? { uci: bestUci, san: bestSan } : null
+    };
+    const a = attempts.get(ply);
+    const tried = a && assess(evals[ply], a.uci, a.after, after(fens[ply]!, a.uci));
+    if (a) move.attempt = { san: a.san, uci: a.uci, mark: tried?.mark ?? null, loss: tried?.loss ?? null };
+
+    const counts = a ? tried : played;
+    if (counts) counted[h.color].push({ ply, uci: a?.uci ?? h.lan, ...counts, reply: (a ? a.after : evals[ply + 1])!, taken: !!a });
+    return move;
+  });
+
+  const players: Review['players'] = {};
+  for (const c of r.side ? [r.side] : (['w', 'b'] as const)) players[c] = summarise(c, counted[c], fens, evals);
+  const needed = [...evals, ...[...attempts.values()].map(a => a.after)];
+  return { moves, fens, players, done: needed.filter(e => e !== undefined).length, total: needed.length };
+}
+
+/** How much the child's accuracy rose since the previous fully analysed game they played; null when it did not. */
+export function accuracyGain(games: GameRecord[], id: string): number | null {
+  const accuracy = (g: GameRecord): number | null => {
+    if (!g.side) return null;
+    const review = buildReview(g);
+    return review.done === review.total ? review.players[g.side]!.accuracy : null;
+  };
+  const i = games.findIndex(g => g.id === id);
+  const now = i < 0 ? null : accuracy(games[i]!);
+  if (now === null) return null;
+  // Newest first, so the earlier games follow.
+  for (const g of games.slice(i + 1)) {
+    const before = accuracy(g);
+    if (before !== null) return now > before ? now - before : null;
+  }
+  return null;
+}
