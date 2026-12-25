@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../core/types.ts';
 import { fresh } from '../core/srs.ts';
+import { gameById } from '../core/games.ts';
 import { t } from '../content/i18n/index.ts';
 import { idbStore, newProfile, MAX_PROFILES, type Avatar, type Profile as Child, type ProfileList, type Store } from '../data/store.ts';
 import { Session, type Options, type Result } from '../play/session.ts';
@@ -19,9 +20,14 @@ import { Settings } from './screens/Settings.tsx';
 import { Licences, Privacy } from './screens/Info.tsx';
 import { Puzzles } from './screens/Puzzles.tsx';
 import { Openings } from './screens/Openings.tsx';
+import { ReviewMissing } from './screens/ReviewMissing.tsx';
+import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings'];
+// Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
+const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
+
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
 
 export interface Platform {
@@ -38,6 +44,11 @@ export function App({ platform }: { platform: Platform }) {
   const [tick, setTick] = useState(0);
   const [hash, setHash] = useState<Route>(readHash);
   const [result, setResult] = useState<Result | null>(null);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const reviewFrom = useRef<'result' | 'profile'>('profile');
+  const reviewView = useRef<View | null>(null);
+  // Set while the browser is on its way back to the review, so that a second Escape does not go back twice.
+  const returning = useRef(false);
   const [voiceOk, setVoiceOk] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const s = state.current;
@@ -58,7 +69,9 @@ export function App({ platform }: { platform: Platform }) {
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
-    if (r === 'board' && location.hash.slice(1) === 'result') location.replace('#board');
+    // "Try it yourself" goes back over its history entry, so the browser's back needs no extra press afterwards.
+    if (r === 'review' && location.hash === '#board') { if (!returning.current) { returning.current = true; history.back(); } }
+    else if (r === 'board' && location.hash.slice(1) === 'result') location.replace('#board');
     else location.hash = r;
   }, []);
 
@@ -75,7 +88,11 @@ export function App({ platform }: { platform: Platform }) {
       await new Promise(r => setTimeout(r, Math.min(6000, 1200 + text.length * 35)));
     },
     stopSpeech: () => platform.voice.stop(),
-    done: r => { setResult(r); go('result'); },
+    done: r => {
+      // "Try it yourself" goes back to its review, not to a result screen.
+      if (r.kind === 'fix' && r.reviewId) { setReviewId(r.reviewId); go('review'); return; }
+      setResult(r); go('result');
+    },
     leave: () => go('home'),
     openingName
   }), [platform, save, go]);
@@ -98,14 +115,15 @@ export function App({ platform }: { platform: Platform }) {
   }, [store]);
 
   useEffect(() => {
-    const on = () => { const r = readHash(); setHash(r); if (r !== 'board') session.stop(); };
+    const on = () => { const r = readHash(); returning.current = false; setHash(r); if (r !== 'board') session.stop(); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, [session]);
 
   const back = useCallback(() => {
     if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
-    const to = backFrom(routeRef.current, origin.current);
+    // Giving up on "try it yourself" also goes back to the review.
+    const to = routeRef.current === 'board' && session.opts.reviewId ? 'review' : backFrom(routeRef.current, origin.current, reviewFrom.current);
     if (!to) return false;
     session.stop(); go(to); return true;
   }, [session, go]);
@@ -143,7 +161,7 @@ export function App({ platform }: { platform: Platform }) {
     session.stop();
     profileId.current = p.current;
     Object.assign(state.current, x);
-    setProfiles(p); setResult(null); setVersion(v => v + 1);
+    setProfiles(p); setResult(null); setReviewId(null); setVersion(v => v + 1);
     origin.current = 'home'; go('home');
   }, [session, go]);
   // Storage that fails leaves the child on the current profile, with nothing overwritten.
@@ -211,17 +229,25 @@ export function App({ platform }: { platform: Platform }) {
     await store.remove(id);
   }), [store, move, open]);
 
-  const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; setResult(null); void session.begin(o); go('board'); }, [session, go]);
+  const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
-  const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : hash === 'board' && !session.active ? 'home' : hash === 'result' && !result ? 'home' : hash;
+  const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
+  const pin = useCallback(() => {
+    const id = profileId.current, same = () => profileId.current === id;
+    return { same, save: () => { if (same()) update(); } };
+  }, [update]);
+
+  // A screen with nothing to show (a reload, or a typed address) is the home screen.
+  const empty = (hash === 'board' && !session.active) || (hash === 'result' && !result) || (hash === 'review' && !(reviewId && gameById(s, reviewId)));
+  const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;
   const me: Child = profiles.list.find(p => p.id === profiles.current) ?? { id: '', name: t(s.lang, 'ui.player', { n: 1 }), avatar: { piece: 'n', colour: 'gold' } };
   const ctx: Ctx = {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
-    voiceOk, micOk, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
+    voiceOk, micOk, engine: platform.engine, reviewId, openReview, reviewView, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
   };
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);
@@ -233,11 +259,11 @@ export function App({ platform }: { platform: Platform }) {
   }, [route]);
 
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review }[route];
   return (
     <AppCtx.Provider value={ctx}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}
-      <Screen />
+      <Suspense fallback={<p className="page" aria-busy="true">{ctx.tr('ui.loading')}</p>}><Screen /></Suspense>
     </AppCtx.Provider>
   );
 }

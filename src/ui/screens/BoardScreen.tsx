@@ -166,6 +166,8 @@ export function BoardScreen() {
   const state = listening ? 'hear' : session.mood === 'idle' ? '' : session.mood;
   const showCap = s.captions || !voiceOk;
   const tools = listening || typing;
+  // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
+  const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
 
   return (
     <div id="game" data-s={state} onPointerDown={e => { onBoard.current = !!(e.target as HTMLElement).closest('#board'); }} onClick={e => {
@@ -175,8 +177,8 @@ export function BoardScreen() {
     }}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       <div id="tools" hidden={!tools}>
-        <button className="exit" aria-label={tr('ui.backTo', { tab: tr('ui.tabs.' + origin) })} onClick={() => { stopTools(); leave(); }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{tr('ui.tabs.' + origin)}
+        <button className="exit" aria-label={tr('ui.backTo', { tab: place })} onClick={() => { stopTools(); leave(); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{place}
         </button>
         <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>

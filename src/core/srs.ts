@@ -11,7 +11,7 @@ export const today = (d = new Date()): number => Math.floor((d.getTime() - d.get
 
 export const fresh = (): AppState => ({
   ready: false, greeted: false, lang: 'hi', start: 0, level: 1, talk: 'normal', captions: false, rate: 1, voiceName: '', adapt: true,
-  wood: 'walnut', set: 'chessnut', done: {}, slips: [], log: {}, skill: {}, game: null,
+  wood: 'walnut', set: 'chessnut', done: {}, slips: [], log: {}, skill: {}, game: null, games: [],
   puzzles: { rating: 800, solved: 0, tried: 0, seen: [] },
   rating: { value: 400, games: 0, history: [] }, xp: 0, badges: {}, wins: [0, 0, 0, 0],
   board3d: true, sounds: true, noHelp: false

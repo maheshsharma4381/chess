@@ -23,3 +23,8 @@ test('after deleting a profile, switch to a remaining one, or start fresh', () =
   expect(afterDelete([p('a'), p('b')], 'b', 'a')).toBe('a');
   expect(afterDelete([p('a')], 'a', 'a')).toBeNull();
 });
+test('game review goes back to where it was opened, and lights no tab', () => {
+  expect(backFrom('review', 'home', 'profile')).toBe('profile');
+  expect(backFrom('review', 'play', 'result')).toBe('result');
+  expect(tabOf('review')).toBeNull();
+});

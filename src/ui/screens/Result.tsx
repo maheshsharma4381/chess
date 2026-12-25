@@ -5,13 +5,17 @@ import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 export function ResultScreen() {
-  const { s, lang, tr, result: r, start, go, session } = useApp();
+  const { s, lang, tr, result: r, start, go, openReview } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
   const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
+  // A finished game that was kept can be reviewed; then that is the main thing to do next.
+  const gameId = r.kind === 'game' || r.kind === 'friend' ? r.gameId : undefined;
+  const review = gameId && <button className="main" onClick={() => openReview(gameId, 'result')}>{tr('ui.review')}</button>;
+  const main = review ? undefined : 'main';
   // The row of buttons comes after any new badges, so a child sees the badge before tapping on.
-  let body, row, board = <MiniBoard />, extra = null;
+  let body, row, board = <MiniBoard />;
 
   if (r.kind === 'lesson') {
     const L = LESSONS[r.id]!, n = nextLesson(s), rec = !!L.line && !r.recall;
@@ -47,7 +51,7 @@ export function ResultScreen() {
     body = <>
       <h1>{r.winner ? tr('ui.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1>
     </>;
-    row = <div className="row"><button className="main" onClick={() => start({ mode: 'friend', flip: session.opts.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
+    row = <div className="row">{review}<button className={main} onClick={() => start({ mode: 'friend', flip: r.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
     board = <MiniBoard fen={r.fen} />;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
@@ -61,28 +65,17 @@ export function ResultScreen() {
         {/* Rounding can leave a helped gain at 0: "a little less" would confuse then. */}
         {rt.helped && rt.delta > 0 && ' ' + tr('ui.rateHelped')}
       </p>}
-      <p>{tr('ui.gameN', { n: r.slips.length })}</p>
+      {/* A lesson that ended the game keeps neither the moves nor a review, so there is nothing to point to. */}
+      {gameId && <p>{tr('ui.gameN', { n: r.slips.length })}</p>}
     </>;
     row = <div className="row">
-        {r.id ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id! })}>{tr('ui.again')}</button>
-          : d ? <button className="main" onClick={() => start({ mode: 'fix', fen: due(s)[0]!.fen })}>{tr('ui.fixNow')}</button>
-            : <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.newGame')}</button>}
+        {review}
+        {r.id ? <button className={main} onClick={() => start({ mode: 'learn', id: r.id! })}>{tr('ui.again')}</button>
+          : d ? <button className={main} onClick={() => start({ mode: 'fix', fen: due(s)[0]!.fen })}>{tr('ui.fixNow')}</button>
+            : <button className={main} onClick={() => start({ mode: 'free' })}>{tr('ui.newGame')}</button>}
         {home}
       </div>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
-    if (r.slips.length) extra = (
-      <section className="moments">
-        {r.slips.slice(0, 6).map((m, i) => {
-          const text = tr('ui.momentLabel', { played: m.playedSan, best: m.bestSan });
-          return (
-            <figure key={i}>
-              <MiniBoard fen={m.fen} side={r.side} arrows={[[...m.played, '#d63a2e'], [...m.best, '#2f9e6e']]} label={text} />
-              <figcaption>{text}</figcaption>
-            </figure>
-          );
-        })}
-      </section>
-    );
   }
   const badges = 'badges' in r && r.badges && (
     <>
@@ -90,5 +83,5 @@ export function ResultScreen() {
       <ul className="newb">{r.badges.map(id => <li key={id}><BadgeIcon id={id} earned />{tr(`badges.${id}.name`)}</li>)}</ul>
     </>
   );
-  return <><main id="main" className="tabbed"><section className="hero"><div>{body}{badges}{row}</div>{board}</section>{extra}</main><Tabs here={null} /></>;
+  return <><main id="main" className="tabbed"><section className="hero"><div>{body}{badges}{row}</div>{board}</section></main><Tabs here={null} /></>;
 }

@@ -76,6 +76,22 @@
       "say": ["Your king left its home without castling and now stays in the centre. Castle early to keep the king safe.", "Walking the king loses the right to castle. In the opening, the king is safest after castling.", "A king in the middle can be attacked from many sides. Castle first, then attack."],
       "ask": ["Is your king safe in the middle?", "Can you still castle after this move?", "Where is the king safest in the opening?"]
     },
+    "winsMaterial": {
+      "say": ["This move wins the {piece} on {sq}.", "Taking the {piece} on {sq} comes out ahead. Before every move, look for what can be captured.", "A good capture, the {piece} on {sq} is won."],
+      "ask": ["What did this move win on {sq}?", "Why was taking the {piece} on {sq} a good idea?", "Could the {piece} on {sq} be taken at a profit?"]
+    },
+    "makesFork": {
+      "say": ["From {to}, the {piece} attacks two pieces at once. That is called a fork.", "This {piece} move to {to} is a fork, two pieces are attacked together.", "A fork from {to}, the {piece} has two targets. Usually only one of them can be saved."],
+      "ask": ["How many pieces does the {piece} on {to} attack?", "Can you see both targets of the {piece} on {to}?", "What is it called when the {piece} on {to} attacks two pieces at once?"]
+    },
+    "givesMate": {
+      "say": ["This {piece} move to {to} is checkmate.", "Checkmate, with the {piece} going to {to}. The king has no way out.", "The {piece} goes to {to} and the game is won by checkmate."],
+      "ask": ["What happens to the king when the {piece} goes to {to}?", "Can the king escape after the {piece} goes to {to}?", "Why is the {piece} move to {to} the last move of the game?"]
+    },
+    "stopsThreat": {
+      "say": ["This move stops the threat to the {piece} on {sq}.", "The {piece} on {sq} could have been taken, and this move saw it. Looking for threats first is a great habit.", "Well defended, the {piece} on {sq} can no longer be won."],
+      "ask": ["What was threatening the {piece} on {sq}?", "How did this move help the {piece} on {sq}?", "Which threat to the {piece} on {sq} did this move stop?"]
+    },
     "threat": {
       "say": ["After this move I can play {move}. Before every move, ask what your opponent wants.", "My best answer is {move}. Always look at what my next move threatens.", "Here I would reply {move}. Check my strongest reply before you move."],
       "ask": ["What would I play after this move?", "What is my best answer to this move?", "What do I want to do next?"]
