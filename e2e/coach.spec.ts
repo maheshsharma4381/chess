@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame, openRow } from './helpers.ts';
 
 /** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -149,6 +149,29 @@ test('play has one main button and the strength sits in a chip', async ({ page }
   await tab(page, 'खेलो').click();
   await expect(page.locator('#main .main')).toHaveText('गेम जारी रखें');
   await expect(page.getByRole('button', { name: 'नया गेम', exact: true })).toBeVisible();
+});
+
+test('profile fits in about two screens and hides what is empty', async ({ page }) => {
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await onboard(page);
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await tab(page, 'प्रोफ़ाइल').click();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1700);
+  await expect(page.locator('summary', { hasText: 'पुराने गेम' })).toHaveCount(0);
+  await expect(page.locator('summary', { hasText: 'गेम रेटिंग' })).toHaveCount(0);
+  await expect(page.locator('summary', { hasText: 'पहेली रेटिंग' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'अगला बैज' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'इस हफ़्ते' })).toBeVisible();
+  await expect(page.locator('.badges li').first()).toBeHidden();
+  await openRow(page, 'सारे बैज');
+  await expect(page.locator('.badges li')).toHaveCount(13);
+  await expect(page.locator('.badges li').first()).toBeVisible();
+  await openRow(page, 'मम्मी');
+  await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
+  await expect(page.getByRole('button', { name: 'सेटिंग' })).toBeVisible();
 });
 
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {

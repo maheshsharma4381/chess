@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { GamePhase, GameRecord } from '../../core/types.ts';
 import { accuracyOf } from '../../core/review.ts';
 import { strength, week } from '../../core/srs.ts';
@@ -10,8 +10,27 @@ import { Avatar, AvatarPicker, BadgeIcon, Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
 
+/** How sure each part of the game is: the share of good moves in it. */
+function Skills() {
+  const { s, tr } = useApp();
+  return (
+    <>
+      <p>{tr('ui.skillN')}</p>
+      {PARTS.map(p => {
+        const name = tr('ui.stages.' + p), v = strength(s, p);
+        return (
+          <div className="bar" key={p}>
+            <span>{name}</span>
+            {v == null ? <em>{tr('ui.few')}</em> : <><div role="img" aria-label={`${name}: ${v}%`}><b style={{ width: `${v}%` }} /></div><strong>{v}%</strong></>}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /** The week so far, and a message for parents. */
-function Report() {
+function ParentReport() {
   const { s, lang, tr } = useApp();
   const [copied, setCopied] = useState(false);
   const w = week(s), wd = raw<string[]>(lang, 'ui.wd'), max = Math.max(10, ...w.days.map(x => x.moves));
@@ -25,7 +44,7 @@ function Report() {
   };
   return (
     <>
-      <h2>{tr('ui.pt')}</h2>
+      <h3>{tr('ui.pt')}</h3>
       <dl>
         {([['act', w.active], ['les', w.lessons], ['gam', w.games], ['fx', w.fixed]] as const).map(([k, n]) => (
           <div key={k}><dt>{tr('ui.' + k)}</dt><dd>{n}</dd></div>
@@ -36,19 +55,10 @@ function Report() {
           <div key={x.d} aria-hidden="true"><b style={{ height: `${Math.round(100 * x.moves / max)}%` }} /><span>{wd[(x.d + 4) % 7]}</span></div>
         ))}
       </div>
-      <h2>{tr('ui.skill')}</h2>
-      <p>{tr('ui.skillN')}</p>
-      {parts.map(([name, v]) => (
-        <div className="bar" key={name}>
-          <span>{name}</span>
-          {v == null ? <em>{tr('ui.few')}</em> : <><div role="img" aria-label={`${name}: ${v}%`}><b style={{ width: `${v}%` }} /></div><strong>{v}%</strong></>}
-        </div>
-      ))}
-      <h2>{tr('ui.rep')}</h2>
       <p>{tr('ui.repN')}</p>
       <p id="rep" className="rep">{report}</p>
       <div className="row">
-        <button className="main" onClick={() => void copy()} aria-live="polite">{copied ? tr('ui.copied') : tr('ui.copy')}</button>
+        <button onClick={() => void copy()} aria-live="polite">{copied ? tr('ui.copied') : tr('ui.copy')}</button>
         <a className="btn" href={'https://wa.me/?text=' + encodeURIComponent(report)} target="_blank" rel="noopener noreferrer">{tr('ui.wa')}</a>
       </div>
     </>
@@ -111,8 +121,7 @@ function PastGames() {
   };
   return (
     <>
-      <h2>{tr('ui.pastGames')}</h2>
-      {!s.games.length ? <p>{tr('ui.noGames')}</p> : (
+      {!!s.games.length && (
         <ul className="list games">
           {s.games.map(g => (
             <li key={g.id}>
@@ -128,61 +137,75 @@ function PastGames() {
   );
 }
 
+/** A folded row on Profile: closed until asked for. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return <details className="fold card"><summary>{title}</summary><div className="fold-in">{children}</div></details>;
+}
+
 export function Profile() {
   const { s, tr, go, me, profiles, addProfile, switchProfile } = useApp();
   const [editing, setEditing] = useState(false);
   const { level, from, to } = levelOf(s.xp);
+  const w = week(s);
+  const next = BADGE_IDS.find(id => !(id in s.badges));
   return (
     <Page here="profile">
       <div className="me">
         <Avatar a={me.avatar} size={72} />
-        <h1>{me.name}</h1>
+        <div className="me-txt">
+          <h1>{me.name}</h1>
+          <p id="lv-h">{tr('ui.levelN', { n: level })} · {tr('ui.xp', { xp: s.xp, from, to })}</p>
+          <div className="xp" role="progressbar" aria-labelledby="lv-h" aria-valuemin={from} aria-valuemax={to} aria-valuenow={s.xp}><b style={{ width: `${100 * (s.xp - from) / (to - from)}%` }} /></div>
+        </div>
         <button aria-expanded={editing} onClick={() => setEditing(!editing)}>{tr('ui.edit')}</button>
       </div>
       {editing && <Edit key={me.id} done={() => setEditing(false)} />}
-      <section className="card" aria-labelledby="gr-h">
-        <h2 id="gr-h">{tr('ui.gameRating')}</h2>
-        <strong className="big">{s.rating.value}</strong>
-        <Graph />
+      <section aria-labelledby="wk-h">
+        <h2 id="wk-h">{tr('ui.thisWeek')}</h2>
+        <dl className="week3">
+          {([['act', w.active], ['les', w.lessons], ['gam', w.games]] as const).map(([k, n]) => (
+            <div key={k}><dd>{n}</dd><dt>{tr('ui.' + k)}</dt></div>
+          ))}
+        </dl>
       </section>
-      <PastGames />
-      <section className="card" aria-labelledby="pr-h">
-        <h2 id="pr-h">{tr('ui.puzzleRating')}</h2>
-        <strong className="big">{s.puzzles.rating}</strong>
-      </section>
-      <section className="card" aria-labelledby="lv-h">
-        <h2 id="lv-h">{tr('ui.levelN', { n: level })}</h2>
-        <div className="xp" role="progressbar" aria-labelledby="lv-h" aria-valuemin={from} aria-valuemax={to} aria-valuenow={s.xp}><b style={{ width: `${100 * (s.xp - from) / (to - from)}%` }} /></div>
-        <p>{tr('ui.xp', { xp: s.xp, from, to })}</p>
-      </section>
-      <h2>{tr('ui.badgesH')}</h2>
-      <ul className="badges">
-        {BADGE_IDS.map(id => {
-          const earned = id in s.badges;
-          return (
-            <li key={id}>
-              <BadgeIcon id={id} earned={earned} />
-              <strong>{tr(`badges.${id}.name`)}</strong>
-              <span>{tr(`badges.${id}.how`)}</span>
-              {earned && <em>{tr('ui.earned')}</em>}
+      {next && <section className="card next-badge" aria-labelledby="nb-h">
+        <h2 id="nb-h">{tr('ui.nextBadge')}</h2>
+        <div className="nb"><BadgeIcon id={next} earned={false} /><span><strong>{tr(`badges.${next}.name`)}</strong>{tr(`badges.${next}.how`)}</span></div>
+      </section>}
+      <Fold title={tr('ui.allBadges')}>
+        <ul className="badges">
+          {BADGE_IDS.map(id => {
+            const earned = id in s.badges;
+            return (
+              <li key={id}>
+                <BadgeIcon id={id} earned={earned} />
+                <strong>{tr(`badges.${id}.name`)}</strong>
+                <span>{tr(`badges.${id}.how`)}</span>
+                {earned && <em>{tr('ui.earned')}</em>}
+              </li>
+            );
+          })}
+        </ul>
+      </Fold>
+      {!!s.games.length && <Fold title={`${tr('ui.pastGames')} (${s.games.length})`}><PastGames /></Fold>}
+      {s.rating.games > 0 && <Fold title={tr('ui.gameRating')}><strong className="big">{s.rating.value}</strong><Graph /></Fold>}
+      {s.puzzles.tried > 0 && <Fold title={tr('ui.puzzleRating')}><strong className="big">{s.puzzles.rating}</strong></Fold>}
+      <Fold title={tr('ui.skill')}><Skills /></Fold>
+      <Fold title={tr('ui.rep')}><ParentReport /></Fold>
+      <Fold title={tr('ui.profiles')}>
+        <ul className="list people">
+          {profiles.list.map(p => (
+            <li key={p.id}>
+              <button aria-current={p.id === me.id ? 'true' : undefined} onClick={() => void switchProfile(p.id)}>
+                <Avatar a={p.avatar} size={40} /><span>{p.name}</span>{p.id === me.id && <small>{tr('ui.playingNow')}</small>}
+              </button>
             </li>
-          );
-        })}
-      </ul>
-      <Report />
-      <h2>{tr('ui.profiles')}</h2>
-      <ul className="list people">
-        {profiles.list.map(p => (
-          <li key={p.id}>
-            <button aria-current={p.id === me.id ? 'true' : undefined} onClick={() => void switchProfile(p.id)}>
-              <Avatar a={p.avatar} size={40} /><span>{p.name}</span>{p.id === me.id && <small>{tr('ui.playingNow')}</small>}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {/* No id: the progress could not be read, and adding a profile would do nothing. */}
-      <button onClick={() => void addProfile()} disabled={!me.id || profiles.list.length >= MAX_PROFILES}>{tr('ui.addProfile')}</button>
-      {profiles.list.length >= MAX_PROFILES && <p>{tr('ui.maxProfiles', { max: MAX_PROFILES })}</p>}
+          ))}
+        </ul>
+        {/* No id: the progress could not be read, and adding a profile would do nothing. */}
+        <button onClick={() => void addProfile()} disabled={!me.id || profiles.list.length >= MAX_PROFILES}>{tr('ui.addProfile')}</button>
+        {profiles.list.length >= MAX_PROFILES && <p>{tr('ui.maxProfiles', { max: MAX_PROFILES })}</p>}
+      </Fold>
       <div className="row"><button onClick={() => go('prefs')}>{tr('ui.prefs')}</button></div>
     </Page>
   );

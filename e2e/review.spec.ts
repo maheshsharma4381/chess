@@ -1,6 +1,6 @@
 // The game review: from the result screen and from "past games", with the real engine.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state, onboard, friendGame } from './helpers.ts';
+import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state, onboard, friendGame, openRow } from './helpers.ts';
 
 /** `level` is the answer to "how much do you play?": 0 is new to chess, 3 plays well. */
 async function welcome(page: Page, level = 0, voice = fakeVoice) {
@@ -64,8 +64,9 @@ async function seed(page: Page, games: object[] = [{ ...TAKEN, id: 'seeded', att
   }), games);
   await page.reload();
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, 'पुराने गेम');
 }
-const openReview = (page: Page, i = 0) => page.locator('.games button').nth(i).click();
+const openReview = async (page: Page, i = 0) => { await openRow(page, 'पुराने गेम'); await page.locator('.games button').nth(i).click(); };
 
 const caption = (page: Page) => page.locator('.coach .caption');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -306,6 +307,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
 
   // Reopen from the past games: it goes on from where it was.
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, 'पुराने गेम');
   const past = page.locator('.games button');
   await expect(past).toHaveCount(1);
   await expect(past).toContainText('दोस्त');
@@ -373,6 +375,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   // Escape and the back button return to where the review was opened.
   await page.keyboard.press('Escape');
   await onTab(page, 'प्रोफ़ाइल');
+  await openRow(page, 'पुराने गेम');
   await expect(page.locator('.games button')).toContainText('काला');
   await page.locator('.games button').click();
   await page.locator('.backb').click();
@@ -389,8 +392,8 @@ test('a coach game shows where the coach stopped the child, and its accuracy in 
   const errs = watchErrors(page);
   await welcome(page);
   await tab(page, 'प्रोफ़ाइल').click();
-  await expect(page.getByRole('heading', { name: 'पुराने गेम' })).toBeVisible();
-  await expect(page.locator('.games')).toHaveCount(0);
+  // Without games there is no past-games row at all
+  await expect(page.locator('summary', { hasText: 'पुराने गेम' })).toHaveCount(0);
   await seed(page);
   const past = page.locator('.games button');
   await expect(past).toContainText('कोच: ठीक ठाक');
@@ -420,6 +423,7 @@ test('an engine that fails gives a calm message, and trying again works', async 
   await welcome(page);
   await seed(page);
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, 'पुराने गेम');
   await page.locator('.games button').click();
   await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया', { timeout: 40_000 });
   await expect(moves(page)).toHaveCount(3);

@@ -1,6 +1,6 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
@@ -107,6 +107,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Profile (the weekly report) and settings
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, 'मम्मी');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
   await page.getByRole('button', { name: 'सेटिंग' }).click();

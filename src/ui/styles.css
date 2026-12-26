@@ -314,3 +314,19 @@ label { font-weight: 600 }
 .play-card details summary::before, .fold summary::before { content: "▸"; margin-right: 8px; transition: transform .15s }
 .play-card details[open] summary::before, .fold[open] summary::before { transform: rotate(90deg) }
 @media (prefers-reduced-motion: reduce) { .play-card details summary::before, .fold summary::before { transition: none } }
+
+/* Profile (PRD 6.8): short, with folded rows. */
+.me-txt { flex: 1; display: grid; gap: 4px } .me-txt h1 { font-size: 30px; overflow-wrap: anywhere } .me-txt p { font-size: 15px }
+.me-txt .xp { height: 8px; border-radius: 4px }
+.week3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 0 }
+.week3 div { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; background: #2a1d16; border: 1px solid #4a3a2e }
+.week3 dd { margin: 0; font: 700 28px/1 "Baloo 2", sans-serif; color: var(--gold) } .week3 dt { font-size: 14px; color: var(--soft); text-align: center }
+.next-badge .nb { display: flex; gap: 14px; align-items: center } .nb .medal { position: relative; width: 48px; height: 56px; flex: none }
+.nb .medal svg { width: 100%; height: 100% } .nb .medal i { position: absolute; left: 11px; top: 23px; width: 26px; height: 26px }
+.nb span { display: grid; color: var(--soft); font-size: 15px } .nb strong { color: var(--ink); font-size: 17px }
+.fold { padding: 0; gap: 0; justify-items: stretch }
+.fold summary { cursor: pointer; list-style: none; padding: 12px 16px; min-height: 48px; display: flex; align-items: center; font-weight: 600 }
+.fold summary::-webkit-details-marker { display: none }
+.fold-in { display: grid; gap: 12px; padding: 0 16px 16px }
+.week3 { border-radius: 0; overflow: visible }
+.week3 div, .week3 div:nth-child(n) { background: #2a1d16; color: var(--ink); flex-direction: column; align-items: center; justify-content: center }

@@ -109,3 +109,9 @@ export async function friendGame(page: Page) {
   await page.getByRole('button', { name: /^दोस्त के साथ/ }).click();
   await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).click();
 }
+
+/** On Profile: open a folded row by its title, if it is not open already. */
+export async function openRow(page: Page, name: string | RegExp) {
+  const d = page.locator('details', { has: page.locator('summary', { hasText: name }) });
+  if (!(await d.evaluate(e => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
+}

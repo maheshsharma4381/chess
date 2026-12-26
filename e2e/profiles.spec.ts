@@ -1,6 +1,6 @@
 // Up to four children share one phone: each profile has its own progress, language and nickname.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab, onboard, rename, freshGame } from './helpers.ts';
+import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab, onboard, rename, freshGame, openRow } from './helpers.ts';
 
 test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   const errs = watchErrors(page);
@@ -25,10 +25,12 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
 
   await tab(page, 'प्रोफ़ाइल').click();
   await expect(page.locator('h1')).toHaveText('तेज़ घोड़ा');
-  await expect(page.getByText('ग्राफ़ देखने के लिए')).toBeVisible();
+  // An unfinished game is not rated yet: no rating row
+  await expect(page.locator('summary', { hasText: 'गेम रेटिंग' })).toHaveCount(0);
   await noOverflow(page);
 
   // Second child: its own welcome, in English, as an expert
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.getByRole('button', { name: 'English' }).click();
@@ -51,6 +53,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
 
   // Back to the first child
   await tab(page, 'Profile').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'तेज़ घोड़ा' }).click();
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
   await expect(cont).toBeVisible();
@@ -62,6 +65,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
 
   // Delete the second profile: stay on the first
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'Clever Fox' }).click();
   await tab(page, 'Profile').click();
   await page.getByRole('button', { name: 'Edit' }).click();
@@ -71,6 +75,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
   await expect(cont).toBeVisible();
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'Clever Fox' })).toHaveCount(0);
 
   // Edit the name, then delete the only profile: the welcome flow
@@ -123,6 +128,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
 
   // 1. The cancel button, on the first step and on the level step of the new profile's welcome
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await expect(cancel).toBeVisible();
@@ -133,11 +139,13 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
 
   // 2. Escape, which is what Android back does
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.keyboard.press('Escape');
   await home();
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'खिलाड़ी 2' })).toHaveCount(0);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
@@ -154,9 +162,11 @@ test('at most four profiles on one phone', async ({ page }) => {
   };
   await welcome();
   for (let i = 0; i < 3; i++) {
-    await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+    await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
     await welcome();
   }
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'नई प्रोफ़ाइल' })).toBeDisabled();
   await expect(page.getByText('एक फ़ोन पर 4 प्रोफ़ाइल तक')).toBeVisible();
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
@@ -193,6 +203,7 @@ test('progress that cannot be read is not written over, nor is the pointer to it
   await page.reload();
   await welcome();
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'नई प्रोफ़ाइल' })).toBeDisabled();
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click({ force: true });
   await page.waitForTimeout(500);
