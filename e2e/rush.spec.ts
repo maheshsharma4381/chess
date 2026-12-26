@@ -1,6 +1,6 @@
 // Puzzle Rush (PRD 6.6): a fixed puzzle file is served for every theme, so the test knows the answer.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, state, watchErrors, tab, onboard, noOverflow } from './helpers.ts';
+import { fakeVoice, move, piece, state, watchErrors, onboard, noOverflow, openPuzzles } from './helpers.ts';
 
 const PUZZLE = [['test1', 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1', 'a7a6 h5f7', 800]];
 
@@ -11,7 +11,7 @@ async function toRush(page: Page) {
   await onboard(page, 2);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
-  await tab(page, 'पहेली').click();
+  await openPuzzles(page);
 }
 
 /** The next puzzle is on the board and waiting for the learner. */

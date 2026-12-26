@@ -23,7 +23,7 @@
     "noGames": "No finished games yet. Play one and it will show here.",
     "name": "Chess Coach",
     "nav": "Main menu",
-    "tabs": {"home": "Home", "learn": "Learn", "play": "Play", "puzzles": "Puzzles", "profile": "Profile"},
+    "tabs": {"home": "Today", "learn": "Learn", "play": "Play", "puzzles": "Puzzles", "profile": "Me"},
     "hello": "Hello, {name}",
     "ratingN": "Rating {n}",
     "todayPz": "Today's puzzle",

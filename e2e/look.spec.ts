@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the parent report counts sit on card tiles like "this week", number above the words', async ({ page }) => {
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, 'मम्मी');
   const tile = page.locator('details dl div').first();
   await expect(tile).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -21,7 +21,7 @@ test('the parent report counts sit on card tiles like "this week", number above 
 });
 
 test('the two Play tiles are the same height on a small phone', async ({ page }) => {
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   const [a, b] = [(await page.locator('.duo .tile').nth(0).boundingBox())!, (await page.locator('.duo .tile').nth(1).boundingBox())!];
   expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
   // and the "My mistakes" words fit in two lines
@@ -30,7 +30,7 @@ test('the two Play tiles are the same height on a small phone', async ({ page })
 });
 
 test('an opening\'s code and length stay on one line next to a long name', async ({ page }) => {
-  await tab(page, 'सीखो').click();
+  await tab(page, 'सीखें').click();
   await page.locator('.tile').first().click();
   await page.locator('input').first().fill('italian');
   const small = page.locator('.list button small').filter({ hasText: /^C5\d · \d+$/ }).first();

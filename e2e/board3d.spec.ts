@@ -50,7 +50,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   const main = (await page.locator('#main .main').boundingBox())!, bar = (await page.locator('nav.tabs').boundingBox())!;
   expect(main.y + main.height, 'main button above the tab bar').toBeLessThanOrEqual(bar.y);
 
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await freshGame(page);
   await expect(page.locator('html')).toHaveAttribute('data-board', '3d');
   await expect(page.locator('#plane')).toHaveCSS('transform', /matrix3d/);
@@ -90,14 +90,14 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await noOverflow(page);
 
   await page.keyboard.press('Escape');
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await page.getByRole('button', { name: 'सेटिंग' }).click();
   await expect(page.getByRole('group', { name: 'चाल की आवाज़' })).toBeVisible();
   await page.getByRole('button', { name: 'सीधा', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-board', 'flat');
   await noOverflow(page);
 
-  await tab(page, 'होम').click();
+  await tab(page, 'आज').click();
   await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await expect(page.locator('#plane')).toHaveCSS('transform', 'none');
   await move(page, 'a2', 'a3');
@@ -114,7 +114,7 @@ test('a second finger or a palm does not take over a drag', async ({ page }) => 
   await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await freshGame(page);
   await piece(page, 'e2', 'wp');
   await page.waitForTimeout(800);

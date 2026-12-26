@@ -48,7 +48,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#txt')).not.toBeFocused();
   await expect(page.locator('#board')).toBeVisible();
   await page.keyboard.press('Escape');
-  await onTab(page, 'Home');
+  await onTab(page, 'Today');
   await noOverflow(page);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });

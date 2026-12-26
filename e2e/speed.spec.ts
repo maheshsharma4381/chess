@@ -29,7 +29,7 @@ test('Settings loads the other piece sets, so their swatches and the chosen set 
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
   expect(w.more()).toBe(false);
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await page.getByRole('button', { name: 'सेटिंग' }).click();
   const art = (sel: string) => page.locator(sel).first().evaluate(el => getComputedStyle(el).backgroundImage);
   await expect.poll(() => art('.sw[data-set=fantasy] .wn')).toMatch(/^url\("data:image\/svg\+xml/);
@@ -40,6 +40,6 @@ test('Settings loads the other piece sets, so their swatches and the chosen set 
   // A reload with a non-matte set chosen loads the sets at start, without visiting Settings.
   const w2 = watch(page);
   await page.reload();
-  await tab(page, 'खेलो').waitFor();
+  await tab(page, 'खेलें').waitFor();
   await expect.poll(() => w2.more()).toBe(true);
 });

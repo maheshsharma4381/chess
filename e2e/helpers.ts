@@ -72,6 +72,11 @@ export const state = (page: Page) => page.evaluate(() => new Promise<Record<stri
 
 /** A button in the bottom tab bar. */
 export const tab = (page: Page, name: string) => page.locator('nav.tabs').getByRole('button', { name, exact: true });
+/** Puzzles live under Play: the Play tab, then its Puzzles tile. */
+export async function openPuzzles(page: Page) {
+  await tab(page, 'खेलें').click();
+  await page.getByRole('button', { name: /^पहेलियाँ/ }).click();
+}
 export const onTab = (page: Page, name: string) => expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
 
 export async function noOverflow(page: Page) {

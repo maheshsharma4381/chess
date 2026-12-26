@@ -11,7 +11,7 @@ test('a friend game ends on the result screen, without a rating, and can be repl
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await friendGame(page);
   await move(page, 'f2', 'f3');
   await move(page, 'e7', 'e5');

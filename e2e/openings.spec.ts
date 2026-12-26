@@ -10,7 +10,7 @@ test('search an opening, step through it, then learn it or play from there', asy
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 
-  await tab(page, 'सीखो').click();
+  await tab(page, 'सीखें').click();
   await page.getByRole('button', { name: /ओपनिंग/ }).click();
   await page.getByLabel('ओपनिंग ढूँढो').fill('italian game');
   await page.getByRole('button', { name: /^Italian Game/ }).first().click();
@@ -21,7 +21,7 @@ test('search an opening, step through it, then learn it or play from there', asy
   await piece(page, 'e4', 'wp');
   await page.keyboard.press('Escape');
 
-  await onTab(page, 'सीखो');
+  await onTab(page, 'सीखें');
   await page.getByRole('button', { name: /ओपनिंग/ }).click();
   await page.getByLabel('ओपनिंग ढूँढो').fill('zzzz');
   await expect(page.getByText('इस नाम की कोई ओपनिंग नहीं मिली।')).toBeVisible();

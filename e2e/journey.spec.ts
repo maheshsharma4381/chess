@@ -28,7 +28,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   expect(await page.locator('.hero ul.newb, .hero .row').evaluateAll(els => els.map(e => e.className))).toEqual(['newb', 'row']);
 
   // Italian game, then the same from memory
-  await tab(page, 'सीखो').click();
+  await tab(page, 'सीखें').click();
   // The heading comes first and gets focus, so a screen reader starts above the Openings tile
   await expect(page.locator('#main h1')).toBeFocused();
   expect(await page.locator('#main h1, #main .tile').evaluateAll(els => els.map(e => e.tagName))).toEqual(['H1', 'BUTTON']);
@@ -51,13 +51,13 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('.tag')).toContainText('1 बार');
 
   // Back rank mate lesson
-  await tab(page, 'सीखो').click();
+  await tab(page, 'सीखें').click();
   await page.getByRole('button', { name: /आखिरी लाइन की मात/ }).click();
   await move(page, 'd1', 'd8');
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 15_000 });
 
   // Free game with a clear mistake; it is saved and lands in "My mistakes"
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => page.locator('#board i.bp, #board i.bn, #board i.bb').count()).toBeGreaterThan(0);
@@ -66,7 +66,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // "My mistakes": put one known slip in, then fix it (the back rank mate)
   await page.keyboard.press('Escape');
-  await onTab(page, 'खेलो'); // back to the tab the game was started from
+  await onTab(page, 'खेलें'); // back to the tab the game was started from
   await page.evaluate(() => new Promise<void>((ok, no) => {
     const r = indexedDB.open('chess-coach', 1);
     r.onsuccess = () => {
@@ -86,12 +86,12 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect.poll(async () => (await said(page)).some(t => /^(सही|बहुत अच्छे)/.test(t)), { timeout: 20_000 }).toBe(true);
   await expect(page.locator('h1')).toContainText(/सुधार/, { timeout: 15_000 });
   expect((await state(page)).slips[0].box).toBe(1);
-  await tab(page, 'होम').click();
+  await tab(page, 'आज').click();
   await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e4', 'wp');
 
   // Home is always there, one tap
-  await page.locator('#tools').getByRole('button', { name: 'वापस: होम', exact: true }).click();
+  await page.locator('#tools').getByRole('button', { name: 'वापस: आज', exact: true }).click();
   await expect(page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ })).toBeVisible();
 
   // Spoken question through the fake microphone
@@ -103,10 +103,10 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await page.keyboard.press('Space');
   await expect.poll(async () => (await said(page)).length, { timeout: 20_000 }).toBeGreaterThan(n);
   await page.keyboard.press('Escape');
-  await onTab(page, 'होम');
+  await onTab(page, 'आज');
 
   // Profile (the weekly report) and settings
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, 'मम्मी');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
@@ -126,7 +126,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Phone widths: no sideways scrolling anywhere
   for (const width of [360, 380]) {
     await page.setViewportSize({ width, height: 780 });
-    for (const go of ['होम', 'प्रोफ़ाइल']) {
+    for (const go of ['आज', 'मैं']) {
       await tab(page, go).click();
       await noOverflow(page);
     }
@@ -149,13 +149,13 @@ const newLearner = async (page: import('@playwright/test').Page) => {
   await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
-  await onTab(page, 'होम');
+  await onTab(page, 'आज');
 };
 
 test('360 px: every tab fits, and its last item clears the tab bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await newLearner(page);
-  for (const name of ['होम', 'सीखो', 'खेलो', 'पहेली', 'प्रोफ़ाइल']) {
+  for (const name of ['आज', 'सीखें', 'खेलें', 'मैं']) {
     await tab(page, name).click();
     await onTab(page, name);
     await noOverflow(page);
@@ -168,7 +168,7 @@ test('360 px: every tab fits, and its last item clears the tab bar', async ({ pa
 
 test('a friend game keeps White at the bottom, and back goes to the Play tab', async ({ page }) => {
   await newLearner(page);
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await page.getByText('और विकल्प').click();
   await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toHaveAttribute('aria-checked', 'true');
@@ -184,5 +184,5 @@ test('a friend game keeps White at the bottom, and back goes to the Play tab', a
   await piece(page, 'e5', 'bp');
   await expect(first).toHaveAttribute('data-s', 'a8');
   await page.keyboard.press('Escape');
-  await onTab(page, 'खेलो');
+  await onTab(page, 'खेलें');
 });

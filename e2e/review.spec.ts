@@ -63,7 +63,7 @@ async function seed(page: Page, games: object[] = [{ ...TAKEN, id: 'seeded', att
     r.onerror = () => no(r.error);
   }), games);
   await page.reload();
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, 'पुराने गेम');
 }
 const openReview = async (page: Page, i = 0) => { await openRow(page, 'पुराने गेम'); await page.locator('.games button').nth(i).click(); };
@@ -125,7 +125,7 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   await expect(button(page, 'कोच से सुनो')).toBeVisible();
   await button(page, 'कोच से सुनो').click();
   await page.keyboard.press('Escape');
-  await onTab(page, 'प्रोफ़ाइल');
+  await onTab(page, 'मैं');
   const left = (await said(page)).length;
   await page.waitForTimeout(2000);
   expect((await said(page)).length).toBe(left);
@@ -228,12 +228,12 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await expect(button(page, 'छोड़ें')).toHaveCount(0);
   // One press of the browser's back leaves the review: the try added no history entry.
   await page.goBack();
-  await onTab(page, 'प्रोफ़ाइल');
+  await onTab(page, 'मैं');
   // Going forward again is a fresh look: from the start, with the moments.
   await page.goForward();
   await button(page, 'छोड़ें').click();
   await page.locator('.backb').click();
-  await onTab(page, 'प्रोफ़ाइल');
+  await onTab(page, 'मैं');
 
   // A friend game: the move can be tried, and nothing is added to "My mistakes".
   await openReview(page, 1);
@@ -250,7 +250,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
 
 test('a try in a review opened from the result screen leaves the way back to it', async ({ page }) => {
   await welcome(page);
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await friendGame(page);
   await move(page, 'f2', 'f3');
   await move(page, 'e7', 'e5');
@@ -285,7 +285,7 @@ test('with no voice the words are captions and the moments still move on', async
 test('a friend game is reviewed: marks, stepping, graph, resume and back', async ({ page }) => {
   const errs = watchErrors(page);
   await welcome(page);
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await friendGame(page);
   await move(page, 'f2', 'f3');
   await move(page, 'e7', 'e5');
@@ -306,7 +306,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   expect(kept).toBeLessThan(5);
 
   // Reopen from the past games: it goes on from where it was.
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, 'पुराने गेम');
   const past = page.locator('.games button');
   await expect(past).toHaveCount(1);
@@ -374,24 +374,24 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
 
   // Escape and the back button return to where the review was opened.
   await page.keyboard.press('Escape');
-  await onTab(page, 'प्रोफ़ाइल');
+  await onTab(page, 'मैं');
   await openRow(page, 'पुराने गेम');
   await expect(page.locator('.games button')).toContainText('काला');
   await page.locator('.games button').click();
   await page.locator('.backb').click();
-  await onTab(page, 'प्रोफ़ाइल');
+  await onTab(page, 'मैं');
   // Without a game there is nothing to show.
   await page.goto('/#review');
   await page.reload();
   await expect(page.locator('nav.tabs')).toBeVisible();
-  await onTab(page, 'होम');
+  await onTab(page, 'आज');
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
 test('a coach game shows where the coach stopped the child, and its accuracy in the past games', async ({ page }) => {
   const errs = watchErrors(page);
   await welcome(page);
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   // Without games there is no past-games row at all
   await expect(page.locator('summary', { hasText: 'पुराने गेम' })).toHaveCount(0);
   await seed(page);
@@ -422,7 +422,7 @@ test('an engine that fails gives a calm message, and trying again works', async 
   await page.context().route('**/engine/stockfish*', r => r.abort());
   await welcome(page);
   await seed(page);
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, 'पुराने गेम');
   await page.locator('.games button').click();
   await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया', { timeout: 40_000 });
@@ -441,5 +441,5 @@ test('if the review screen cannot be loaded, a calm message leads home', async (
   await openReview(page);
   await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया');
   await page.locator('#main').getByRole('button', { name: 'होम', exact: true }).click();
-  await onTab(page, 'होम');
+  await onTab(page, 'आज');
 });

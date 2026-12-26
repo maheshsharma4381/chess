@@ -1,9 +1,8 @@
 import { test, expect } from 'vitest';
-import { afterDelete, backFrom, tabOf } from './nav.ts';
+import { afterDelete, backFrom, tabOf, TABS } from './nav.ts';
 
 test('back: home exits, tabs go home, board returns to its tab', () => {
   expect(backFrom('home', 'home')).toBeNull();
-  expect(backFrom('puzzles', 'home')).toBe('home');
   expect(backFrom('board', 'play')).toBe('play');
   expect(backFrom('openings', 'home')).toBe('learn');
   expect(backFrom('licences', 'home')).toBe('prefs');
@@ -28,3 +27,7 @@ test('game review goes back to where it was opened, and lights no tab', () => {
   expect(backFrom('review', 'play', 'result')).toBe('result');
   expect(tabOf('review')).toBeNull();
 });
+test('four tabs', () => expect(TABS).toEqual(['home', 'learn', 'play', 'profile']));
+test('puzzles live under Play', () => { expect(tabOf('puzzles')).toBe('play'); expect(backFrom('puzzles', 'home')).toBe('play'); });
+test('the notebook lives under Me', () => { expect(tabOf('notebook')).toBe('profile'); expect(backFrom('notebook', 'home')).toBe('profile'); });
+test('wrap lives under Today', () => { expect(tabOf('wrap')).toBe('home'); expect(backFrom('wrap', 'home')).toBe('home'); });

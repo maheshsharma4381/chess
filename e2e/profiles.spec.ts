@@ -13,17 +13,17 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   const fun = (await page.locator('h1').textContent()) ?? '';
   expect(fun.trim()).not.toBe('');
   await rename(page, 'तेज़ घोड़ा');
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
   await page.keyboard.press('Escape');
 
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await expect(page.locator('h1')).toHaveText('तेज़ घोड़ा');
   // An unfinished game is not rated yet: no rating row
   await expect(page.locator('summary', { hasText: 'गेम रेटिंग' })).toHaveCount(0);
@@ -41,18 +41,18 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   const s = await state(page);
   expect([s.level, s.noHelp, s.rating.value, s.start, s.talk]).toEqual([3, true, 1000, 3, 'less']);
   await page.keyboard.press('Escape');
-  await onTab(page, 'Home');
+  await onTab(page, 'Today');
   // The new profile got a fun name of its own, not the first child's
-  await tab(page, 'Profile').click();
+  await tab(page, 'Me').click();
   await expect(page.locator('h1')).not.toHaveText(fun);
   await expect(page.locator('h1')).not.toHaveText('तेज़ घोड़ा');
   await rename(page, 'Clever Fox');
-  await tab(page, 'Home').click();
+  await tab(page, 'Today').click();
   await expect(page.locator('h1')).toHaveText('Hello, Clever Fox');
   await expect(page.locator('.plan').getByRole('button', { name: /Continue your game/ })).toHaveCount(0);
 
   // Back to the first child
-  await tab(page, 'Profile').click();
+  await tab(page, 'Me').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'तेज़ घोड़ा' }).click();
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
@@ -64,17 +64,17 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await expect(cont).toBeVisible();
 
   // Delete the second profile: stay on the first
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'Clever Fox' }).click();
-  await tab(page, 'Profile').click();
+  await tab(page, 'Me').click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await noOverflow(page);
   await page.getByRole('button', { name: 'Delete profile' }).click();
   await page.getByRole('button', { name: 'Yes, erase' }).click();
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
   await expect(cont).toBeVisible();
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'Clever Fox' })).toHaveCount(0);
 
@@ -108,7 +108,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await rename(page, 'तेज़ घोड़ा');
-  await tab(page, 'खेलो').click();
+  await tab(page, 'खेलें').click();
   await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
@@ -119,7 +119,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
     r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('profiles'); q.onsuccess = () => ok(q.result.list.length); };
   }));
   const home = async () => {
-    await onTab(page, 'होम');
+    await onTab(page, 'आज');
     await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
     await expect(cont).toBeVisible();
     expect((await state(page)).game.pgn).toBe(pgn);
@@ -127,7 +127,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   };
 
   // 1. The cancel button, on the first step and on the level step of the new profile's welcome
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
@@ -138,13 +138,13 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await home();
 
   // 2. Escape, which is what Android back does
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.keyboard.press('Escape');
   await home();
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'खिलाड़ी 2' })).toHaveCount(0);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
@@ -158,7 +158,7 @@ test('at most four profiles on one phone', async ({ page }) => {
     await onboard(page);
     await piece(page, 'a1', 'wr');
     await page.keyboard.press('Escape');
-    await tab(page, 'प्रोफ़ाइल').click();
+    await tab(page, 'मैं').click();
   };
   await welcome();
   for (let i = 0; i < 3; i++) {
@@ -195,14 +195,14 @@ test('progress that cannot be read is not written over, nor is the pointer to it
   await page.goto('/');
   await welcome();
   await rename(page, 'तेज़ घोड़ा');
-  await tab(page, 'होम').click();
+  await tab(page, 'आज').click();
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
   const before = await list();
 
   await page.evaluate(() => sessionStorage.setItem('breakLoad', '1'));
   await page.reload();
   await welcome();
-  await tab(page, 'प्रोफ़ाइल').click();
+  await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await expect(page.getByRole('button', { name: 'नई प्रोफ़ाइल' })).toBeDisabled();
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click({ force: true });
@@ -211,6 +211,6 @@ test('progress that cannot be read is not written over, nor is the pointer to it
 
   await page.evaluate(() => sessionStorage.removeItem('breakLoad'));
   await page.reload();
-  await tab(page, 'होम').click();
+  await tab(page, 'आज').click();
   await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
 });

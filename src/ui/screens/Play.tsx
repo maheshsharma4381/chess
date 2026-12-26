@@ -6,7 +6,7 @@ import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, Seg } from '../bits.tsx';
 
 export function Play() {
-  const { s, lang, tr, update, start } = useApp();
+  const { s, lang, tr, update, start, go } = useApp();
   const [flip, setFlip] = useState(false);
   const [strOpen, setStrOpen] = useState(false);
   const [friend, setFriend] = useState(false);
@@ -48,6 +48,9 @@ export function Play() {
           ? <button className="tile" onClick={() => start({ mode: 'fix', fen: d[0]!.fen })}><i className="bn" aria-hidden="true" /><span><strong>{tr('ui.fix')}</strong>{tr('ui.fixN', { n: d.length })}</span></button>
           : <div className="tile"><i className="bn" aria-hidden="true" /><span><strong>{tr('ui.fix')}</strong>{tr('ui.fix0')}</span></div>}
       </div>
+      <button className="tile" onClick={() => go('puzzles')}>
+        <i className="bq" aria-hidden="true" /><span><strong>{tr('ui.pz')}</strong>{tr('ui.pzRating', { n: s.puzzles.rating })} · {tr('ui.pzSolved', { n: s.puzzles.solved })}</span>
+      </button>
       {friend && <section id="friend-panel" className="card" aria-label={tr('ui.friend')}>
         <p>{tr('ui.flipQ')}</p>
         <Seg value={flip} values={[false, true]} labels={raw(lang, 'ui.yes')} label={tr('ui.flipQ')} onPick={setFlip} />

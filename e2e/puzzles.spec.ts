@@ -1,6 +1,6 @@
 // Puzzles (PRD 6.6): a fixed puzzle file is served, so the test knows the answer.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, move, piece, state, watchErrors, tab, onTab, onboard } from './helpers.ts';
+import { fakeVoice, move, piece, state, watchErrors, tab, onTab, onboard, openPuzzles } from './helpers.ts';
 
 const PUZZLE = [['test1', 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1', 'a7a6 h5f7', 800]];
 
@@ -14,7 +14,7 @@ test('a mate in 1 puzzle: the opponent moves, the learner mates, the level goes 
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 
-  await tab(page, 'पहेली').click();
+  await openPuzzles(page);
   // A theme that is not available shows a clear message
   await page.getByRole('button', { name: 'फोर्क', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
@@ -47,7 +47,7 @@ test('today\'s puzzle on Home: a clear message when it cannot load, else one tap
   await page.locator('.plan').getByRole('button', { name: /^पहेली:/ }).click();
   await piece(page, 'a6', 'bp');
   await page.keyboard.press('Escape');
-  await onTab(page, 'होम');
+  await onTab(page, 'आज');
 });
 
 test('a puzzle file that arrives after the child has left the tab does not open the board', async ({ page }) => {
@@ -60,14 +60,14 @@ test('a puzzle file that arrives after the child has left the tab does not open 
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 
-  await tab(page, 'पहेली').click();
+  await openPuzzles(page);
   await page.getByRole('button', { name: 'फोर्क', exact: true }).click();
-  await tab(page, 'सीखो').click();
-  await onTab(page, 'सीखो');
+  await tab(page, 'सीखें').click();
+  await onTab(page, 'सीखें');
   const arrived = page.waitForResponse('**/puzzles/fork.json');
   release();
   await (await arrived).finished();
   await page.waitForTimeout(500);
   await expect(page.locator('#board')).toHaveCount(0);
-  await onTab(page, 'सीखो');
+  await onTab(page, 'सीखें');
 });
