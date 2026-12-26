@@ -122,4 +122,6 @@ export interface AppState extends Settings {
   tips: string[];
   /** Puzzle Rush: the most puzzles solved in one run, and how many runs. */
   rush: { best: number; runs: number };
+  /** Random id sent on the weekly coach card, so the coach's page knows two cards are the same student. Made on first use. */
+  cardId?: string;
 }
