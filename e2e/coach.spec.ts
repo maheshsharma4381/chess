@@ -2,10 +2,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fakeVoice, move, piece, said, watchErrors, tab, onboard } from './helpers.ts';
 
-/** Board, coach strip and buttons all on screen, the strip below the near rank. */
+/** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
   const box = async (s: string) => (await page.locator(s).boundingBox())!;
-  for (const s of ['#stage', '#coach', '#tools']) {
+  const parts = ['#stage', '#coach', '#tools'];
+  if (await page.locator('#lessonbar').count()) parts.push('#lessonbar');
+  for (const s of parts) {
     const r = await box(s);
     expect(r.y, `${s} top`).toBeGreaterThanOrEqual(0);
     expect(r.y + r.height, `${s} bottom`).toBeLessThanOrEqual(h);
@@ -34,6 +36,53 @@ test('first open: two steps to the lesson board, hello spoken once', async ({ pa
   await expect.poll(async () => (await said(page)).join(' ')).toContain('ये रूक है');
   expect(await hellos()).toBe(1);
   expect(errs.filter(e => !/favicon/.test(e))).toEqual([]);
+});
+
+test('the lesson shows its goal and progress, and the Speak tip shows once', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  await onboard(page);
+  await piece(page, 'a1', 'wr');
+  await expect(page.locator('#lessonbar h2')).toContainText('रूक');
+  await expect(page.locator('#goal')).toHaveText('लक्ष्य: सारे काले प्यादे मारिए 0/3');
+  await expect(page.locator('#lessonbar [role=progressbar]')).toHaveAttribute('aria-valuenow', '0');
+  await fits(page, 640);
+  const tip = page.locator('.tip');
+  await expect(tip).toHaveText('कुछ भी पूछना हो तो यहाँ दबाइए');
+  await move(page, 'a1', 'a7');
+  await move(page, 'a7', 'd7');
+  await expect(page.locator('#goal')).toHaveText(/ 1\/3$/);
+  await expect(page.locator('#lessonbar [role=progressbar]')).toHaveAttribute('aria-valuenow', '1');
+  // The first move already put the tip away for good
+  await expect(tip).toHaveCount(0);
+
+  // Back on the board later: no tip, and a landscape phone keeps the bar beside the board
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 740, height: 360 });
+  await tab(page, 'सीखो').click();
+  await page.getByRole('button', { name: /^रूक,/ }).click();
+  await piece(page, 'a1', 'wr');
+  await expect(page.locator('#goal')).toHaveText(/0\/3$/);
+  await expect(tip).toHaveCount(0);
+  await fits(page, 360);
+  expect(errs.filter(e => !/favicon/.test(e))).toEqual([]);
+});
+
+test('the Speak tip goes away when tapped, and a free game has no lesson bar', async ({ page }) => {
+  await fakeVoice(page);
+  await page.goto('/');
+  await onboard(page);
+  await piece(page, 'a1', 'wr');
+  await page.locator('.tip').click();
+  await expect(page.locator('.tip')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await tab(page, 'खेलो').click();
+  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await piece(page, 'e2', 'wp');
+  await expect(page.locator('#lessonbar')).toHaveCount(0);
+  await expect(page.locator('.tip')).toHaveCount(0);
 });
 
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {

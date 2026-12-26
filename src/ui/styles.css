@@ -111,9 +111,10 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 
 /* Board screen (PRD 6.3): the board, then the coach strip and the buttons, all as wide as the board.
    The board leaves 240px of the height for the strip, the buttons and the padding. */
-#game { --bw: min(100vw - 40px, 100dvh - 240px, 900px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100dvh; padding: 28px 20px 16px }
+#game { --res: 240px; --bw: min(100vw - 40px, 100dvh - var(--res), 900px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100dvh; padding: 28px 20px 16px }
 /* Whole pixels per square, so thin piece outlines look the same on every square. */
-@supports (width: round(down, 1px, 8px)) { #game { --bw: round(down, min(100vw - 40px, 100dvh - 240px, 900px), 8px) } }
+#game.lesson { --res: 320px }
+@supports (width: round(down, 1px, 8px)) { #game { --bw: round(down, min(100vw - 40px, 100dvh - var(--res), 900px), 8px) } }
 #stage { position: relative; flex: none; width: var(--bw); aspect-ratio: 1 }
 #plane { position: absolute; inset: 0 }
 #board { position: absolute; inset: 0; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 6px; overflow: hidden }
@@ -147,14 +148,27 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 #cap { color: var(--ink); font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 #ask { flex: 1 }
 #ask input { width: 100%; font: 16px system-ui; padding: 8px 12px; border-radius: 8px; border: 1px solid #7d6552; background: #21140d; color: var(--ink); min-height: 44px }
-#tools { display: flex; flex-wrap: wrap; gap: 8px }
+#tools { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
+/* The lesson bar: title, progress and the goal, above the board in a lesson (PRD 6.3). */
+#lessonbar { flex: none; width: var(--bw); max-width: 100%; display: grid; gap: 6px }
+.lb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+.lb-top h2 { font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lb-top span { color: var(--soft); font-size: 15px; flex: none }
+.lb-bar { height: 6px; border-radius: 3px; background: #3a2a20; overflow: hidden }
+.lb-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .3s }
+@media (prefers-reduced-motion: reduce) { .lb-bar i { transition: none } }
+#goal { justify-self: start; font-size: 15px; line-height: 1.3; padding: 4px 12px; border-radius: 999px; background: #2a1d16; border: 1px solid #4a3a2e; color: var(--ink) }
+/* The one-time tip points down at the Speak button. */
+#tools .tip { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 4; flex: none; max-width: min(260px, 80%); min-height: 44px; white-space: normal; text-align: left;
+  background: var(--talk); border-color: var(--talk); color: var(--deep); font-size: 15px; padding: 6px 12px; box-shadow: 0 4px 14px #0008 }
+#tools .tip::after { content: ""; position: absolute; right: 28px; top: 100%; border: 8px solid transparent; border-top-color: var(--talk) }
 #tools button { flex: 1 1 auto; background: #2a1d16; border-color: #7d6552; min-height: 48px; padding: 6px 8px; font-size: 15px; white-space: nowrap }
 #tools .exit { gap: 2px; padding-left: 4px }
 #tools .mic { background: var(--gold); border-color: var(--gold); color: var(--deep) }
 #tools .mic[aria-pressed=true] { background: var(--hear); border-color: var(--hear); color: #fff }
 /* Light 3D board: the plane tips back on its near edge, so it is never wider than the flat board, and pieces stand up.
    The tilted board is at most 85% as tall as it is wide. Overflow must stay visible, or the 3D is flattened. */
-[data-board="3d"] #game { --bw: min(100vw - 40px, (100dvh - 240px) / .85, 900px) }
+[data-board="3d"] #game { --bw: min(100vw - 40px, (100dvh - var(--res)) / .85, 900px) }
 [data-board="3d"] #stage { perspective: 1200px; aspect-ratio: 1 / .85 }
 [data-board="3d"] #plane { top: auto; aspect-ratio: 1; transform-origin: 50% 100%; transform: rotateX(28deg); transform-style: preserve-3d }
 /* Coplanar 3D layers can win the hit test over the squares on them, so only the squares take the pointer. */
@@ -168,8 +182,10 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
   #game { --bw: min(100dvh - 48px, 100vw - 360px, 900px); display: grid; grid-template: 1fr auto auto 1fr / var(--bw) minmax(0, 280px); gap: 12px 20px; justify-content: center; align-content: center }
   [data-board="3d"] #game { --bw: min((100dvh - 48px) / .85, 100vw - 360px, 900px) }
   #stage { grid-row: 1 / -1; align-self: center }
-  #coach, #tools { grid-column: 2; width: auto }
+  #coach, #tools, #lessonbar { grid-column: 2; width: auto }
   #coach { grid-row: 2 } #tools { grid-row: 3 }
+  #game.lesson { grid-template-rows: 1fr auto auto auto 1fr }
+  #game.lesson #lessonbar { grid-row: 2 } #game.lesson #coach { grid-row: 3 } #game.lesson #tools { grid-row: 4 }
 }
 /* A new screen fades in. */
 #main { animation: fade .15s ease-out }
