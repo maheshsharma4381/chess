@@ -26,19 +26,22 @@ button:disabled { opacity: .5; cursor: default }
 .page .main { background: var(--gold); color: var(--deep); border-color: var(--gold) }
 .red { background: #c23428; border-color: #c23428; color: #fff }
 button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
-.hero button:focus-visible, .hero .btn:focus-visible { outline-color: #a8321f }
 .row { display: flex; flex-wrap: wrap; gap: 10px }
 i { background-size: contain; background-repeat: no-repeat; display: block; flex: none }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--deep); padding: 8px 12px; border-radius: 8px; z-index: 10 }
 .skip:focus { left: 8px }
 
-.hero { background: #e2c08f; color: var(--deep); padding: clamp(20px, 4vw, 44px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 5vw, 64px); align-items: center }
+/* The result screen: on the walnut ground like every other screen, with the gold main button. */
+.hero { color: var(--ink); padding: clamp(20px, 4vw, 44px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 5vw, 64px); align-items: center }
 .hero > div:first-child { display: grid; gap: 14px; justify-items: start }
+.hero .main { background: var(--gold); color: var(--deep); border-color: var(--gold) }
+.hero .tag { color: var(--soft) }
 .tag { font-weight: 600 }
 .mini { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: 100%; max-width: 430px; justify-self: end; border-radius: 6px; overflow: hidden; border: 5px solid var(--deep); background: var(--deep) }
 .mini b { background: var(--light) } .mini .d { background: var(--dark) } .mini i { width: 100%; height: 100% }
 .mini svg { position: absolute; inset: 0; width: 100%; height: 100% }
 :root[data-wood=walnut] .hero .mini { --light: #f3dfbd }
+.hero .mini { border-color: #43291a }
 .langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 460px }
 .langs button, .seg button { justify-content: center; padding: 8px; text-align: center }
 [aria-pressed=true] { background: var(--deep); color: #fff4e2; border-color: var(--deep) }
@@ -77,7 +80,7 @@ html { scroll-padding-bottom: 80px }
 .rank .now { background: var(--gold); color: var(--deep) } .rank button:hover i { transform: translateY(-4px) }
 .rank button:focus-visible { outline: 4px solid #fff; outline-offset: -4px }
 .stars { display: inline-flex } .stars svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6 }
-.stars .on { fill: var(--gold); stroke: var(--deep) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: #c2411f }
+.stars .on { fill: var(--gold); stroke: var(--deep) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: var(--gold) }
 .page { max-width: 760px; margin: auto; padding: 24px 16px; display: grid; gap: 14px }
 .page > h2 { margin-top: 22px } .page p { color: var(--soft) }
 dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-radius: 8px; overflow: hidden }
@@ -216,7 +219,7 @@ label { font-weight: 600 }
 .av[data-c=gold] { background: #c98a0a } .av[data-c=red] { background: #b03a2e } .av[data-c=green] { background: #3f7a3a }
 .av[data-c=blue] { background: #2f66a8 } .av[data-c=purple] { background: #7a4f9e } .av[data-c=pink] { background: #b04a72 }
 .who { display: grid; gap: 10px; justify-items: start; width: 100% } .who input { max-width: 320px }
-.hero .who p { color: var(--deep) }
+.hero .who p { color: var(--soft) }
 .avpick { display: grid; gap: 8px; width: 100%; max-width: 360px }
 .avpick > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px }
 .avpick button { padding: 0; min-height: 48px; border: 3px solid transparent }
@@ -285,6 +288,14 @@ label { font-weight: 600 }
 .wlc-end { display: grid; gap: 10px; margin-top: 8px }
 .wlc-end .main { width: 100%; min-height: 56px; font-size: 19px }
 .wlc .small { font-size: 14px; text-align: center }
+/* Short phones (360×640): a smaller face and tighter rows, so Start shows without scrolling. */
+@media (max-height: 720px) {
+  .wlc-top { min-height: 44px }
+  .wlc-hi { gap: 6px; margin-top: 0 }
+  .big-face .face { width: 76px; height: 76px }
+  .wlc .lead { font-size: 16px }
+  .why { gap: 8px; margin-top: 2px } .why li { padding: 7px 12px; font-size: 15px }
+}
 .dots { display: flex; gap: 6px } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a3a2e } .dots i.on { background: var(--gold) }
 .say { display: flex; gap: 12px; align-items: center }
 .say .bubble { color: var(--ink) }
@@ -351,7 +362,7 @@ label { font-weight: 600 }
 .confetti { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none }
 .confetti i { position: absolute; top: 0; width: 10px; height: 14px; border-radius: 2px; background: hsl(calc(var(--i) * 47) 80% 50%); animation: fall var(--t) cubic-bezier(.2, .6, .4, 1) var(--d) both }
 @keyframes fall { from { transform: translateY(-30px) rotate(0deg); opacity: 1 } 75% { opacity: 1 } to { transform: translateY(var(--y)) rotate(calc(var(--i) * 70deg + 200deg)); opacity: 0 } }
-.rush-medal { justify-self: end; width: min(100%, 260px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffd35c, var(--gold) 55%, #c98a0c); border: 6px solid var(--deep) }
+.rush-medal { justify-self: end; width: min(100%, 260px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffd35c, var(--gold) 55%, #c98a0c); box-shadow: 0 0 0 6px #43291a }
 .rush-medal svg { width: 46%; fill: var(--deep) }
 @media (max-width: 700px) { .rush-medal { justify-self: center; width: 170px } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none } }

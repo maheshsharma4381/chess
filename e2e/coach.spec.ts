@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame, openRow } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame, openRow, noOverflow } from './helpers.ts';
 
 /** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -298,4 +298,15 @@ test('a refused microphone turns Speak into Type and opens the text box, ready t
   await page.locator('#tools').getByRole('button', { name: 'बोलिए', exact: true }).click();
   await expect(page.locator('#txt')).toBeFocused();
   await expect(page.locator('#tools').getByRole('button', { name: 'लिखिए', exact: true })).toBeVisible();
+});
+
+test('a small phone (360×640) sees the whole Start button on the first screen without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await fakeVoice(page);
+  await page.goto('/');
+  const go = page.getByRole('button', { name: 'शुरू करें' });
+  await expect(go).toBeVisible();
+  const b = (await go.boundingBox())!;
+  expect(b.y + b.height, 'bottom of Start').toBeLessThanOrEqual(640);
+  await noOverflow(page);
 });

@@ -50,6 +50,15 @@ test('puzzle rush: start from Puzzles, clock and hearts on the board, three mist
   await expect(page.locator('h1')).toHaveText('नया रिकॉर्ड!', { timeout: 15_000 });
   await expect(page.locator('.rush-score strong')).toHaveText('1');
   await expect(page.getByText('पिछला रिकॉर्ड: 0')).toBeVisible();
+  // The result screen is on the walnut ground like every other screen, with the gold main button.
+  const look = await page.evaluate(() => {
+    const ground = (el: Element | null): string => {
+      for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)') return c; }
+      return 'none';
+    };
+    return { hero: ground(document.querySelector('.hero')), main: getComputedStyle(document.querySelector('.hero .main')!).backgroundColor };
+  });
+  expect(look).toEqual({ hero: 'rgb(33, 20, 13)', main: 'rgb(242, 180, 26)' });
   const s = await state(page);
   expect(s.rush).toEqual({ best: 1, runs: 1 });
   expect(s.puzzles.rating).toBe(800);
