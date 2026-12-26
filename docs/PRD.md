@@ -153,12 +153,12 @@ Today's lesson with its board and one main button; Play the coach (or Continue y
 Accept: one main button per screen; every lesson can be opened, none is locked.
 
 ### 6.3 Board (the heart of the product)
-- Only the board is visible. No text, no panels, no move list.
-- Touching anywhere outside the board, or Space, starts listening. Only then do three small buttons show: Home, Hint, Take back.
+- The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
+- Speak or Space starts listening; a tap outside the board does nothing.
 - The edge of the board shows state: red = listening, gold = speaking, dim pulse = thinking.
 - Move by drag or by tap-tap. Legal squares show dots. Pawns promote to a queen; other pieces by voice.
 - Android back button and Escape go Home. A free game is saved after every move.
-- If voice is unavailable, the coach's words show as one or two lines under the board, and a text box replaces the microphone.
+- If voice is unavailable, the words stay in the bubble and Speak becomes Type, which opens a text box.
 Accept: works at 360 px width; every square is reachable by keyboard and has a spoken label.
 
 ### 6.4 Result
@@ -193,7 +193,7 @@ Search by name in English; move through the line on the board; button "Learn wit
 Days played, lessons, games, mistakes fixed for the last 7 days; share of good moves in opening, middlegame, endgame (shown only after 5 moves in that part); a report to copy or send on WhatsApp. The report text is shown in full before sending.
 
 ### 6.9 Settings
-Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; captions on or off; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
+Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
 
 ### 6.10 Boards and pieces
 The learner picks a board and a piece design separately, from picture swatches. The choice applies at once everywhere.
