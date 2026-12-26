@@ -147,6 +147,29 @@ describe('puzzles', () => {
     await s.play('d1', 'd8'); await flush();
     expect(results[0]).toMatchObject({ kind: 'puzzle', solved: false });
     expect(st.puzzles.rating).toBeLessThan(800);
+    expect(st.log[today()]).toMatchObject({ puzzles: 1 });
+    expect(st.log[today()]!.solved ?? 0).toBe(0);
+  });
+  test('a solved puzzle counts as solved for the day', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s } = setup(st);
+    await s.begin({ mode: 'puzzle', puzzle });
+    await s.play('d1', 'd8'); await flush();
+    expect(st.log[today()]).toMatchObject({ puzzles: 1, solved: 1 });
+  });
+});
+
+describe('moves played today', () => {
+  test('the learner\'s moves in a coach game count as played; lesson moves do not', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s } = setup(st);
+    await s.begin({ mode: 'learn', id: 'rook' });
+    await s.play('a1', 'a7');
+    expect(st.log[today()]?.played ?? 0).toBe(0);
+    await s.begin({ mode: 'free', side: 'w' });
+    await s.play('e2', 'e4'); await flush();
+    await s.play('d2', 'd4'); await flush();
+    expect(st.log[today()]!.played).toBe(2);
   });
 });
 

@@ -14,7 +14,7 @@ export const fresh = (): AppState => ({
   wood: 'green', set: 'matte', look: 1, done: {}, slips: [], log: {}, skill: {}, game: null, games: [],
   puzzles: { rating: 800, solved: 0, tried: 0, seen: [] },
   rating: { value: 400, games: 0, history: [] }, xp: 0, badges: {}, wins: [0, 0, 0, 0],
-  board3d: true, sounds: true, noHelp: false
+  board3d: true, sounds: true, noHelp: false, tips: []
 });
 
 /** Rebuild a state from anything saved earlier, keeping defaults for missing fields. */
@@ -53,7 +53,13 @@ export function countMove(s: AppState, p: GamePhase, slip: boolean, d = today())
   day(s, d).moves++;
 }
 
-export function countPuzzle(s: AppState, d = today()): void { const l = day(s, d); l.puzzles = (l.puzzles || 0) + 1; }
+export function countPuzzle(s: AppState, d = today(), solved = false): void {
+  const l = day(s, d); l.puzzles = (l.puzzles || 0) + 1;
+  if (solved) l.solved = (l.solved || 0) + 1;
+}
+
+/** One of the learner's own moves in a game against the coach. */
+export function countPlayed(s: AppState, d = today()): void { const l = day(s, d); l.played = (l.played || 0) + 1; }
 
 /** Save a mistake; the same position comes back after 1, 3, 7 and 21 days. */
 export function addSlip(s: AppState, x: Pick<Slip, 'fen' | 'played' | 'best'>, d = today()): void {

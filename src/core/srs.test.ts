@@ -129,3 +129,21 @@ describe('board look (matte pieces on the green board)', () => {
     expect(S.restore(old).wood).toBe('walnut');
   });
 });
+
+describe('day counts and tips', () => {
+  test('countPuzzle counts tries, and solved ones apart', () => {
+    const s = S.fresh();
+    S.countPuzzle(s, 50, true); S.countPuzzle(s, 50, false); S.countPuzzle(s, 50);
+    expect(s.log[50]).toMatchObject({ puzzles: 3, solved: 1 });
+  });
+  test('countPlayed counts the learner\'s game moves for the day', () => {
+    const s = S.fresh();
+    S.countPlayed(s, 50); S.countPlayed(s, 50);
+    expect(s.log[50]!.played).toBe(2);
+  });
+  test('a new or old profile has no tips seen yet', () => {
+    expect(S.fresh().tips).toEqual([]);
+    expect(S.restore({}).tips).toEqual([]);
+    expect(S.restore({ ready: true, lang: 'en' }).tips).toEqual([]);
+  });
+});

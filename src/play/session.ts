@@ -8,7 +8,7 @@ import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
 import { intent as readIntent, type Intent } from '../core/intent.ts';
 import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
-import { finishLesson, finishGame, countMove, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
+import { finishLesson, finishGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
 import { addGame, newGameId } from '../core/games.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
@@ -320,6 +320,7 @@ export class Session {
       // nothing, so repeating it cannot earn XP or clear "My mistakes", and a friend game adds nothing.
       const counts = !this.opts.reviewId || due(this.S).some(x => x.fen === this.opts.fen);
       if (counts) countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
+      if (counts && this.opts.mode === 'free') countPlayed(this.S);
       if (this.opts.mode === 'fix') {
         if (counts) {
           grade(this.S, this.opts.fen!, !slip);
@@ -584,7 +585,7 @@ export class Session {
     st.rating = Math.max(400, Math.round(st.rating + 32 * ((solved ? 1 : 0) - expect)));
     st.tried++; if (solved) st.solved++;
     st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
-    countPuzzle(this.S); if (solved) this.S.xp += XP.puzzle; this.d.save();
+    countPuzzle(this.S, today(), solved); if (solved) this.S.xp += XP.puzzle; this.d.save();
     if (solved) void this.line('pzSolved');
     await this.wait(1200); if (id !== this.run) return;
     this.close();
