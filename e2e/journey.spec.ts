@@ -1,23 +1,19 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
 
-  // Welcome: language, level, how to talk
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  // Welcome: the coach, the language switch, then the level
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.locator('h1')).toHaveText('Which language should the coach speak?');
+  await expect(page.locator('h1')).toHaveText('I am your chess coach');
   await page.getByRole('button', { name: 'हिंदी' }).click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: 'आवाज़ सुनकर देखो' }).click();
-  await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await noOverflow(page);
+  await onboard(page);
 
   // Board screen: the board, the coach under it and its buttons; the rook lesson
   await piece(page, 'a1', 'wr');
@@ -114,6 +110,8 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
   await page.getByRole('button', { name: 'सेटिंग' }).click();
+  await page.getByRole('button', { name: 'आवाज़ सुनकर देखो' }).click();
+  await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
   await page.getByRole('button', { name: 'नीला' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-wood', 'blue');
   await page.getByRole('button', { name: 'फैंटेसी' }).click();
@@ -138,7 +136,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Erase progress goes back to welcome
   await page.getByRole('button', { name: 'प्रगति मिटाओ' }).click();
   await page.getByRole('button', { name: 'हाँ, मिटा दो' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await noOverflow(page);
 
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
@@ -147,10 +145,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 const newLearner = async (page: import('@playwright/test').Page) => {
   await fakeVoice(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await onTab(page, 'होम');

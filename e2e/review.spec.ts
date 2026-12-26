@@ -1,16 +1,13 @@
 // The game review: from the result screen and from "past games", with the real engine.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state } from './helpers.ts';
+import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state, onboard } from './helpers.ts';
 
 /** `level` is the answer to "how much do you play?": 0 is new to chess, 3 plays well. */
 async function welcome(page: Page, level = 0, voice = fakeVoice) {
   await voice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').nth(level).click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page, level);
   await expect(page.locator('#board i').first()).toBeAttached({ timeout: 20_000 });
   await page.keyboard.press('Escape');
 }

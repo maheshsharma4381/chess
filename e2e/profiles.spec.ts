@@ -1,6 +1,6 @@
 // Up to four children share one phone: each profile has its own progress, language and nickname.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab } from './helpers.ts';
+import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab, onboard, rename } from './helpers.ts';
 
 test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   const errs = watchErrors(page);
@@ -9,18 +9,14 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await page.goto('/');
   const cont = page.getByRole('button', { name: /गेम जारी रखो/ });
 
-  // First child: a nickname, then one move in a coach game, so a game is saved
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await expect(page.locator('h1')).toHaveText('आपका नाम क्या रखें?');
-  await expect(page.getByText('असली नाम की जगह कोई मज़ेदार नाम रखो')).toBeVisible();
-  await expect(page.getByLabel('नाम', { exact: true })).not.toHaveValue('');
-  await noOverflow(page);
-  await page.getByLabel('नाम', { exact: true }).fill('तेज़ घोड़ा');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  // First child: no name is asked; a fun name is given, changed later on Profile. Then one move in a coach game.
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
+  await tab(page, 'प्रोफ़ाइल').click();
+  const fun = (await page.locator('h1').textContent()) ?? '';
+  expect(fun.trim()).not.toBe('');
+  await rename(page, 'तेज़ घोड़ा');
   await tab(page, 'खेलो').click();
   await page.getByRole('button', { name: 'नया गेम' }).click();
   await move(page, 'e2', 'e4');
@@ -34,18 +30,22 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
 
   // Second child: its own welcome, in English, as an expert
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: /I play well/ }).click();
-  await page.getByLabel('Name', { exact: true }).fill('Clever Fox');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Start the first lesson', exact: true }).click();
+  await expect(page.locator('#board .q')).toHaveCount(64);
   const s = await state(page);
   expect([s.level, s.noHelp, s.rating.value, s.start, s.talk]).toEqual([3, true, 1000, 3, 'less']);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.locator('#board .q')).toHaveCount(64);
   await page.keyboard.press('Escape');
   await onTab(page, 'Home');
+  // The new profile got a fun name of its own, not the first child's
+  await tab(page, 'Profile').click();
+  await expect(page.locator('h1')).not.toHaveText(fun);
+  await expect(page.locator('h1')).not.toHaveText('तेज़ घोड़ा');
+  await rename(page, 'Clever Fox');
+  await tab(page, 'Home').click();
   await expect(page.locator('h1')).toHaveText('Hello, Clever Fox');
   await expect(page.getByRole('button', { name: /Continue your game/ })).toHaveCount(0);
 
@@ -81,7 +81,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await page.getByRole('button', { name: 'बदलो' }).click();
   await page.getByRole('button', { name: 'प्रोफ़ाइल मिटाओ' }).click();
   await page.getByRole('button', { name: 'हाँ, मिटा दो' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
@@ -94,15 +94,15 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   const cancel = page.getByRole('button', { name: 'रहने दो' });
 
   // The first child's own welcome has no cancel: there is nowhere to go back to
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await expect(cancel).toHaveCount(0);
-  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await expect(cancel).toHaveCount(0);
   await page.locator('.opts button').first().click();
-  await page.getByLabel('नाम', { exact: true }).fill('तेज़ घोड़ा');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
+  await rename(page, 'तेज़ घोड़ा');
   await tab(page, 'खेलो').click();
   await page.getByRole('button', { name: 'नया गेम' }).click();
   await move(page, 'e2', 'e4');
@@ -121,11 +121,12 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
     await expect.poll(profileCount).toBe(1);
   };
 
-  // 1. The cancel button, part way into the new profile's welcome
+  // 1. The cancel button, on the first step and on the level step of the new profile's welcome
   await tab(page, 'प्रोफ़ाइल').click();
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
-  await page.getByRole('button', { name: 'आगे' }).click();
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(cancel).toBeVisible();
+  await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
   await noOverflow(page);
   await cancel.click();
   await home();
@@ -133,7 +134,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   // 2. Escape, which is what Android back does
   await tab(page, 'प्रोफ़ाइल').click();
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.keyboard.press('Escape');
   await home();
   await tab(page, 'प्रोफ़ाइल').click();
@@ -146,10 +147,7 @@ test('at most four profiles on one phone', async ({ page }) => {
   await fakeVoice(page);
   await page.goto('/');
   const welcome = async () => {
-    await page.getByRole('button', { name: 'आगे' }).click();
-    await page.locator('.opts button').first().click();
-    await page.getByRole('button', { name: 'आगे' }).click();
-    await page.getByRole('button', { name: /शुरू/ }).click();
+    await onboard(page);
     await piece(page, 'a1', 'wr');
     await page.keyboard.press('Escape');
     await tab(page, 'प्रोफ़ाइल').click();
@@ -179,23 +177,21 @@ test('progress that cannot be read is not written over, nor is the pointer to it
     const r = indexedDB.open('chess-coach', 1);
     r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('profiles'); q.onsuccess = () => ok(q.result); };
   }));
-  const welcome = async (name: string) => {
-    await page.getByRole('button', { name: 'आगे' }).click();
-    await page.locator('.opts button').first().click();
-    await page.getByLabel('नाम', { exact: true }).fill(name);
-    await page.getByRole('button', { name: 'आगे' }).click();
-    await page.getByRole('button', { name: /शुरू/ }).click();
+  const welcome = async () => {
+    await onboard(page);
     await piece(page, 'a1', 'wr');
     await page.keyboard.press('Escape');
   };
   await page.goto('/');
-  await welcome('तेज़ घोड़ा');
-  await onTab(page, 'होम');
+  await welcome();
+  await rename(page, 'तेज़ घोड़ा');
+  await tab(page, 'होम').click();
+  await expect(page.locator('h1')).toHaveText('नमस्ते, तेज़ घोड़ा');
   const before = await list();
 
   await page.evaluate(() => sessionStorage.setItem('breakLoad', '1'));
   await page.reload();
-  await welcome('शेर दिल');
+  await welcome();
   await tab(page, 'प्रोफ़ाइल').click();
   await expect(page.getByRole('button', { name: 'नई प्रोफ़ाइल' })).toBeDisabled();
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click({ force: true });

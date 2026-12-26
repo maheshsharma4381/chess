@@ -85,3 +85,18 @@ export function watchErrors(page: Page): string[] {
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   return errs;
 }
+
+/** First open in two steps: Start, a level card (0 beginner .. 3 expert), then the first lesson. */
+export async function onboard(page: Page, level = 0) {
+  await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.locator('.opts button').nth(level).click();
+  await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
+}
+
+/** Give the current profile a name from the Profile tab, the last tab (the welcome no longer asks for one). */
+export async function rename(page: Page, name: string) {
+  await page.locator('nav.tabs button').last().click();
+  await page.getByRole('button', { name: /^(बदलो|Edit)$/ }).click();
+  await page.getByLabel(/^(नाम|Name)$/).fill(name);
+  await page.locator('form.who button.main').click();
+}

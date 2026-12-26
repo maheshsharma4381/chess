@@ -34,8 +34,7 @@ i { background-size: contain; background-repeat: no-repeat; display: block; flex
 
 .hero { background: #e2c08f; color: var(--deep); padding: clamp(20px, 4vw, 44px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 5vw, 64px); align-items: center }
 .hero > div:first-child { display: grid; gap: 14px; justify-items: start }
-.tag { font-weight: 600 } .welcome { min-height: 100dvh }
-.welcome ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 19px }
+.tag { font-weight: 600 }
 .mini { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: 100%; max-width: 430px; justify-self: end; border-radius: 6px; overflow: hidden; border: 5px solid var(--deep); background: var(--deep) }
 .mini b { background: var(--light) } .mini .d { background: var(--dark) } .mini i { width: 100%; height: 100% }
 .mini svg { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -103,7 +102,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .list small { color: var(--soft); font-weight: 400 }
 .note { color: var(--soft) }
 @media (max-width: 700px) {
-  .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center } .welcome { align-content: center }
+  .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center }
   .rank { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)) } dl div:nth-child(3) { background: var(--dark); color: #fff4e2 } dl div:nth-child(4) { background: var(--light); color: var(--deep) }
   .page .hero .mini { max-width: 200px }
@@ -244,3 +243,23 @@ label { font-weight: 600 }
 .summary section { display: grid; gap: 6px; align-content: start; justify-items: start; border: 1px solid #5a3a28; border-radius: 10px; padding: 12px }
 .summary h3, .summary h4 { margin: 0 } .summary .accuracy { font-size: 24px; font-weight: 600 }
 @media (min-width: 760px) { .review { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* First open (PRD 6.1): the walnut ground, the coach's face and one gold button. */
+.wlc { min-height: 100dvh; max-width: 520px; align-content: start; padding-bottom: max(24px, env(safe-area-inset-bottom)) }
+.wlc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px }
+.wlc-top .langs { width: auto; margin-left: auto; grid-template-columns: repeat(2, auto) }
+.wlc-top .langs button { min-height: 44px; padding: 6px 12px; font-size: 15px }
+.plain { border-color: #7d6552 }
+.wlc-hi { display: grid; justify-items: center; text-align: center; gap: 10px; margin-top: 8px }
+.big-face .face { display: block; width: 104px; height: 104px; box-shadow: 0 0 0 4px var(--gold) }
+.wlc h1 { font-size: clamp(28px, 7vw, 40px) }
+.wlc .lead { color: var(--ink); font-size: 18px; max-width: 34em }
+.why { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px }
+.why li { display: flex; gap: 12px; align-items: flex-start; background: #2a1d16; border: 1px solid #4a3a2e; border-radius: 12px; padding: 10px 14px }
+.why b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--deep); font-size: 15px }
+.wlc-end { display: grid; gap: 10px; margin-top: 8px }
+.wlc-end .main { width: 100%; min-height: 56px; font-size: 19px }
+.wlc .small { font-size: 14px; text-align: center }
+.dots { display: flex; gap: 6px } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a3a2e } .dots i.on { background: var(--gold) }
+.say { display: flex; gap: 12px; align-items: center }
+.say .bubble { color: var(--ink) }

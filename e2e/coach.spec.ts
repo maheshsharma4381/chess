@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onboard } from './helpers.ts';
 
 /** Board, coach strip and buttons all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -15,15 +15,33 @@ async function fits(page: Page, h: number) {
   expect(coach.y >= near.y + near.height || coach.x >= stage.x + stage.width, 'coach strip clear of the board').toBe(true);
 }
 
+test('first open: two steps to the lesson board, hello spoken once', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeVoice(page);
+  await page.goto('/');
+  const start = page.getByRole('button', { name: 'शुरू करें', exact: true });
+  await expect(start).toBeVisible();
+  await expect(page.locator('#main [role=img][aria-label="कोच"]')).toBeVisible();
+  await start.click();
+  const hellos = async () => (await said(page)).filter(x => /कंप्यूटर प्रोग्राम/.test(x)).length;
+  await expect.poll(hellos).toBe(1);
+  const first = page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true });
+  await expect(first).toBeDisabled();
+  await page.locator('.opts button').first().click();
+  await expect(page.locator('.opts button').first()).toHaveAttribute('aria-pressed', 'true');
+  await first.click();
+  await piece(page, 'a1', 'wr');
+  await expect.poll(async () => (await said(page)).join(' ')).toContain('ये रूक है');
+  expect(await hellos()).toBe(1);
+  expect(errs.filter(e => !/favicon/.test(e))).toEqual([]);
+});
+
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
 
   // On arrival: face, words and the buttons, with no tap first
@@ -77,10 +95,7 @@ async function newGame(page: Page, size: { width: number; height: number }, refu
   await fakeVoice(page, { refuse });
   await page.setViewportSize(size);
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();

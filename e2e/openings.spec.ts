@@ -1,15 +1,12 @@
 // Openings explorer (PRD 6.7): search by name, step through the line, learn or play from there.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, piece, watchErrors, tab, onTab } from './helpers.ts';
+import { fakeVoice, piece, watchErrors, tab, onTab, onboard } from './helpers.ts';
 
 test('search an opening, step through it, then learn it or play from there', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').nth(2).click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page, 2);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 

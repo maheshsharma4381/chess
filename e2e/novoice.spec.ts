@@ -8,16 +8,17 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
   await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.locator('.opts button').nth(1).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.locator('ol')).toContainText('A box opens');
+  // Without a voice the coach's introduction is already written on the screen
+  await expect(page.locator('.lead')).toContainText('computer program');
   await noOverflow(page);
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('.opts button').nth(1).click();
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Start the first lesson', exact: true }).click();
 
   // The coach's words appear under the board
   await piece(page, 'e2', 'wp');
-  await expect(page.locator('#cap')).toContainText(/chess coach/i, { timeout: 15_000 });
+  await expect(page.locator('#cap')).not.toBeEmpty({ timeout: 15_000 });
   await noOverflow(page);
 
   // Keyboard: every square reachable; Enter picks and moves

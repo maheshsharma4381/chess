@@ -1,16 +1,13 @@
 // Two children play each other on one phone, to the end: the result screen names the winner and offers a rematch.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, move, piece, noOverflow, watchErrors, tab } from './helpers.ts';
+import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard } from './helpers.ts';
 
 test('a friend game ends on the result screen, without a rating, and can be replayed', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 

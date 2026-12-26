@@ -1,6 +1,6 @@
 // The light 3D board (on by default) and its flat option: taps and drags must land on the right square.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, noOverflow, watchErrors, tab } from './helpers.ts';
+import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard } from './helpers.ts';
 
 const centre = async (page: Page, sq: string) => {
   const r = (await page.locator(`#board [data-s=${sq}]`).boundingBox())!;
@@ -42,10 +42,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 
@@ -113,10 +110,7 @@ test('a second finger or a palm does not take over a drag', async ({ page }) => 
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();
@@ -149,7 +143,7 @@ for (const motion of ['no-preference', 'reduce'] as const) test(`press feedback,
   await fakeVoice(page);
   await page.emulateMedia({ reducedMotion: motion });
   await page.goto('/');
-  const next = page.getByRole('button', { name: 'आगे' });
+  const next = page.getByRole('button', { name: 'शुरू करें', exact: true });
   await next.hover();
   await page.mouse.down();
   if (motion === 'reduce') await expect(next).toHaveCSS('transform', 'none');
