@@ -41,10 +41,10 @@ test('today\'s puzzle on Home: a clear message when it cannot load, else one tap
 
   // A leftover address (an old link, or a reload on the board) still shows Home, and the puzzle still opens
   await page.goto('/#progress');
-  await page.getByRole('button', { name: 'हल करो' }).click();
+  await page.locator('.plan').getByRole('button', { name: /^पहेली:/ }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   online = true;
-  await page.getByRole('button', { name: 'हल करो' }).click();
+  await page.locator('.plan').getByRole('button', { name: /^पहेली:/ }).click();
   await piece(page, 'a6', 'bp');
   await page.keyboard.press('Escape');
   await onTab(page, 'होम');

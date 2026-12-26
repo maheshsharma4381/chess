@@ -7,7 +7,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  const cont = page.getByRole('button', { name: /गेम जारी रखो/ });
+  const cont = page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ });
 
   // First child: no name is asked; a fun name is given, changed later on Profile. Then one move in a coach game.
   await onboard(page);
@@ -47,7 +47,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await rename(page, 'Clever Fox');
   await tab(page, 'Home').click();
   await expect(page.locator('h1')).toHaveText('Hello, Clever Fox');
-  await expect(page.getByRole('button', { name: /Continue your game/ })).toHaveCount(0);
+  await expect(page.locator('.plan').getByRole('button', { name: /Continue your game/ })).toHaveCount(0);
 
   // Back to the first child
   await tab(page, 'Profile').click();
@@ -90,7 +90,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  const cont = page.getByRole('button', { name: /गेम जारी रखो/ });
+  const cont = page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ });
   const cancel = page.getByRole('button', { name: 'रहने दो' });
 
   // The first child's own welcome has no cancel: there is nowhere to go back to

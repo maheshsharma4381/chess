@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab, onboard } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard } from './helpers.ts';
 
 /** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -85,6 +85,44 @@ test('the Speak tip goes away when tapped, and a free game has no lesson bar', a
   await expect(page.locator('.tip')).toHaveCount(0);
 });
 
+test('home is today\'s plan', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await onboard(page);
+  await piece(page, 'a1', 'wr');
+  for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
+  await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
+  await tab(page, 'होम').click();
+
+  const main = page.locator('#main .main');
+  await expect(main).toHaveCount(1);
+  await expect(page.locator('.home-coach .bubble')).toHaveText('आज का प्लान तैयार है, लगभग 10 मिनट।');
+  await expect(page.locator('#plan-h')).toHaveText('आज का प्लान · लगभग 10 मिनट');
+  const rows = page.locator('.plan button');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText('हो गया');
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(main).toHaveText(/^अगला: पहेली: /);
+  await expect(page.locator('#main')).not.toContainText('रेटिंग');
+  await expect(page.getByRole('button', { name: /सीखने का रास्ता · 1 \/ \d+ सबक/ })).toBeVisible();
+
+  // A row starts its own step
+  await rows.nth(2).click();
+  await expect(page.locator('#board')).toBeVisible();
+  await piece(page, 'e2', 'wp');
+  await page.keyboard.press('Escape');
+  await onTab(page, 'होम');
+
+  // Offline: the puzzle cannot load, so its row says so and the main button moves on to the game
+  await page.route('**/puzzles/**', r => r.abort());
+  await main.click();
+  await expect(page.locator('.plan [role=alert]')).toBeVisible();
+  await expect(main).toHaveText('अगला: अपना गेम जारी रखिए · 10 चालें');
+  expect(errs.filter(e => !/favicon|puzzles\/|ERR_FAILED/.test(e))).toEqual([]);
+});
+
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
@@ -134,7 +172,7 @@ test('the coach sits under the board with its words and the buttons', async ({ p
   await page.getByRole('button', { name: 'सीधा', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-board', 'flat');
   await tab(page, 'होम').click();
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e1', 'wk');
   await fits(page, 640);
   expect(errs).toEqual([]);

@@ -87,15 +87,15 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('h1')).toContainText(/सुधार/, { timeout: 15_000 });
   expect((await state(page)).slips[0].box).toBe(1);
   await tab(page, 'होम').click();
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e4', 'wp');
 
   // Home is always there, one tap
   await page.locator('#tools').getByRole('button', { name: 'वापस: होम', exact: true }).click();
-  await expect(page.getByRole('button', { name: /गेम जारी रखो/ })).toBeVisible();
+  await expect(page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ })).toBeVisible();
 
   // Spoken question through the fake microphone
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e4', 'wp');
   await page.waitForTimeout(800);
   await page.evaluate(() => { (window as unknown as { nextHeard: string }).nextHeard = 'मेरे लिए खतरा क्या है'; });

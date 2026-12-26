@@ -46,8 +46,9 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 
-  // The lesson card's mini board leaves room for the puzzle card on a narrow phone
-  expect((await page.locator('.hero .mini').boundingBox())!.width).toBeLessThanOrEqual(200);
+  // Today's plan and its button are all on screen on a narrow phone, above the tab bar
+  const main = (await page.locator('#main .main').boundingBox())!, bar = (await page.locator('nav.tabs').boundingBox())!;
+  expect(main.y + main.height, 'main button above the tab bar').toBeLessThanOrEqual(bar.y);
 
   await tab(page, 'खेलो').click();
   await page.getByRole('button', { name: 'नया गेम' }).click();
@@ -97,7 +98,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await noOverflow(page);
 
   await tab(page, 'होम').click();
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await expect(page.locator('#plane')).toHaveCSS('transform', 'none');
   await move(page, 'a2', 'a3');
   await piece(page, 'a3', 'wp');
