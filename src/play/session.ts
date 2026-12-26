@@ -1,7 +1,7 @@
 // The board screen's brain: lessons, free games, friend games, "My mistakes", puzzles and Puzzle Rush. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
-import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame } from '../core/types.ts';
+import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame, StepKind } from '../core/types.ts';
 import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/judge.ts';
 import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
 import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
@@ -18,8 +18,8 @@ import type { Engine } from '../engine/engine.ts';
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
-export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend' | 'rush';
-export type GoalKind = 'collect' | 'line' | 'recall' | 'best' | 'mate' | 'queen';
+export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend' | 'rush' | 'set' | 'test';
+export type GoalKind = 'collect' | 'line' | 'recall' | 'best' | 'mate' | 'queen' | 'set' | 'test';
 export interface Options {
   mode: Mode;
   id?: string;
@@ -35,17 +35,29 @@ export interface Options {
   flip?: boolean;
   /** `fix` from a game review: this one position, then back to that review. */
   reviewId?: string;
+  /** Started from today's class for this step: the result carries it, and only such results move the class on. */
+  cls?: StepKind;
+  /** `fix`: at most this many due positions (the class warm-up). */
+  max?: number;
+  /** A class set: guided "you tell me" positions, or practice puzzles, one after another. */
+  set?: { step: 'ask' | 'practice'; list: Puzzle[] };
+  /** The placement test's positions. */
+  test?: Puzzle[];
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string] }
-export type Result =
+export type Outcome =
   | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[] }
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string; flip?: boolean }
   | { kind: 'rush'; score: number; best: number; prev: number; newBest: boolean; why: 'time' | 'lives' | 'empty'; badges?: string[] }
-  | { kind: 'safety'; text: string };
+  | { kind: 'safety'; text: string }
+  | { kind: 'set'; step: 'ask' | 'practice'; right: number; total: number; badges?: string[] }
+  | { kind: 'test'; right: boolean[] };
+/** A result, and the class step its session was started for. */
+export type Result = Outcome & { cls?: StepKind };
 
 export type Mood = 'idle' | 'talk' | 'think';
 
@@ -115,6 +127,10 @@ export class Session {
   private lastSaid = '';
   private cancelIdle: () => void = () => {};
   private pz = { step: 0, wrong: 0, failed: false };
+  /** A class set or the placement test in progress: the list, where we are, and the answers so far. */
+  private st: { list: Puzzle[]; i: number; right: number; answers: boolean[] } | null = null;
+  /** `fix` positions done in this run, for `max`. */
+  private fixN = 0;
   /** The Puzzle Rush in progress: score, lives left, when the clock runs out, puzzles already shown. */
   private rs: { start: number; score: number; lives: number; ends: number; used: Set<string>; stopClock: () => void } | null = null;
   private sayId = 0;
@@ -132,6 +148,8 @@ export class Session {
   constructor(private d: Deps) {}
 
   private get S() { return this.d.state; }
+  /** Every result goes out here, tagged with the class step its session was started for. */
+  private report(r: Outcome) { this.d.done(this.opts.cls ? { ...r, cls: this.opts.cls } : r); }
   private get lang(): Lang { return this.S.lang; }
   private wait(ms: number) { return (this.d.wait ?? realWait)(ms); }
   private now() { return (this.d.now ?? Date.now)(); }
@@ -147,6 +165,7 @@ export class Session {
   get over() { return this.g.isGameOver(); }
   /** How far the learner is with the lesson's goal, for the lesson bar. Learn mode only; null otherwise. */
   get goalProgress(): { kind: GoalKind; done: number; total: number } | null {
+    if ((this.opts.mode === 'set' || this.opts.mode === 'test') && this.st) return { kind: this.opts.mode, done: this.st.i, total: this.st.list.length };
     const L = this.opts.mode === 'learn' ? this.lesson : null;
     if (!L) return null;
     if (L.goal === 'collect') {
@@ -168,8 +187,8 @@ export class Session {
     this.last = [m.from, m.to];
     this.sound = { n: this.sound.n + 1, kind: /[+#]/.test(m.san) ? 'check' : m.captured ? 'capture' : 'move' };
   }
-  get canHint() { return !this.noHelpGame && !this.friend && !this.rush; }
-  get canUndo() { return !this.noHelpGame && !this.nothingToUndo && !this.rush; }
+  get canHint() { return !this.noHelpGame && !this.friend && !this.rush && this.opts.mode !== 'test'; }
+  get canUndo() { return !this.noHelpGame && !this.nothingToUndo && !this.rush && this.opts.mode !== 'set' && this.opts.mode !== 'test'; }
   private get rush() { return this.opts.mode === 'rush'; }
   /** For the rush bar: score, lives left and when the clock runs out (the deps' clock). Null outside a run. */
   get rushInfo(): { score: number; lives: number; ends: number } | null {
@@ -209,13 +228,13 @@ export class Session {
   // ---------- engine ----------
   private analyse(fen: string, lines: number, ms: number) { return this.d.engine.analyse(fen, { lines, ms }); }
   private prep() {
-    this.pre = this.friend || this.rush || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
+    this.pre = this.friend || this.rush || this.opts.mode === 'test' || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
   }
 
   // ---------- start ----------
   begin(o: Options): Promise<void> {
     this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle(); this.stopRush();
-    if (o.mode !== 'fix' || !o.more) this.fixed = 0;
+    if (o.mode !== 'fix' || !o.more) { this.fixed = 0; this.fixN = 0; }
     this.advanced = false;
     this.opts = o;
     const free = o.mode === 'free';
@@ -246,6 +265,7 @@ export class Session {
     const id = this.run;
 
     if (o.mode === 'rush') return this.rushBegin(o.pool ?? []);
+    if (o.mode === 'set' || o.mode === 'test') { this.st = { list: (o.mode === 'set' ? o.set?.list : o.test) ?? [], i: 0, right: 0, answers: [] }; return this.setNext(); }
     if (o.mode === 'puzzle' && o.puzzle) {
       this.busy = true; this.emit();
       return (async () => {
@@ -316,6 +336,8 @@ export class Session {
     }
 
     if (this.rush) return this.rushMove(m, fen0, id);
+    if (this.opts.mode === 'test') return this.testMove(m, id);
+    if (this.opts.mode === 'set') return this.setMove(m, fen0, id);
     if (this.opts.mode === 'puzzle') return this.puzzleMove(m, fen0, id);
 
     const bk = this.book();
@@ -518,7 +540,7 @@ export class Session {
     const w = this.say(text);
     await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges() });
+    this.report({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges() });
   }
 
   /** Who gave mate, if the game ended that way. */
@@ -548,15 +570,16 @@ export class Session {
     void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, rating, badges: this.badges(), gameId });
+    this.report({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, rating, badges: this.badges(), gameId });
   }
 
   private nextFix() {
     const { reviewId } = this.opts;
     const n = reviewId ? undefined : due(this.S)[0];
-    if (n) { void this.begin({ mode: 'fix', fen: n.fen, more: true }); return; }
+    this.fixN++;
+    if (n && !(this.opts.max && this.fixN >= this.opts.max)) { void this.begin({ mode: 'fix', fen: n.fen, more: true, cls: this.opts.cls, max: this.opts.max }); return; }
     // Back in a review there is no result screen to show a badge, so it waits for the next one.
-    this.close(); this.d.done({ kind: 'fix', fixed: this.fixed, ...(reviewId ? { reviewId } : { badges: this.badges() }) });
+    this.close(); this.report({ kind: 'fix', fixed: this.fixed, ...(reviewId ? { reviewId } : { badges: this.badges() }) });
   }
 
   // ---------- friend games: two people, one phone, no engine ----------
@@ -579,7 +602,7 @@ export class Session {
       : this.line(this.g.isStalemate() ? 'stalemate' : 'friendDraw'));
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'friend', winner, fen: this.g.fen(), gameId, flip: this.opts.flip });
+    this.report({ kind: 'friend', winner, fen: this.g.fen(), gameId, flip: this.opts.flip });
   }
 
   // ---------- puzzles ----------
@@ -618,7 +641,128 @@ export class Session {
     if (solved) void this.line('pzSolved');
     await this.wait(1200); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side, badges: this.badges() });
+    this.report({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side, badges: this.badges() });
+  }
+
+  // ---------- class sets and the placement test (spec 2026-12-27) ----------
+  /** Set up the next position: the opponent's first move, then the learner's turn. After the last, the result. */
+  private async setNext() {
+    const st = this.st!, p = st.list[st.i], id = this.run;
+    if (!p) return this.setOver();
+    this.opts = { ...this.opts, puzzle: p };
+    this.pz = { step: 0, wrong: 0, failed: false }; this.arrow = null; this.last = []; this.bad = []; this.tries = 0; this.hints = 0;
+    this.g = this.load(p.fen); this.side = this.g.turn() === 'w' ? 'b' : 'w'; this.busy = true; this.sync(); this.emit();
+    await this.wait(600); if (id !== this.run) return;
+    const m = this.g.move(uciMove(p.moves[0]!));
+    this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1; this.sync();
+    this.yourTurn();
+    if (this.opts.mode === 'test') { this.caption = t(this.lang, 'coach.rushSide', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) }); this.emit(); return; }
+    await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
+  }
+
+  private async setOver() {
+    const st = this.st!;
+    this.busy = true; this.arrow = null; this.emit();
+    this.close();
+    if (this.opts.mode === 'test') return this.report({ kind: 'test', right: st.answers });
+    this.report({ kind: 'set', step: this.opts.set!.step, right: st.right, total: st.list.length, badges: this.badges() });
+  }
+
+  /** The placement test: one move per position, right or not, and no teaching. */
+  private async testMove(m: Move, id: number) {
+    const p = this.opts.puzzle!, ok = m.lan === p.moves[this.pz.step] || this.g.isCheckmate();
+    this.testAnswer(ok, id);
+  }
+  /** "I don't know": the position counts as wrong. */
+  skip(): void {
+    if (this.opts.mode !== 'test' || this.busy || !this.active) return;
+    this.busy = true; this.emit();
+    this.testAnswer(false, this.run);
+  }
+  private async testAnswer(ok: boolean, id: number) {
+    const st = this.st!;
+    st.answers.push(ok);
+    this.busy = true; this.emit();
+    await this.line('testNext');
+    await this.wait(400); if (id !== this.run) return;
+    st.i++;
+    return this.setNext();
+  }
+
+  private async setMove(m: Move, fen0: string, id: number) {
+    const p = this.opts.puzzle!, want = p.moves[this.pz.step]!, ask = this.opts.set!.step === 'ask';
+    if (m.lan === want || this.g.isCheckmate()) {
+      this.pz.step++;
+      if (this.pz.step >= p.moves.length || this.g.isCheckmate()) return this.setSolved(id);
+      void this.line('pzRight');
+      await this.wait(500); if (id !== this.run) return;
+      const r = this.g.move(uciMove(p.moves[this.pz.step]!));
+      this.pz.step++; this.mark(r); this.sync();
+      return this.yourTurn();
+    }
+    const w = new Chess(fen0).move(uciMove(want));
+    // A line position: a sound move off the line is not a mistake, only not this opening's move.
+    if (ask && p.theme === 'line') {
+      this.mood = 'think'; this.emit();
+      const lines = await this.analyse(fen0, 3, 500); if (id !== this.run) return;
+      const after = this.g.isGameOver() ? null : await this.analyse(this.g.fen(), 1, 450); if (id !== this.run) return;
+      this.mood = 'idle';
+      const j = judge(lines, m.lan, after);
+      if (j.kind !== 'danger' && j.kind !== 'missed') {
+        this.pz.failed = true;
+        await this.wait(500); if (id !== this.run) return;
+        this.g.undo(); this.last = []; this.busy = false; this.sync(); this.emit();
+        return this.line('lineGood', { move: spokenMove(w.san, this.lang) });
+      }
+      return this.setWrong(m, fen0, w, id, lines, after);
+    }
+    return this.setWrong(m, fen0, w, id);
+  }
+
+  private async setWrong(m: Move, fen0: string, w: Move, id: number, lines?: Line[], after?: Line[] | null) {
+    const ask = this.opts.set!.step === 'ask';
+    this.pz.wrong++;
+    if (!this.pz.failed) addSlip(this.S, { fen: fen0, played: [m.from, m.to], best: [w.from, w.to] });
+    this.pz.failed = true; this.d.save();
+    if (!ask) {
+      await this.wait(500); if (id !== this.run) return;
+      this.g.undo(); this.last = []; this.sync();
+      if (this.pz.wrong >= 2) { this.arrow = [w.from, w.to]; this.busy = false; this.emit(); return this.line('pzShow', { move: spokenMove(w.san, this.lang) }); }
+      this.busy = false; this.emit();
+      return this.line('pzWrong');
+    }
+    // Guided: the computed reason first, then the piece, then the arrow.
+    let talk: Promise<void>;
+    if (this.pz.wrong === 1) {
+      this.mood = 'think'; this.emit();
+      const before = lines ?? await this.analyse(fen0, 3, 500); if (id !== this.run) return;
+      const aft = after !== undefined ? after : this.g.isGameOver() ? null : await this.analyse(this.g.fen(), 1, 450); if (id !== this.run) return;
+      this.mood = 'idle';
+      const fs = before.length ? facts({ fen: fen0, move: m.lan, before, after: aft, ply: new Chess(fen0).history().length }) : [];
+      talk = this.say(`${t(this.lang, 'coach.takeBack')} ${explain(fs, this.lang, 'ask', 'bestMove').text}`);
+    } else if (this.pz.wrong === 2) talk = this.line('hint', { piece: this.piece(w.piece), from: w.from });
+    else { this.arrow = [w.from, w.to]; talk = this.line('show', { piece: this.piece(w.piece), to: w.to }); }
+    await this.wait(1200); if (id !== this.run) return;
+    this.g.undo(); this.last = []; this.busy = false; this.sync(); this.emit();
+    return talk;
+  }
+
+  private async setSolved(id: number) {
+    const st = this.st!, p = this.opts.puzzle!, S = this.S.puzzles, practice = this.opts.set!.step === 'practice';
+    this.busy = true; this.arrow = null; this.emit();
+    if (!this.pz.failed) st.right++;
+    if (practice) {
+      const expect = 1 / (1 + 10 ** ((p.rating - S.rating) / 400));
+      S.rating = Math.max(400, Math.round(S.rating + 32 * ((this.pz.failed ? 0 : 1) - expect)));
+      S.tried++; if (!this.pz.failed) S.solved++;
+    }
+    if (p.theme !== 'line') S.seen = [...S.seen.filter(x => x !== p.id), p.id].slice(-500);
+    countPuzzle(this.S, today(), !this.pz.failed); if (!this.pz.failed) this.S.xp += XP.puzzle;
+    this.d.save();
+    await this.line(this.pz.failed ? 'pzRight' : 'pzSolved');
+    await this.wait(600); if (id !== this.run) return;
+    st.i++;
+    return this.setNext();
   }
 
   // ---------- Puzzle Rush ----------
@@ -689,7 +833,7 @@ export class Session {
       (rec.newBest ? t(this.lang, 'coach.rushBest') : t(this.lang, 'coach.rushRecord', { best: rec.best })));
     await this.wait(1500); if (id !== this.run) return;
     this.close();
-    this.d.done({ kind: 'rush', score: r.score, best: rec.best, prev: rec.prev, newBest: rec.newBest, why, badges });
+    this.report({ kind: 'rush', score: r.score, best: rec.best, prev: rec.prev, newBest: rec.newBest, why, badges });
   }
 
   // ---------- tools ----------
@@ -699,12 +843,12 @@ export class Session {
     if (this.goal() === 'collect') return this.say(this.lesson!.text[this.lang].steps[0]!);
     const id = this.run, bk = this.book();
     let u: string | undefined;
-    if (this.opts.mode === 'puzzle') u = this.opts.puzzle!.moves[this.pz.step];
+    if (this.opts.mode === 'puzzle' || this.opts.mode === 'set') u = this.opts.puzzle!.moves[this.pz.step];
     else if (bk && this.step < bk.length) u = new Chess(this.g.fen()).move(bk[this.step]!).lan;
     else u = (await (this.pre ?? this.analyse(this.g.fen(), 1, 500)))[0]?.pv[0];
     if (id !== this.run || !u) return;
     const from = u.slice(0, 2), to = u.slice(2, 4), piece = this.piece(this.g.get(from as never)?.type ?? 'p');
-    if (this.opts.mode === 'puzzle') this.pz.failed = true;
+    if (this.opts.mode === 'puzzle' || this.opts.mode === 'set') this.pz.failed = true;
     this.helped(1);
     if (++this.hints < 2) return this.line('hint', { piece, from });
     this.arrow = [from, to]; this.emit();
@@ -750,7 +894,7 @@ export class Session {
       case 'distress': {
         const msg = t(L, 'answers.distress');
         this.stop(); await this.say(msg);
-        this.d.done({ kind: 'safety', text: msg }); return;
+        this.report({ kind: 'safety', text: msg }); return;
       }
       case 'ease': M.words(this.manner); this.levelShift = Math.max(this.levelShift - 1, -S.level); return this.say(t(L, 'answers.ease'));
       case 'lang': S.lang = it.lang; this.d.save(); this.emit(); return this.line('lang');

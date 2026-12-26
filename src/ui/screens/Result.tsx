@@ -68,6 +68,10 @@ export function ResultScreen() {
     </>;
     row = <div className="row">{review}<button className={main} onClick={() => start({ mode: 'friend', flip: r.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
     board = <MiniBoard fen={r.fen} />;
+  } else if (r.kind === 'set' || r.kind === 'test') {
+    // A class set: how many were right on the first try. The test never comes here: the welcome flow takes its result.
+    body = r.kind === 'set' ? <><h1>{tr('ui.cls.setDone')}</h1><p className="tag">{tr('ui.cls.setScore', { n: r.right, total: r.total })}</p></> : null;
+    row = <div className="row">{home}</div>;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
     row = <div className="row">{home}</div>;

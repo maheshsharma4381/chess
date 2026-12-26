@@ -3,7 +3,8 @@ import { Chess } from 'chess.js';
 import { Session, type Result, type Deps } from './session.ts';
 import { fresh, today } from '../core/srs.ts';
 import { t } from '../content/i18n/index.ts';
-import { LESSONS } from '../core/lessons.ts';
+import { LESSONS, lesson } from '../core/lessons.ts';
+import { linePositions } from '../core/klass.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
 
@@ -1064,5 +1065,98 @@ describe('the words under the board (PRD 6.3)', () => {
     expect(s.caption).not.toBe('what is the threat');
     await asked;
     expect(s.caption).not.toBe('what is the threat');
+  });
+});
+
+describe('class sets (spec 2026-12-27)', () => {
+  const fen = '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1';
+  const after = '6k1/5ppp/8/8/8/8/r4PPP/3R2K1 w';
+  const pz = (id: string) => ({ id, fen, moves: ['a1a2', 'd1d8'], rating: 900, theme: 'backRankMate' });
+  const ready = () => ({ ...fresh(), ready: true, greeted: true });
+  test('set practice runs every puzzle, then one result', async () => {
+    const st = ready();
+    const { s, results } = setup(st);
+    await s.begin({ mode: 'set', set: { step: 'practice', list: [pz('a'), pz('b')] }, cls: 'practice' });
+    await s.play('d1', 'd8'); await flush(); await flush();
+    expect(results).toHaveLength(0);
+    await s.play('d1', 'd8'); await flush(); await flush();
+    expect(results).toEqual([expect.objectContaining({ kind: 'set', step: 'practice', right: 2, total: 2, cls: 'practice' })]);
+    expect(st.puzzles.tried).toBe(2);
+    expect(st.puzzles.rating).toBeGreaterThan(800);
+  });
+  test('ask: wrong move gives the computed reason first, then the hint, then the arrow', async () => {
+    const st = ready();
+    const { s, said } = setup(st, fakeEngine({ [after]: [{ mate: 1, pv: ['d1d8'] }] }));
+    await s.begin({ mode: 'set', set: { step: 'ask', list: [pz('a')] } });
+    said.length = 0;
+    await s.play('h2', 'h3'); await flush();
+    expect(said[0]).toContain(t('hi', 'coach.takeBack'));
+    expect(said.join(' ')).not.toContain(t('hi', 'coach.pzWrong'));
+    await s.play('h2', 'h3'); await flush();
+    expect(s.arrow).toBeNull();
+    expect(said.length).toBeGreaterThanOrEqual(2);
+    await s.play('h2', 'h3'); await flush();
+    expect(s.arrow).toEqual(['d1', 'd8']);
+    expect(st.puzzles.rating).toBe(800);
+  });
+  test('ask: a first-try miss is saved as a mistake', async () => {
+    const st = ready();
+    const { s } = setup(st);
+    await s.begin({ mode: 'set', set: { step: 'ask', list: [pz('a')] } });
+    await s.play('h2', 'h3'); await flush();
+    await s.play('h2', 'h3'); await flush();
+    expect(st.slips).toHaveLength(1);
+    expect(st.slips[0]).toMatchObject({ played: ['h2', 'h3'], best: ['d1', 'd8'] });
+  });
+  test('ask on a line position: a sound off-line move is good, but not saved', async () => {
+    const st = ready();
+    const p = linePositions(lesson('italian'))[0]!;
+    const before = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w', nc3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b';
+    const { s, said, results } = setup(st, fakeEngine({ [before]: [{ cp: 30, pv: ['g1f3'] }, { cp: 28, pv: ['b1c3'] }], [nc3]: [{ cp: -28, pv: ['g8f6'] }] }));
+    await s.begin({ mode: 'set', set: { step: 'ask', list: [p] } });
+    await s.play('b1', 'c3'); await flush();
+    expect(said.some(x => x.includes(t('hi', 'coach.lineGood', { move: 'घोड़ा f3 पर' })))).toBe(true);
+    expect(st.slips).toHaveLength(0);
+    await s.play('g1', 'f3'); await flush(); await flush();
+    expect(results[0]).toMatchObject({ kind: 'set', step: 'ask', right: 0, total: 1 });
+  });
+  test('results carry the class step', async () => {
+    const { s, results } = setup();
+    await s.begin({ mode: 'learn', id: 'rook', cls: 'learn' });
+    for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']]) await s.play(a!, b!);
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'lesson', cls: 'learn' });
+  });
+  test('fix with max stops after max', async () => {
+    const st = ready();
+    const fens = ['6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', '7k/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', '6k1/5ppp/8/8/8/8/5PPP/3R3K w - - 0 1'];
+    for (const f of fens) st.slips.push({ fen: f, played: ['d1', 'd2'], best: ['d1', 'd8'], box: 0, due: 0 });
+    const script = Object.fromEntries(fens.map(f => [f.split(' ')[0]!, [{ mate: 1, pv: ['d1d8'] }]]));
+    const { s, results } = setup(st, fakeEngine(script));
+    await s.begin({ mode: 'fix', fen: fens[0], max: 2, cls: 'warm' });
+    await s.play('d1', 'd8'); await flush(); await flush();
+    await s.play('d1', 'd8'); await flush(); await flush();
+    expect(results).toEqual([expect.objectContaining({ kind: 'fix', fixed: 2, cls: 'warm' })]);
+  });
+  test('test mode: one move each, no teaching, skip counts wrong', async () => {
+    const st = ready();
+    const engine = fakeEngine();
+    const { s, said, results } = setup(st, engine);
+    await s.begin({ mode: 'test', test: [pz('a'), pz('b')] });
+    said.length = 0;
+    await s.play('d1', 'd8'); await flush(); await flush();
+    s.skip(); await flush(); await flush();
+    expect(results).toEqual([{ kind: 'test', right: [true, false] }]);
+    expect(said.every(x => x === t('hi', 'coach.testNext'))).toBe(true);
+    expect(engine.calls).toHaveLength(0);
+    expect(st.puzzles.tried).toBe(0);
+  });
+  test('test mode: a wrong move counts wrong and moves on, without teaching', async () => {
+    const { s, results, said } = setup(ready());
+    await s.begin({ mode: 'test', test: [pz('a')] });
+    said.length = 0;
+    await s.play('h2', 'h3'); await flush(); await flush();
+    expect(results).toEqual([{ kind: 'test', right: [false] }]);
+    expect(said.every(x => x === t('hi', 'coach.testNext'))).toBe(true);
   });
 });
