@@ -1,6 +1,6 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
@@ -58,7 +58,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Free game with a clear mistake; it is saved and lands in "My mistakes"
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => page.locator('#board i.bp, #board i.bn, #board i.bb').count()).toBeGreaterThan(0);
   await expect(page.locator('#board .q.last')).toHaveCount(2, { timeout: 20_000 });
@@ -168,12 +168,14 @@ test('360 px: every tab fits, and its last item clears the tab bar', async ({ pa
 test('a friend game keeps White at the bottom, and back goes to the Play tab', async ({ page }) => {
   await newLearner(page);
   await tab(page, 'खेलो').click();
+  await page.getByText('और विकल्प').click();
   await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toHaveAttribute('aria-checked', 'true');
   expect((await state(page)).noHelp).toBe(true);
+  await page.locator('.chip').click();
   await page.getByRole('button', { name: 'मुश्किल' }).click();
   expect((await state(page)).level).toBe(2);
-  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  await friendGame(page);
   const first = page.locator('#board .q').first();
   await expect(first).toHaveAttribute('data-s', 'a8');
   await move(page, 'e2', 'e4');

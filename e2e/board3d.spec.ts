@@ -1,6 +1,6 @@
 // The light 3D board (on by default) and its flat option: taps and drags must land on the right square.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard } from './helpers.ts';
+import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard, freshGame } from './helpers.ts';
 
 const centre = async (page: Page, sq: string) => {
   const r = (await page.locator(`#board [data-s=${sq}]`).boundingBox())!;
@@ -51,7 +51,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   expect(main.y + main.height, 'main button above the tab bar').toBeLessThanOrEqual(bar.y);
 
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await expect(page.locator('html')).toHaveAttribute('data-board', '3d');
   await expect(page.locator('#plane')).toHaveCSS('transform', /matrix3d/);
   await piece(page, 'e2', 'wp');
@@ -115,7 +115,7 @@ test('a second finger or a palm does not take over a drag', async ({ page }) => 
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await piece(page, 'e2', 'wp');
   await page.waitForTimeout(800);
   const d2 = await centre(page, 'd2'), d4 = await centre(page, 'd4'), e2 = await centre(page, 'e2'), e4 = await centre(page, 'e4');

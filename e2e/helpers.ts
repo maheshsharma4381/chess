@@ -100,3 +100,12 @@ export async function rename(page: Page, name: string) {
   await page.getByLabel(/^(नाम|Name)$/).fill(name);
   await page.locator('form.who button.main').click();
 }
+
+/** On the Play tab: start a new coach game, whether or not a saved one is waiting. */
+export const freshGame = (page: Page) => page.getByRole('button', { name: /^(गेम शुरू करें|नया गेम)$/ }).click();
+
+/** On the Play tab: open the friend panel and start a game on one phone. */
+export async function friendGame(page: Page) {
+  await page.getByRole('button', { name: /^दोस्त के साथ/ }).click();
+  await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).click();
+}

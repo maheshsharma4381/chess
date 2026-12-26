@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame } from './helpers.ts';
 
 /** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -79,7 +79,7 @@ test('the Speak tip goes away when tapped, and a free game has no lesson bar', a
   await expect(page.locator('.tip')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await piece(page, 'e2', 'wp');
   await expect(page.locator('#lessonbar')).toHaveCount(0);
   await expect(page.locator('.tip')).toHaveCount(0);
@@ -123,6 +123,34 @@ test('home is today\'s plan', async ({ page }) => {
   expect(errs.filter(e => !/favicon|puzzles\/|ERR_FAILED/.test(e))).toEqual([]);
 });
 
+test('play has one main button and the strength sits in a chip', async ({ page }) => {
+  await fakeVoice(page);
+  await page.goto('/');
+  await onboard(page);
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await tab(page, 'खेलो').click();
+  await expect(page.locator('#main .main')).toHaveCount(1);
+  const chip = page.locator('.chip');
+  await expect(chip).toHaveText('आसान · बदलें');
+  await expect(chip).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'मुश्किल', exact: true })).toHaveCount(0);
+  await chip.click();
+  await page.getByRole('button', { name: 'मुश्किल', exact: true }).click();
+  await expect(chip).toHaveText('मुश्किल · बदलें');
+  // The no-help switch is folded away until asked for
+  await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toBeHidden();
+  await page.getByText('और विकल्प').click();
+  await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toBeVisible();
+  await page.getByRole('button', { name: 'गेम शुरू करें', exact: true }).click();
+  await piece(page, 'e2', 'wp');
+  await page.keyboard.press('Escape');
+  // With a saved game: continue is the main button, a new game sits beside it
+  await tab(page, 'खेलो').click();
+  await expect(page.locator('#main .main')).toHaveText('गेम जारी रखें');
+  await expect(page.getByRole('button', { name: 'नया गेम', exact: true })).toBeVisible();
+});
+
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
@@ -143,7 +171,7 @@ test('the coach sits under the board with its words and the buttons', async ({ p
 
   // A free game on the 3D board fits a small phone
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await expect(page.locator('html')).toHaveAttribute('data-board', '3d');
   await piece(page, 'e2', 'wp');
   await page.waitForTimeout(500);
@@ -186,7 +214,7 @@ async function newGame(page: Page, size: { width: number; height: number }, refu
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await piece(page, 'e2', 'wp');
   await page.waitForTimeout(500);
 }

@@ -298,3 +298,19 @@ label { font-weight: 600 }
 .plan [role=alert] { margin: 6px 4px 0; color: var(--talk); font-size: 15px }
 .main.wide { width: 100%; min-height: 56px; font-size: 18px }
 .path-line { width: 100%; display: grid; gap: 6px; justify-content: stretch; justify-items: stretch; text-align: left; font-weight: 400; font-size: 15px; border: 0; padding: 8px 4px; min-height: 44px; color: var(--soft) }
+
+/* Play (PRD 6.2): one card, one gold button. */
+.play-card { grid-template-columns: 112px minmax(0, 1fr); align-items: center; justify-items: stretch; column-gap: 14px }
+.play-card .mini { width: 112px; justify-self: start }
+.play-txt { display: grid; gap: 6px; justify-items: start }
+.play-wide { grid-column: 1 / -1 }
+.play-card .row .main { flex: 1 1 auto; min-height: 52px }
+.chip { min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1px solid #7d6552; font-size: 15px; font-weight: 600 }
+.chip[aria-expanded=true] { border-color: var(--gold) }
+.play-card details summary { cursor: pointer; color: var(--soft); min-height: 44px; display: flex; align-items: center }
+.play-card details .switch { margin-top: 6px; width: 100% }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.duo .tile { min-height: 72px; padding: 10px 12px; gap: 10px; font-size: 15px } .duo .tile i { width: 40px; height: 40px } .duo .tile strong { font-size: 17px }
+.play-card details summary::before, .fold summary::before { content: "▸"; margin-right: 8px; transition: transform .15s }
+.play-card details[open] summary::before, .fold[open] summary::before { transform: rotate(90deg) }
+@media (prefers-reduced-motion: reduce) { .play-card details summary::before, .fold summary::before { transition: none } }

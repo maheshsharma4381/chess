@@ -1,6 +1,6 @@
 // The game review: from the result screen and from "past games", with the real engine.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state, onboard } from './helpers.ts';
+import { fakeVoice, noVoice, said, move, piece, noOverflow, watchErrors, tab, onTab, state, onboard, friendGame } from './helpers.ts';
 
 /** `level` is the answer to "how much do you play?": 0 is new to chess, 3 plays well. */
 async function welcome(page: Page, level = 0, voice = fakeVoice) {
@@ -250,7 +250,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
 test('a try in a review opened from the result screen leaves the way back to it', async ({ page }) => {
   await welcome(page);
   await tab(page, 'खेलो').click();
-  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  await friendGame(page);
   await move(page, 'f2', 'f3');
   await move(page, 'e7', 'e5');
   await move(page, 'g2', 'g4');
@@ -285,7 +285,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   const errs = watchErrors(page);
   await welcome(page);
   await tab(page, 'खेलो').click();
-  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  await friendGame(page);
   await move(page, 'f2', 'f3');
   await move(page, 'e7', 'e5');
   await move(page, 'g2', 'g4');

@@ -1,6 +1,6 @@
 // Up to four children share one phone: each profile has its own progress, language and nickname.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab, onboard, rename } from './helpers.ts';
+import { fakeVoice, move, piece, state, noOverflow, watchErrors, tab, onTab, onboard, rename, freshGame } from './helpers.ts';
 
 test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   const errs = watchErrors(page);
@@ -18,7 +18,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   expect(fun.trim()).not.toBe('');
   await rename(page, 'तेज़ घोड़ा');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
   await page.keyboard.press('Escape');
@@ -104,7 +104,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await page.keyboard.press('Escape');
   await rename(page, 'तेज़ घोड़ा');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
   await page.keyboard.press('Escape');
