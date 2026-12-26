@@ -329,7 +329,7 @@ label { font-weight: 600 }
 .class-done h2 { margin: 0; font-size: 20px } .class-done p { margin: 2px 0 0; color: var(--soft) }
 .hw { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 10px 0 12px; padding: 14px 16px; border-radius: 14px; background: var(--amber-t) }
 .hw p { margin: 0; color: var(--ink); font-weight: 600 }
-.wrap-moment { display: grid; gap: 8px; justify-items: start } .wrap-moment .mini { max-width: 280px }
+.wrap-moment { display: grid; gap: 8px; justify-items: start } .page .wrap-moment .mini { width: min(100%, 240px) }
 .hw-line { font-weight: 600 }
 .main.wide { width: 100%; min-height: 56px; font-size: 18px } .idea ~ .main.wide { margin-top: 12px }
 .path-line { width: 100%; display: grid; gap: 6px; justify-content: stretch; justify-items: stretch; text-align: left; font-weight: 400; font-size: 15px; border: 0; padding: 8px 4px; min-height: 44px; color: var(--soft) }
@@ -430,5 +430,5 @@ label { font-weight: 600 }
 .nb-list li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center }
 .nb-list li .mini { width: 104px; border-width: 3px } .nb-list p { margin: 0 0 6px }
 .nb-list .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px }
-.nb-list .tag.now { background: var(--coral-t); color: var(--coral) } .nb-list .tag.later { background: var(--amber-t); color: var(--amber) }
+.nb-list .tag.due { background: var(--coral-t); color: var(--coral) } .nb-list .tag.soon { background: var(--amber-t); color: var(--amber) }
 .nb-list small { color: var(--soft); font-size: 14px } .kept { font-weight: 600; color: var(--ok) }

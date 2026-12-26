@@ -30,6 +30,8 @@ test('the test places a strong player in the middlegame', async ({ page }) => {
   await toTest(page);
   // No teaching aids in the test, and no tabs
   await expect(page.locator('#tools').getByRole('button', { name: 'इशारा', exact: true })).toHaveCount(0);
+  await expect(page.locator('#tools').getByRole('button', { name: 'बोलिए', exact: true })).toHaveCount(0);
+  await expect(page.locator('#lessonbar h2')).toHaveText('छोटा टेस्ट');
   await expect(page.locator('nav.tabs')).toHaveCount(0);
   for (const [, fen, moves] of ROWS) {
     await oppPlayed(page, fen, moves);

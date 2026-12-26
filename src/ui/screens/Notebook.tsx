@@ -35,8 +35,8 @@ export function Notebook() {
                   arrows={[[r.playedSq[0], r.playedSq[1], 'var(--coral)'], [r.bestSq[0], r.bestSq[1], 'var(--teal)']]} />
                 <div>
                   <p>{text}</p>
-                  {r.due ? <span className="tag now">{tr('ui.nb.today')}</span>
-                    : <><span className="tag later">{tr('ui.nb.inDays', { n: r.inDays })}</span> <small>{tr('ui.nb.box', { n: r.box })}</small></>}
+                  {r.due ? <span className="tag due">{tr('ui.nb.today')}</span>
+                    : <><span className="tag soon">{tr('ui.nb.inDays', { n: r.inDays })}</span> <small>{tr('ui.nb.box', { n: r.box })}</small></>}
                 </div>
               </li>
             );

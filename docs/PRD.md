@@ -73,7 +73,7 @@ The agent must use the default until the owner answers.
 | Pieces: RhosGFX | same repository | CC0 | |
 | Pieces: Cburnett ("Classic") | same repository | GPLv2+ | Remove it if D1 is "closed" |
 | Voice on Android and iOS | `@capacitor-community/text-to-speech`, `@capacitor-community/speech-recognition` | MIT | Use the phone's own free voice and recogniser |
-| Fonts | Baloo 2, Mukta (Google Fonts) | SIL OFL | Self-host the files |
+| Fonts | Mukta (Google Fonts) | SIL OFL | Self-host the files |
 
 ### Not allowed
 - Any piece set or sound marked CC BY-NC-SA (for example staunty, cardinal, california, maestro, tatiana, horsey). NC means no commercial use.
@@ -123,15 +123,17 @@ Rule: AI at the full limit must stay below 60% of the Pro price. If the model, i
 
 ## 5. Learner flow
 
+Design: `docs/superpowers/specs/2026-12-27-coaching-room-design.md`.
+
 ```
-First open -> Language -> Level -> How to talk -> first lesson
-Home -> Lesson -> Result -> next lesson, or play it from memory
-     -> Play the coach -> Result with key mistakes -> fix them now
-     -> My mistakes (only those due today)
-     -> Puzzles
-     -> Openings explorer
-     -> Progress -> weekly report on WhatsApp
-     -> Settings
+First open -> Language -> short placement test (or "I know my level") -> first class
+Today (Home) = today's class, one idea:
+     warm-up (due mistakes) -> learn (the lesson) -> you tell me (guided positions)
+     -> practice (6 puzzles of the idea) -> a game with the coach -> review and homework
+     Result after each step -> "Next: {step}"
+Learn -> every lesson, none locked; Openings explorer
+Play -> a game with the coach, a friend game, Puzzles, Puzzle Rush
+Me -> mistake notebook, progress, weekly report on WhatsApp, Settings
 ```
 
 ### How learning works
@@ -145,30 +147,32 @@ Home -> Lesson -> Result -> next lesson, or play it from memory
 Port text from `T` in `prototype/site/app.js`. All text lives in one language file per language.
 
 ### 6.1 First open
-Two steps, ending on the first lesson. Design: `docs/superpowers/specs/2026-12-26-coach-led-flow-design.md`.
+Design: `docs/superpowers/specs/2026-12-27-coaching-room-design.md` section 7 (earlier: `2026-12-26-coach-led-flow-design.md`).
 1. **Welcome:** the coach's face, what it does, three promise rows that say only what the code does, and a हिंदी | English switch. Tapping "शुरू करें" makes the coach say it is a computer program (PRD 13); without a voice the same words are on the screen.
-2. **Level:** new / knows the moves / plays often / plays well. Nothing is chosen at first, and "पहला सबक शुरू करें" waits for a choice. The level sets the first stage, the coach strength, how much the coach talks and the starting rating.
+2. **Choice:** "छोटा टेस्ट शुरू करें (लगभग 2 मिनट)", or the link "मुझे अपना स्तर पता है".
+   - **The test:** six positions from `src/content/placement.json` (CC0 puzzles, one learner move each), no teaching, a "पता नहीं" button. The number right sets the first stage, the coach strength, how much the coach talks and the first puzzle rating. The result says "आप यहाँ से शुरू करेंगे: {stage}", then "पहली क्लास शुरू करें". Back or Escape during the test returns to this step.
+   - **Level list:** new / knows the moves / plays often / plays well. Nothing is chosen at first, and "पहला सबक शुरू करें" waits for a choice.
+3. The first lesson is the first class's learn step.
 
 No name is asked: a fun name and an avatar are given, and can be changed on Profile. The voice test is in Settings; the board shows a one-time tip for Speak.
-Accept: finished in under 30 seconds with no typing.
+Accept: under 30 seconds with no typing on the "I know my level" path; the test about 2 minutes.
 
 ### 6.2 Home
-Today's plan, built by `todayPlan` from the learner's own data:
-- **Coach line:** only a computed fact. The weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the plan is done, or that it is ready with its minutes.
-- **Three steps,** each with "about N minutes" and a done / now / later mark:
-  - the next lesson (left out when all are done)
-  - practice: My mistakes when due, else a puzzle on the theme of the reviewed weakness, else today's puzzle
-  - a game with the coach: "10 moves", or "continue your game" when one is saved
-- **One main button,** "अगला: {step}". A puzzle that cannot load passes it on to the next step. When all are done it offers another game, or resumes the saved one.
+Four tabs: आज (Today), सीखें, खेलें, मैं. Today is today's class (`src/core/klass.ts`, spec 2026-12-27 sections 3 and 5):
+- **Coach line:** only a computed fact. The weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the class is done, or that it is ready with its minutes.
+- **Idea card:** "आज का विचार", the lesson's title, one line on the idea (`ideas.<id>`), minutes left and "k / n हो गए".
+- **One main button,** "आगे: {step}" (or "अपना खेल जारी रखें" when a game is saved), right under the idea card.
+- **The steps,** in a fixed order, each only when it has content: दोहराना (up to 3 due mistakes), समझिए (the lesson), आप बताइए (4 guided positions of the idea, or of the opening's line), अभ्यास (6 puzzles of the idea), खेल (a coach game, from a position of the idea when it has one; a saved game is resumed), समीक्षा और गृहकार्य (the game's first slip and homework). Each row runs its step. Only sessions started from the class move it on. A class carries over to the next day until finished. Puzzles that cannot load skip their steps with a note.
+- **Finished:** "आज की क्लास पूरी", the homework card (3 puzzles of the idea, or the lesson again) and "और खेलें".
 - **Learning path line** to the Learn tab.
 
 The rating is on Profile, not on Home.
-Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and My mistakes.
+Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and Puzzles.
 Accept: one main button per screen; every lesson can be opened, none is locked.
 
 ### 6.3 Board (the heart of the product)
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
-- In a lesson, a lesson bar above the board: the title, a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
+- In a lesson, a lesson bar above the board: the title ("{idea} · {step}" in a class step), a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
 - The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
 - In a Puzzle Rush (6.6), a rush bar in the lesson bar's place: time left, score, and three hearts for the mistakes left. Hint and Take back are hidden during a run.
 - A one-time tip above Speak ("कुछ भी पूछना हो तो यहाँ दबाइए") shows on the first board visit of a profile. Tapping it, tapping Speak or the first move puts it away for good.
@@ -180,10 +184,10 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 Accept: works at 360 px width; every square is reachable by keyboard and has a spoken label.
 
 ### 6.4 Result
-Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, the rating change, new badges and the buttons. A finished coach or friend game has a large "गेम रिव्यू" / "Game review" button (6.5a); the review does not start by itself. It replaces the earlier six small mistake boards.
+After a class step the main button is "आगे: {next step}" and the second is "क्लास पर वापस". Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, the rating change, new badges and the buttons. A finished coach or friend game has a large "गेम रिव्यू" / "Game review" button (6.5a); the review does not start by itself. It replaces the earlier six small mistake boards.
 
-### 6.5 My mistakes
-Runs all due positions one after another. The coach confirms or gives a hint.
+### 6.5 Mistake notebook (गलती की कॉपी)
+The first row on Me. Every saved mistake with a mini board (the move played in coral, the better move in teal), "आपने: … · बेहतर: …", and when it comes back ("आज", or "{n} दिन में फिर" with "{box}/5 सही"). Chips filter by part of the game. The main button "आज की {n} दोहराइए" runs the due positions one after another; the coach confirms or gives a hint. Retired mistakes are counted at the end. Spec 2026-12-27 section 8.
 
 ### 6.5a Game review
 Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened from the result screen, or from "पुराने गेम" / "Past games" on Profile: the last 20 finished games of the profile, newest first (date, coach level or friend, result, accuracy once reviewed). Only games that reached an end (checkmate, stalemate, draw) are kept. The review screen is loaded only when opened.
@@ -195,8 +199,8 @@ Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened f
 - **Key moments** (up to 3 for each reviewed player): the biggest loss; the turning point (the move itself must have lost at least 7); and a great move, or a good move in a hard position, when there is one. The coach speaks them first and can be skipped. The words also show as text.
 - **Stepping through**: move list, first/back/forward/last, arrow keys, and an SVG graph that can be tapped. "क्यों?" asks about any move. A reason is given only when it was computed; otherwise the fixed good-move line, or "no clear reason" with the better move. The reason for a bad move by the coach, or by either side of a friend game, is told in neutral side wording.
 - **Players who know the game** (Welcome answers "अक्सर खेलता हूँ" or "मैं अच्छा खेलता हूँ") also see the evaluation and the best line, up to 6 moves.
-- **खुद कोशिश करो / Try it yourself** on a mistake or blunder: the board opens before that move. It grades and gives XP only when that slip is in "मेरी गलतियाँ" and due today; otherwise it is practice.
-- **मेरी गलतियाँ**: the child's mistakes and blunders from a coach game are added once per game, with no duplicate positions. Friend games add nothing and never change rating; both sides are shown as सफ़ेद and काला.
+- **खुद कोशिश करो / Try it yourself** on a mistake or blunder: the board opens before that move. It grades and gives XP only when that slip is in the mistake notebook (गलती की कॉपी) and due today; otherwise it is practice.
+- **The mistake notebook (6.5)**: the child's mistakes and blunders from a coach game are added once per game, with no duplicate positions. Friend games add nothing and never change rating; both sides are shown as सफ़ेद and काला.
 - **Where to improve**: accuracy by phase; one sentence about the most common computed fault; a button for the matching puzzle theme. Endgame faults go to `rookEndgame` when a rook is on the board, otherwise `pawnEndgame`. Every fault has a sentence; with no matching theme only the button is left out.
 
 Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB (bytes transferred, i.e. compressed).
@@ -246,7 +250,7 @@ The learner picks a board and a piece design separately, from picture swatches. 
 Pieces: Matte (default, on the green board), Chessnut, Fantasy, Celtic, Spatial ("Modern"), RhosGFX ("Warm"), Cburnett ("Classic", only if D1 is open). Boards are plain colours; do not import board images.
 
 ### 6.11 Look
-Walnut ground `#21140d`, maple `#e2c08f`, gold `#f2b41a` for the one thing that matters. Headings Baloo 2, text Mukta. One theme. Touch targets at least 44 px. Respect "reduce motion".
+"Coaching room" (spec 2026-12-27 section 1): light paper `#FAF7F0`, white cards, ink `#1B2A41`, teal `#0F766E` for the one thing that matters, amber for streaks and homework, coral for mistakes. Mukta for headings and text. One light theme; every text pair at least 4.5:1 (`src/ui/theme.test.ts`). Touch targets at least 44 px. Respect "reduce motion".
 
 ## 7. Architecture
 

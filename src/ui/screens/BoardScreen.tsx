@@ -63,7 +63,9 @@ export function BoardScreen() {
   useEffect(() => { if (sel && !mine(sel)) setSel(null); }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The one-time Speak tip: tapping it, tapping Speak or the learner's first move puts it away for good.
-  const tip = !s.tips.includes('speak');
+  // The placement test teaches nothing: no Speak, so no questions to the coach, and no tip for it.
+  const testing = session.opts.mode === 'test';
+  const tip = !testing && !s.tips.includes('speak');
   const tipSeen = useCallback(() => { if (!s.tips.includes('speak')) update(x => { x.tips = [...x.tips, 'speak']; }); }, [s, update]);
 
   const play = useCallback((from: string, to: string, byDrag = false) => {
@@ -125,7 +127,7 @@ export function BoardScreen() {
       if (e.target === textRef.current) { if (e.key === 'Escape') closeBox(); return; }
       if (e.key === 'Escape') { e.preventDefault(); return leave(); }
       if ((e.target as HTMLElement)?.closest?.('#tools')) return;
-      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (listening) endMic(); else openMic(); } return; }
+      if (e.code === 'Space' && !testing) { e.preventDefault(); if (!e.repeat) { if (listening) endMic(); else openMic(); } return; }
       const step = ({ ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[e.key];
       if (step) {
         e.preventDefault();
@@ -138,7 +140,7 @@ export function BoardScreen() {
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [all, focus, listening, openMic, endMic, leave]);
+  }, [all, focus, listening, openMic, endMic, leave, testing]);
 
   // ---- drag ----
   useEffect(() => {
@@ -191,14 +193,14 @@ export function BoardScreen() {
   // A step of today's class reads "{idea} · {step}" (spec 2026-12-27); a lesson its title.
   const clsId = session.opts.cls && s.cls?.id;
   const title = !goal ? '' : clsId ? `${LESSONS[clsId]?.text[lang].title ?? ''} · ${tr('ui.cls.step.' + session.opts.cls)}`
-    : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
+    : testing ? tr('ui.wlc.testTitle') : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
   const rush = session.rushInfo;
   const left = rush ? Math.max(0, Math.ceil((rush.ends - now) / 1000)) : 0;
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
-  const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
+  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : tr('ui.tabs.' + origin);
 
   return (
     <div id="game" data-s={state} className={[goal || rush ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
@@ -267,7 +269,7 @@ export function BoardScreen() {
         {/* The placement test: "not sure" passes a position on, counted as wrong (spec 2026-12-27, section 7). */}
         {session.opts.mode === 'test' && <button disabled={session.busy} onClick={() => { stopTools(); session.skip(); }}>{tr('ui.dunno')}</button>}
         {tip && <button className="tip" onClick={tipSeen}>{tr('ui.tipSpeak')}</button>}
-        <button className="mic" aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
+        <button className="mic" hidden={testing} aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
           {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}
         </button>
       </div>
