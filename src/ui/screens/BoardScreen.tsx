@@ -40,6 +40,7 @@ export function BoardScreen() {
   const [listening, setListening] = useState(false);
   const [typing, setTyping] = useState(false);
   const [refused, setRefused] = useState(false); // the microphone was refused on this visit: Speak becomes Type
+  const [now, setNow] = useState(() => Date.now());
   const boardRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -48,6 +49,15 @@ export function BoardScreen() {
   const all = squares(session.view);
   const targets = sel ? session.legalTargets(sel) : [];
   const mine = (sq: string) => session.pieceAt(sq)?.color === session.side;
+
+  // The rush clock redraws a few times a second while a run is on.
+  const running = !!session.rushInfo;
+  useEffect(() => {
+    if (!running) return;
+    setNow(Date.now());
+    const h = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(h);
+  }, [running]);
 
   // A new position clears a selection that is no longer legal.
   useEffect(() => { if (sel && !mine(sel)) setSel(null); }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,11 +190,15 @@ export function BoardScreen() {
   const goal = session.goalProgress;
   const title = goal && session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
+  // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
+  const rush = session.rushInfo;
+  const left = rush ? Math.max(0, Math.ceil((rush.ends - now) / 1000)) : 0;
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
   const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state} className={[goal ? 'lesson' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
+    <div id="game" data-s={state} className={[goal || rush ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       {goal && <div id="lessonbar">
         <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
@@ -192,6 +206,14 @@ export function BoardScreen() {
           <i style={{ width: `${(100 * goal.done) / goal.total}%` }} />
         </div>
         <p id="goal">{tr('ui.goal.' + goal.kind)}{counted ? ` ${goal.done}/${goal.total}` : ''}</p>
+      </div>}
+      {rush && <div id="lessonbar" className="rushbar">
+        <h2 className="sr">{tr('ui.rush.title')}</h2>
+        <span className={'rb-time' + (left <= 30 ? ' low' : '')} role="timer" aria-label={tr('ui.rush.time')}>{clock}</span>
+        <span className="rb-score">{tr('ui.rush.score', { n: rush.score })}</span>
+        <span className="rb-lives" role="img" aria-label={tr('ui.rush.lives', { n: rush.lives })}>
+          {[0, 1, 2].map(i => <svg key={i} viewBox="0 0 24 24" className={i < rush.lives ? 'on' : 'off'}><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.9 1.2 5.3 3 1.4-1.8 3.1-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" /></svg>)}
+        </span>
       </div>}
       <div id="stage">
         <div id="plane">

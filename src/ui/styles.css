@@ -157,6 +157,14 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .lb-bar { height: 6px; border-radius: 3px; background: #3a2a20; overflow: hidden }
 .lb-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .3s }
 @media (prefers-reduced-motion: reduce) { .lb-bar i { transition: none } }
+/* Puzzle Rush (PRD 6.3): the clock, the score and three hearts above the board, in the lesson bar's place. */
+#game.rush { --res: 290px }
+#lessonbar.rushbar { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.rb-time { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); min-width: 4ch }
+.rb-time.low { color: var(--hear); animation: pulse 1s ease-in-out infinite }
+.rb-score { font-size: 17px; color: var(--soft) }
+.rb-lives { display: flex; gap: 4px }
+.rb-lives svg { width: 26px; height: 26px } .rb-lives .on { fill: var(--hear) } .rb-lives .off { fill: none; stroke: #7a5640; stroke-width: 2 }
 #goal { justify-self: start; font-size: 15px; line-height: 1.3; padding: 4px 12px; border-radius: 999px; background: #2a1d16; border: 1px solid #4a3a2e; color: var(--ink) }
 /* The one-time tip points down at the Speak button. */
 /* The one-time tip: its own row above the buttons, so it never covers the coach's words. It points down at Speak. */
@@ -331,3 +339,19 @@ label { font-weight: 600 }
 .fold-in { display: grid; gap: 12px; padding: 0 16px 16px }
 .week3 { border-radius: 0; overflow: visible }
 .week3 div, .week3 div:nth-child(n) { background: #2a1d16; color: var(--ink); flex-direction: column; align-items: center; justify-content: center }
+/* Puzzle Rush card on the Puzzles tab, and its result. */
+.rush-card { border-color: var(--gold); background: linear-gradient(135deg, #43291a, #2d1c12); margin-bottom: 8px }
+.rush-card h2 { display: flex; align-items: center; gap: 8px }
+.rush-card h2 svg { width: 26px; height: 26px; fill: var(--gold); flex: none }
+.rush-card .main { justify-self: stretch }
+.rush-score { display: flex; align-items: baseline; gap: 10px }
+.rush-score strong { font-size: 64px; line-height: 1; font-variant-numeric: tabular-nums }
+.rush-score span { font-size: 18px }
+.hero > div:first-child { position: relative }
+.confetti { position: absolute; inset: 0 0 auto; height: 0; pointer-events: none }
+.confetti i { position: absolute; top: 0; width: 10px; height: 14px; border-radius: 2px; background: hsl(calc(var(--i) * 47) 80% 50%); animation: fall var(--t) cubic-bezier(.2, .6, .4, 1) var(--d) both }
+@keyframes fall { from { transform: translateY(-30px) rotate(0deg); opacity: 1 } 75% { opacity: 1 } to { transform: translateY(var(--y)) rotate(calc(var(--i) * 70deg + 200deg)); opacity: 0 } }
+.rush-medal { justify-self: end; width: min(100%, 260px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffd35c, var(--gold) 55%, #c98a0c); border: 6px solid var(--deep) }
+.rush-medal svg { width: 46%; fill: var(--deep) }
+@media (max-width: 700px) { .rush-medal { justify-self: center; width: 170px } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none } }

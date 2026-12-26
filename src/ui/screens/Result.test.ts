@@ -51,3 +51,19 @@ test('a lesson that ends a game does not speak of mistakes to fix', () => {
   expect(html({ kind: 'game', id: 'italian', won: true, slips, fen, side: 'w' })).not.toContain('सुधारनी');
   expect(html({ kind: 'game', won: true, slips, fen, side: 'w', gameId: 'g1' })).toContain('1 चाल सुधारनी');
 });
+
+test('a rush result shows the score; a new record gets its line and the confetti', () => {
+  const r = (o: Partial<Extract<Result, { kind: 'rush' }>>) => html({ kind: 'rush', score: 7, best: 7, prev: 3, newBest: true, why: 'time', ...o });
+  const best = r({});
+  expect(best).toContain('नया रिकॉर्ड!');
+  expect(best).toContain('class="confetti"');
+  expect(best).toMatch(/class="rush-score"><strong>7<\/strong>/);
+  expect(best).toContain('पिछला रिकॉर्ड: 3');
+  expect(best.match(/class="main"/g)).toHaveLength(1);
+  expect(best).toContain('फिर से खेलें');
+  const not = r({ score: 4, best: 9, prev: 9, newBest: false, why: 'lives' });
+  expect(not).not.toContain('confetti');
+  expect(not).toContain('तीन गलतियाँ हो गईं');
+  expect(not).toContain('आपका रिकॉर्ड: 9');
+  expect(r({ score: 2, best: 9, prev: 9, newBest: false })).toContain('समय पूरा!');
+});

@@ -2,11 +2,16 @@ import { LESSONS } from '../../core/lessons.ts';
 import { due, nextLesson } from '../../core/srs.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
+import { useOpenRush } from '../useOpenRush.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
+
+/** Pieces of the new-record confetti, scattered by a fixed pattern: where each starts, when, how long and how far it falls. */
+const CONFETTI = Array.from({ length: 16 }, (_, i) => ({ x: (i * 37) % 96, d: (i * 53) % 420, t: 1500 + ((i * 71) % 700), y: 200 + ((i * 89) % 160) }));
 
 export function ResultScreen() {
   const { s, lang, tr, result: r, start, go, openReview } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
+  const rush = useOpenRush();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
   const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
@@ -47,6 +52,16 @@ export function ResultScreen() {
     </>;
     row = <div className="row"><button className="main" onClick={() => void open(r.theme)} aria-busy={!!busy} disabled={!!busy}>{tr('ui.pzNext')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
+  } else if (r.kind === 'rush') {
+    body = <>
+      {r.newBest && <div className="confetti" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ '--i': i, left: c.x + '%', '--d': c.d + 'ms', '--t': c.t + 'ms', '--y': c.y + 'px' } as React.CSSProperties} />)}</div>}
+      <h1>{tr(r.newBest ? 'ui.rush.newBest' : r.why === 'lives' ? 'ui.rush.endLives' : 'ui.rush.endTime')}</h1>
+      <p className="rush-score"><strong>{r.score}</strong><span>{tr('ui.rush.solved')}</span></p>
+      <p className="tag">{r.newBest ? tr('ui.rush.prev', { n: r.prev }) : tr('ui.rush.best', { n: r.best })}</p>
+      {rush.missing && <p role="alert">{tr('ui.rush.offline')}</p>}
+    </>;
+    board = <div className="rush-medal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></div>;
+    row = <div className="row"><button className="main" onClick={() => void rush.open()} aria-busy={rush.busy} disabled={rush.busy}>{tr('ui.rush.again')}</button><button onClick={() => go('puzzles')}>{tr('ui.pz')}</button>{home}</div>;
   } else if (r.kind === 'friend') {
     body = <>
       <h1>{r.winner ? tr('ui.friendWin', { side: tr('coach.' + (r.winner === 'w' ? 'white' : 'black')) }) : tr('ui.draw')}</h1>

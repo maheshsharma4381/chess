@@ -1,4 +1,4 @@
-// The board screen's brain: lessons, free games, friend games, "My mistakes" and puzzles. No React and no browser calls here;
+// The board screen's brain: lessons, free games, friend games, "My mistakes", puzzles and Puzzle Rush. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
 import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame } from '../core/types.ts';
@@ -12,12 +12,13 @@ import { finishLesson, finishGame, countMove, countPlayed, addSlip, grade, due, 
 import { addGame, newGameId } from '../core/games.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
+import { RUSH, rushStart, rushTarget, pickRush, endRush } from '../core/rush.ts';
 import { pick, t, raw } from '../content/i18n/index.ts';
 import type { Engine } from '../engine/engine.ts';
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
-export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend';
+export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend' | 'rush';
 export type GoalKind = 'collect' | 'line' | 'recall' | 'best' | 'mate' | 'queen';
 export interface Options {
   mode: Mode;
@@ -28,6 +29,8 @@ export interface Options {
   resume?: SavedGame;
   more?: boolean;
   puzzle?: Puzzle;
+  /** Puzzle Rush: the puzzles to draw from. */
+  pool?: Puzzle[];
   /** Friend games: turn the board to the side to move. */
   flip?: boolean;
   /** `fix` from a game review: this one position, then back to that review. */
@@ -41,6 +44,7 @@ export type Result =
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string; flip?: boolean }
+  | { kind: 'rush'; score: number; best: number; prev: number; newBest: boolean; why: 'time' | 'lives' | 'empty'; badges?: string[] }
   | { kind: 'safety'; text: string };
 
 export type Mood = 'idle' | 'talk' | 'think';
@@ -111,6 +115,8 @@ export class Session {
   private lastSaid = '';
   private cancelIdle: () => void = () => {};
   private pz = { step: 0, wrong: 0, failed: false };
+  /** The Puzzle Rush in progress: score, lives left, when the clock runs out, puzzles already shown. */
+  private rs: { start: number; score: number; lives: number; ends: number; used: Set<string>; stopClock: () => void } | null = null;
   private sayId = 0;
   private named = false;
   private helps = 0;
@@ -162,8 +168,13 @@ export class Session {
     this.last = [m.from, m.to];
     this.sound = { n: this.sound.n + 1, kind: /[+#]/.test(m.san) ? 'check' : m.captured ? 'capture' : 'move' };
   }
-  get canHint() { return !this.noHelpGame && !this.friend; }
-  get canUndo() { return !this.noHelpGame && !this.nothingToUndo; }
+  get canHint() { return !this.noHelpGame && !this.friend && !this.rush; }
+  get canUndo() { return !this.noHelpGame && !this.nothingToUndo && !this.rush; }
+  private get rush() { return this.opts.mode === 'rush'; }
+  /** For the rush bar: score, lives left and when the clock runs out (the deps' clock). Null outside a run. */
+  get rushInfo(): { score: number; lives: number; ends: number } | null {
+    return this.rs && this.rush ? { score: this.rs.score, lives: this.rs.lives, ends: this.rs.ends } : null;
+  }
   /** A coach game in which the child has not moved yet: at most the coach has. */
   private get nothingToUndo() { return this.opts.mode === 'free' && this.g.history().length < (this.g.turn() === this.side ? 2 : 1); }
   /** Count help in a free game; written into the saved game at once, so leaving does not forget it. */
@@ -198,12 +209,12 @@ export class Session {
   // ---------- engine ----------
   private analyse(fen: string, lines: number, ms: number) { return this.d.engine.analyse(fen, { lines, ms }); }
   private prep() {
-    this.pre = this.friend || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
+    this.pre = this.friend || this.rush || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
   }
 
   // ---------- start ----------
   begin(o: Options): Promise<void> {
-    this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle();
+    this.run++; this.hush(); this.d.engine.stop(); this.cancelIdle(); this.stopRush();
     if (o.mode !== 'fix' || !o.more) this.fixed = 0;
     this.advanced = false;
     this.opts = o;
@@ -234,6 +245,7 @@ export class Session {
     this.sync();
     const id = this.run;
 
+    if (o.mode === 'rush') return this.rushBegin(o.pool ?? []);
     if (o.mode === 'puzzle' && o.puzzle) {
       this.busy = true; this.emit();
       return (async () => {
@@ -303,6 +315,7 @@ export class Session {
       this.busy = false; this.sync(); this.emit(); return;
     }
 
+    if (this.rush) return this.rushMove(m, fen0, id);
     if (this.opts.mode === 'puzzle') return this.puzzleMove(m, fen0, id);
 
     const bk = this.book();
@@ -608,6 +621,77 @@ export class Session {
     this.d.done({ kind: 'puzzle', id: p.id, theme: p.theme, solved, rating: st.rating, fen: this.g.fen(), side: this.side, badges: this.badges() });
   }
 
+  // ---------- Puzzle Rush ----------
+  private timer(f: () => void, ms: number) {
+    return (this.d.setTimer ?? ((g, t) => { const h = setTimeout(g, t); return () => clearTimeout(h); }))(f, ms);
+  }
+  private stopRush() { this.rs?.stopClock(); this.rs = null; }
+
+  private rushBegin(pool: Puzzle[]): Promise<void> {
+    const r = this.rs = { start: rushStart(this.S.puzzles.rating), score: 0, lives: RUSH.lives, ends: this.now() + RUSH.ms, used: new Set<string>(), stopClock: () => {} };
+    r.stopClock = this.timer(() => { if (this.rs === r) void this.rushOver('time'); }, RUSH.ms);
+    void this.line('rushStart');
+    return this.rushNext(pool);
+  }
+
+  /** Set up the next puzzle: the opponent's first move, then the learner's turn. The side is shown, not spoken. */
+  private async rushNext(pool = this.opts.pool ?? []) {
+    const r = this.rs!, p = pickRush(pool, rushTarget(r.start, r.score), r.used, () => this.rnd());
+    if (!p) return this.rushOver('empty');
+    r.used.add(p.id);
+    this.opts = { ...this.opts, puzzle: p };
+    this.pz = { step: 0, wrong: 0, failed: false }; this.arrow = null; this.last = []; this.bad = [];
+    this.g = this.load(p.fen); this.side = this.g.turn() === 'w' ? 'b' : 'w'; this.busy = true; this.sync(); this.emit();
+    const id = this.run;
+    await this.wait(400); if (id !== this.run) return;
+    const m = this.g.move(uciMove(p.moves[0]!));
+    this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1;
+    this.caption = t(this.lang, 'coach.rushSide', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
+    this.yourTurn();
+  }
+
+  /** One puzzle of the run is over: count it for the day, never for the puzzle rating. */
+  private rushCount(solved: boolean) {
+    const p = this.opts.puzzle!, st = this.S.puzzles;
+    st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
+    countPuzzle(this.S, today(), solved);
+    if (solved) { this.rs!.score++; this.S.xp += XP.rush; }
+    this.d.save();
+  }
+
+  private async rushMove(m: Move, fen0: string, id: number) {
+    const p = this.opts.puzzle!, want = p.moves[this.pz.step]!, r = this.rs!;
+    if (m.lan !== want && !this.g.isCheckmate()) {
+      r.lives--; this.rushCount(false);
+      this.g.undo(); this.last = [];
+      const w = new Chess(fen0).move(uciMove(want));
+      this.arrow = [w.from, w.to]; this.sync(); this.emit();
+      void this.line('rushWrong');
+      await this.wait(1200); if (id !== this.run) return;
+      return r.lives > 0 ? this.rushNext() : this.rushOver('lives');
+    }
+    this.pz.step++;
+    if (this.pz.step >= p.moves.length || this.g.isCheckmate()) { this.rushCount(true); return this.rushNext(); }
+    await this.wait(300); if (id !== this.run) return;
+    const reply = this.g.move(uciMove(p.moves[this.pz.step]!));
+    this.pz.step++; this.mark(reply); this.sync();
+    this.yourTurn();
+  }
+
+  private async rushOver(why: 'time' | 'lives' | 'empty') {
+    const r = this.rs; if (!r || !this.active) return;
+    this.rs = null; r.stopClock();
+    this.run++; this.hush(); this.busy = true; this.arrow = null; this.emit();
+    const id = this.run, rec = endRush(this.S, r.score);
+    this.d.save();
+    const badges = this.badges();
+    void this.say(t(this.lang, 'coach.' + (why === 'lives' ? 'rushLives' : 'rushTime'), { n: r.score }) + ' ' +
+      (rec.newBest ? t(this.lang, 'coach.rushBest') : t(this.lang, 'coach.rushRecord', { best: rec.best })));
+    await this.wait(1500); if (id !== this.run) return;
+    this.close();
+    this.d.done({ kind: 'rush', score: r.score, best: rec.best, prev: rec.prev, newBest: rec.newBest, why, badges });
+  }
+
   // ---------- tools ----------
   async hint(): Promise<void> {
     if (this.busy || !this.active) return;
@@ -628,7 +712,7 @@ export class Session {
   }
 
   takeBack(): void {
-    if (!this.active || this.ended) return;
+    if (!this.active || this.ended || this.rush) return;
     if (this.noHelpGame) { void this.line('helpOff'); return; }
     // Nothing of the child's to take back in a coach game: a restart here would forget the first tries and change the coach's opening.
     if (this.nothingToUndo) return;
@@ -649,7 +733,7 @@ export class Session {
   }
 
   /** Stop the current session: speech, searches and timers (PRD 13 trap 3). */
-  close() { this.active = false; this.run++; this.cancelIdle(); this.d.engine.stop(); }
+  close() { this.active = false; this.run++; this.cancelIdle(); this.stopRush(); this.d.engine.stop(); }
   stop() { if (this.active) { this.hush(); this.close(); } }
 
   // ---------- spoken doubts (PRD 8.4) ----------

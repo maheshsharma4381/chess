@@ -170,6 +170,7 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
 - In a lesson, a lesson bar above the board: the title, a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
 - The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
+- In a Puzzle Rush (6.6), a rush bar in the lesson bar's place: time left, score, and three hearts for the mistakes left. Hint and Take back are hidden during a run.
 - A one-time tip above Speak ("कुछ भी पूछना हो तो यहाँ दबाइए") shows on the first board visit of a profile. Tapping it, tapping Speak or the first move puts it away for good.
 - Speak or Space starts listening; a tap outside the board does nothing.
 - The edge of the board shows state: red = listening, gold = speaking, dim pulse = thinking.
@@ -202,6 +203,13 @@ Accept: works at 360 px; every control reachable by keyboard with a label; first
 
 ### 6.6 Puzzles (Phase 3)
 Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same as in 6.3.
+
+**Puzzle Rush (तेज़ पहेली)**, the main button of the Puzzles tab:
+- A run lasts 3 minutes and allows 3 mistakes. Puzzles come from all themes. The first is 300 below the puzzle level (kept between 500 and 1500), and each solved puzzle makes the next one 60 harder.
+- A wrong move costs a heart; the arrow shows the right move, then the next puzzle comes.
+- Each solved puzzle gives 2 XP and counts for the day; the puzzle level does not change.
+- The result shows the score and the record (kept on the device); a new record gets a short confetti burst, never under reduced motion. Leaving mid-run ends it with no result.
+- Badges: 10 and 20 in one run.
 
 ### 6.7 Openings explorer (Phase 3)
 Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.

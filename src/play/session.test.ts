@@ -204,6 +204,115 @@ describe('puzzles', () => {
   });
 });
 
+describe('puzzle rush', () => {
+  const fen = '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1';
+  const pool = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id, i) => ({ id, fen, moves: ['a1a2', 'd1d8'], rating: 500 + i * 10, theme: 'mateIn1' }));
+  const after = new Chess(fen); after.move('Ra2');
+  function rush(st = { ...fresh(), ready: true, greeted: true }) {
+    const timers: { f: () => void; ms: number; off: boolean }[] = [];
+    const r = setup(st, fakeEngine(), {
+      now: () => 1000,
+      setTimer: (f, ms) => { const t = { f, ms, off: false }; timers.push(t); return () => { t.off = true; }; }
+    });
+    const deadline = () => timers.find(t => t.ms === 180_000)!;
+    return { ...r, timers, deadline };
+  }
+  test('a run starts with the first puzzle set up, three lives and three minutes, and no help buttons', async () => {
+    const { s, said, deadline } = rush();
+    await s.begin({ mode: 'rush', pool }); await flush();
+    expect(s.fen).toBe(after.fen());
+    expect(s.side).toBe('w');
+    expect(s.rushInfo).toEqual({ score: 0, lives: 3, ends: 181_000 });
+    expect(deadline()).toBeTruthy();
+    expect(s.canHint).toBe(false);
+    expect(s.canUndo).toBe(false);
+    expect(said[0]).toBe(t('hi', 'coach.rushStart'));
+    expect(s.caption).toBe(t('hi', 'coach.rushSide', { side: t('hi', 'coach.white') }));
+  });
+  test('a solved puzzle scores, counts for the day, gives 2 XP, leaves the puzzle rating alone, and the next one comes', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    await s.play('d1', 'd8'); await flush();
+    expect(s.rushInfo!.score).toBe(1);
+    expect(results).toEqual([]);
+    expect(st.log[today()]).toMatchObject({ puzzles: 1, solved: 1 });
+    expect(st.xp).toBe(2);
+    expect(st.puzzles.rating).toBe(800);
+    expect(st.puzzles.seen).toContain('r1');
+    expect(s.fen).toBe(after.fen());
+    expect(s.busy).toBe(false);
+  });
+  test('a wrong move costs a life, counts as tried, and moves on to the next puzzle', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, said } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    await s.play('h2', 'h3'); await flush();
+    expect(s.rushInfo).toMatchObject({ score: 0, lives: 2 });
+    expect(said).toContain(t('hi', 'coach.rushWrong'));
+    expect(st.log[today()]).toMatchObject({ puzzles: 1 });
+    expect(st.log[today()]!.solved ?? 0).toBe(0);
+    expect(s.arrow).toBeNull();
+    expect(s.busy).toBe(false);
+  });
+  test('the third wrong move ends the run', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results, deadline } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    await s.play('d1', 'd8'); await flush();
+    for (let i = 0; i < 3; i++) { await s.play('h2', 'h3'); await flush(); }
+    expect(results).toEqual([{ kind: 'rush', score: 1, best: 1, prev: 0, newBest: true, why: 'lives', badges: undefined }]);
+    expect(st.rush).toEqual({ best: 1, runs: 1 });
+    expect(deadline().off).toBe(true);
+    expect(s.active).toBe(false);
+  });
+  test('time up ends the run, says the score, and names a new record', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results, said, deadline } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    await s.play('d1', 'd8'); await flush();
+    await s.play('d1', 'd8'); await flush();
+    deadline().f(); await flush();
+    expect(results[0]).toMatchObject({ kind: 'rush', score: 2, newBest: true, why: 'time' });
+    expect(said.join(' ')).toContain(t('hi', 'coach.rushTime', { n: 2 }));
+    expect(said.join(' ')).toContain(t('hi', 'coach.rushBest'));
+  });
+  test('a run below the record names the record instead', async () => {
+    const st = { ...fresh(), ready: true, greeted: true, rush: { best: 9, runs: 4 } };
+    const { s, results, said, deadline } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    deadline().f(); await flush();
+    expect(results[0]).toMatchObject({ kind: 'rush', score: 0, best: 9, prev: 9, newBest: false });
+    expect(said.join(' ')).toContain(t('hi', 'coach.rushRecord', { best: 9 }));
+    expect(st.rush).toEqual({ best: 9, runs: 5 });
+  });
+  test('ten in one run earns the rush badge on the result', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results, deadline } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    for (let i = 0; i < 10; i++) { await s.play('d1', 'd8'); await flush(); }
+    deadline().f(); await flush();
+    expect(results[0]).toMatchObject({ kind: 'rush', score: 10, badges: ['rush10'] });
+  });
+  test('leaving mid-run stops the clock and gives no result', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s, results, deadline } = rush(st);
+    await s.begin({ mode: 'rush', pool }); await flush();
+    s.stop();
+    expect(deadline().off).toBe(true);
+    deadline().f(); await flush();
+    expect(results).toEqual([]);
+    expect(st.rush.runs).toBe(0);
+  });
+  test('the take-back button does nothing in a run', async () => {
+    const { s } = rush();
+    await s.begin({ mode: 'rush', pool }); await flush();
+    s.takeBack();
+    expect(s.rushInfo).toMatchObject({ score: 0, lives: 3 });
+    expect(s.fen).toBe(after.fen());
+  });
+});
+
 describe('moves played today', () => {
   test('the learner\'s moves in a coach game count as played; lesson moves do not', async () => {
     const st = { ...fresh(), ready: true, greeted: true };
