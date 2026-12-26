@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eeeeea"/></linearGradient>
+<clipPath id="r"><rect x="5.55" y="0" width="5" height="10"/></clipPath>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".25"/></filter>
+<g id="p"><path stroke-width="0.3" d="M2.45 3.95V2.17q0-.22.22-.22h.76q.22 0 .22.22V3.02H4.4V2.17q0-.22.22-.22h.76q.22 0 .22.22V3.02H6.35V2.17q0-.22.22-.22h.76q.22 0 .22.22V3.95z"/><path stroke-width="0.3" d="M3.1 3.95L2.85 6.62H7.15L6.9 3.95z"/><path stroke-width="0.3" d="M2.55 6.62H7.45q.22 0 .22.22v.15q0 .22-.22.22H2.55q-.22 0-.22-.22v-.15q0-.22.22-.22z"/><path stroke-width="0.3" d="M6.791 7.208c1.157 0 1.208.858 1.208 1.495H1.988c0-.65.049-1.495 1.207-1.495z"/></g>
+</defs>
+<ellipse cx="5" cy="8.823" rx="2.950" ry=".4" fill="#000" opacity=".22" filter="url(#blur)"/>
+<use href="#p" fill="url(#g)" stroke="none"/>
+<use href="#p" fill="#d7d7d1" stroke="none" clip-path="url(#r)" opacity=".5"/>
+<use href="#p" fill="none" stroke="#7e7e78" stroke-width="0.3" stroke-linejoin="round"/>
+</svg>

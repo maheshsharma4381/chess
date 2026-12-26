@@ -104,3 +104,28 @@ describe('merge keeps unknown saved fields safe', () => {
     expect(s.board3d).toBe(true);
   });
 });
+
+describe('board look (matte pieces on the green board)', () => {
+  test('a new profile gets matte pieces on the green board', () => {
+    const s = S.fresh();
+    expect(s.set).toBe('matte');
+    expect(s.wood).toBe('green');
+  });
+  test('a profile still on the old untouched look moves to matte on green once', () => {
+    const old = { ...S.fresh(), set: 'chessnut', wood: 'walnut' } as Record<string, unknown>;
+    delete old.look;
+    const s = S.restore(old);
+    expect(s.set).toBe('matte');
+    expect(s.wood).toBe('green');
+    // Saved again after the move, choosing the old look by hand sticks.
+    const again = S.restore({ ...s, set: 'chessnut', wood: 'walnut' });
+    expect(again.set).toBe('chessnut');
+    expect(again.wood).toBe('walnut');
+  });
+  test('an old profile that picked its own look keeps it', () => {
+    const old = { ...S.fresh(), set: 'fantasy', wood: 'walnut' } as Record<string, unknown>;
+    delete old.look;
+    expect(S.restore(old).set).toBe('fantasy');
+    expect(S.restore(old).wood).toBe('walnut');
+  });
+});

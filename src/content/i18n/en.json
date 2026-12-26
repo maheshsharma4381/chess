@@ -161,7 +161,7 @@
     "wood": "Board colour",
     "woods": { "walnut": "Wood", "blue": "Blue", "green": "Green", "dark": "Dark wood", "marble": "Marble", "purple": "Purple", "pink": "Pink", "night": "Night" },
     "sets": "Piece design",
-    "setn": { "chessnut": "Chessnut", "fantasy": "Fantasy", "celtic": "Celtic", "spatial": "Modern", "rhosgfx": "Warm", "cburnett": "Classic" },
+    "setn": { "matte": "Matte", "chessnut": "Chessnut", "fantasy": "Fantasy", "celtic": "Celtic", "spatial": "Modern", "rhosgfx": "Warm", "cburnett": "Classic" },
     "lic": "Licences",
     "licN": "Every part of this app that others made, and its licence.",
     "priv": "Privacy",

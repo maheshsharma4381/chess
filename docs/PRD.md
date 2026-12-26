@@ -67,7 +67,8 @@ The agent must use the default until the owner answers.
 | Puzzles | database.lichess.org, `lichess_db_puzzle.csv.zst` | CC0 | About 6.2 million, with rating and themes. Not on GitHub |
 | Engine | Stockfish.js 19 lite, single-threaded (github.com/nmrugg/stockfish.js) | GPLv3 | See the engine rule below |
 | Engine alternative | Arasan (github.com/jdart1/arasan-chess) | MIT, with special terms for its GUI | Use only if D1 is "closed". Needs a WebAssembly build, which is not tested |
-| Pieces: Chessnut (default) | lichess-org/lila `public/piece/chessnut` | Apache 2.0 | Keep the notice |
+| Pieces: Matte (default) | MPChess (`public/piece/mpchess`, by Maxime Chupin) for king, queen and bishop, a Cburnett knight head, and our own pawn and rook | GPLv3+ and GPLv2+ | Remove it if D1 is "closed". Built by `scripts/pieces/build-matte.mjs` |
+| Pieces: Chessnut | lichess-org/lila `public/piece/chessnut` | Apache 2.0 | Keep the notice |
 | Pieces: Fantasy, Celtic, Spatial | same repository, by Maurizio Monge | MIT | Keep the notice |
 | Pieces: RhosGFX | same repository | CC0 | |
 | Pieces: Cburnett ("Classic") | same repository | GPLv2+ | Remove it if D1 is "closed" |
@@ -208,7 +209,7 @@ The learner picks a board and a piece design separately, from picture swatches. 
 | Pink | #fbe3e4 | #c9788a |
 | Night | #8a97a8 | #3f4b5c |
 
-Pieces: Chessnut (default), Fantasy, Celtic, Spatial ("Modern"), RhosGFX ("Warm"), Cburnett ("Classic", only if D1 is open). Boards are plain colours; do not import board images.
+Pieces: Matte (default, on the green board), Chessnut, Fantasy, Celtic, Spatial ("Modern"), RhosGFX ("Warm"), Cburnett ("Classic", only if D1 is open). Boards are plain colours; do not import board images.
 
 ### 6.11 Look
 Walnut ground `#21140d`, maple `#e2c08f`, gold `#f2b41a` for the one thing that matters. Headings Baloo 2, text Mukta. One theme. Touch targets at least 44 px. Respect "reduce motion".

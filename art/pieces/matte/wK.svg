@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eeeeea"/></linearGradient>
+<clipPath id="r"><rect x="5.55" y="0" width="5" height="10"/></clipPath>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".25"/></filter>
+<g id="p"><g transform="translate(5 8.703) scale(1.0255) translate(-5 -8.703)"><path stroke-width="0.2925" d="M6.542 294.178c1.078 0 1.125.858 1.125 1.495H2.069c0-.65.046-1.495 1.124-1.495z" style="fill-opacity:1;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" transform="matrix(1.07361 0 0 1 -.233 -286.97)"/><path stroke-width="0.2925" d="M4.48 288.116v.484h-.537v.753h.537c0 .582-.142.476-.533.717-2.418-.972-3.734 2.055-.939 4.107l3.715-.014c2.848-2.038 1.504-5.064-.913-4.077-.46-.253-.545-.111-.545-.733h.548v-.753h-.548v-.484zm1.929 3.058c.644.065.894.873-.79 2.028v-1.617c.312-.315.497-.44.79-.41zm-2.962.008c.272.01.402.139.675.415v1.616c-1.683-1.154-1.433-1.962-.789-2.027a.85.85 0 0 1 .114-.004z" style="fill-opacity:1;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" transform="matrix(1.07361 0 0 1 -.233 -286.97)"/></g></g>
+</defs>
+<ellipse cx="5" cy="8.823" rx="3.025" ry=".4" fill="#000" opacity=".22" filter="url(#blur)"/>
+<use href="#p" fill="url(#g)" stroke="none"/>
+<use href="#p" fill="#d7d7d1" stroke="none" clip-path="url(#r)" opacity=".5"/>
+<use href="#p" fill="none" stroke="#7e7e78" stroke-width="0.3" stroke-linejoin="round"/>
+</svg>
