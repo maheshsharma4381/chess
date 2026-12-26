@@ -4,6 +4,7 @@ Every component shipped in the app, its licence and where it comes from (PRD sec
 The app shows the same list in Settings → Licences. Re-check before launch.
 
 The client app code in this repository is offered under the **GNU GPL v3 or later**, because it ships Stockfish (owner decision D1, default "open").
+The full licence text is in [`LICENSE`](LICENSE) (GPL v3, copied unchanged from https://www.gnu.org/licenses/gpl-3.0.txt).
 The server, the academy dashboard, the brand and the reviewed lesson text are kept separate.
 
 | Component | Used for | Licence | Source |
