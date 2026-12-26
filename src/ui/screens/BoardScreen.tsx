@@ -188,7 +188,10 @@ export function BoardScreen() {
   const line = coachLine({ caption: session.caption, mood: session.mood, busy: session.busy, over: session.over, friend: session.isFriend, turn: session.turn });
   // In a lesson: its title, the goal and how far along it is (PRD 6.3).
   const goal = session.goalProgress;
-  const title = goal && session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
+  // A step of today's class reads "{idea} · {step}" (spec 2026-12-27); a lesson its title.
+  const clsId = session.opts.cls && s.cls?.id;
+  const title = !goal ? '' : clsId ? `${LESSONS[clsId]?.text[lang].title ?? ''} · ${tr('ui.cls.step.' + session.opts.cls)}`
+    : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
   const rush = session.rushInfo;

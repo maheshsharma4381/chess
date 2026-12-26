@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LANGS, type Lang } from '../../core/types.ts';
-import { nextLesson } from '../../core/srs.ts';
+import { today } from '../../core/srs.ts';
+import { classFor } from '../../core/klass.ts';
 import { START_RATING } from '../../core/rating.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
@@ -39,13 +40,14 @@ export function Welcome() {
     const i = pick, expert = i === 3;
     const used = profiles.list.map(p => p.name), free = raw<string[]>(lang, 'ui.funNames').filter(n => !used.includes(n));
     editProfile(me.id, free[Math.floor(Math.random() * free.length)] ?? me.name, me.avatar);
-    let id: string | null = null;
+    let id = '';
     update(x => {
       x.start = i; x.level = Math.min(i, 3); x.talk = expert ? 'less' : 'normal'; x.noHelp = expert;
       if (!x.rating.games) x.rating.value = START_RATING[i]!;
-      x.ready = true; id = nextLesson(x);
+      // The first lesson is the first class's learn step, so finishing it moves that class on.
+      x.ready = true; delete x.cls; id = classFor(x, today()).id;
     });
-    start(id ? { mode: 'learn', id } : { mode: 'free' });
+    start({ mode: 'learn', id, cls: 'learn' });
   };
   const cancel = cancelAdd && <button type="button" className="plain" onClick={() => void cancelAdd()}>{tr('ui.cancelAdd')}</button>;
   return (

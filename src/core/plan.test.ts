@@ -1,86 +1,46 @@
 import { describe, test, expect } from 'vitest';
 import { fresh } from './srs.ts';
-import { LESSON_IDS } from './lessons.ts';
-import { todayPlan, lastWeakness, MINUTES, GAME_MOVES } from './plan.ts';
-import type { AppState, GameRecord, Line } from './types.ts';
+import { coachLine, lastWeakness } from './plan.ts';
+import { classFor, markStep, type ClassView } from './klass.ts';
+import type { AppState, GameRecord, Line, StepKind } from './types.ts';
 
 const D = 500;
 const slip = (due: number) => ({ fen: '8/8/8/8/8/8/8/8 w - - 0 1', played: ['a1', 'a2'] as [string, string], best: ['a1', 'a3'] as [string, string], box: 0, due });
 
-describe('todayPlan', () => {
-  test('a new learner gets lesson, today\'s puzzle and a game, about 10 minutes, with the lesson as now and the ready line', () => {
-    const p = todayPlan(fresh(), D, null, 'fork');
-    expect(p.steps.map(x => x.kind)).toEqual(['lesson', 'practice', 'game']);
-    expect(p.steps[0]).toMatchObject({ kind: 'lesson', id: 'rook', done: false, minutes: MINUTES.lesson });
-    expect(p.steps[1]).toMatchObject({ kind: 'practice', via: 'theme', theme: 'fork', weak: false, done: false });
-    expect(p.steps[2]).toMatchObject({ kind: 'game', resume: false, done: false, minutes: MINUTES.game });
-    expect(p.minutes).toBe(10);
-    expect(p.now?.kind).toBe('lesson');
-    expect(p.line).toEqual({ key: 'ready', m: 10 });
+describe('coachLine', () => {
+  // A fork class: learn, ask, practice, game, wrap (no warm-up: nothing is due).
+  const forkClass = (done: StepKind[] = []): [AppState, ClassView] => {
+    const s = fresh(); s.cls = { id: 'fork', d: D, done };
+    return [s, classFor(s, D)];
+  };
+
+  test('coach line counts the class minutes left', () => {
+    const [s, v] = forkClass(['learn']);
+    expect(coachLine(s, D, null, v)).toEqual({ key: 'ready', m: 5 + 5 + 8 + 2 });
   });
 
-  test('due mistakes make the practice step and the line', () => {
-    const s = fresh(); s.slips = [slip(D - 1), slip(D), slip(D + 3)];
-    const p = todayPlan(s, D, null, 'fork');
-    expect(p.steps[1]).toMatchObject({ kind: 'practice', via: 'fix', n: 2 });
-    expect(p.line).toEqual({ key: 'due', n: 2 });
+  test('due mistakes make the line', () => {
+    const [s] = forkClass();
+    s.slips = [slip(D - 1), slip(D), slip(D + 3)];
+    expect(coachLine(s, D, null, classFor(s, D))).toEqual({ key: 'due', n: 2 });
   });
 
-  test('a reviewed weakness with a theme becomes the puzzle and the weakPractice line', () => {
-    const p = todayPlan(fresh(), D, { id: 'hangs', theme: 'hangingPiece' }, 'fork');
-    expect(p.steps[1]).toMatchObject({ kind: 'practice', via: 'theme', theme: 'hangingPiece', weak: true });
-    expect(p.line).toEqual({ key: 'weakPractice', weak: 'hangs' });
+  test('a weakness whose theme is today\'s practice says so; another only says what happened', () => {
+    const [s, v] = forkClass();
+    expect(coachLine(s, D, { id: 'hangs', theme: 'fork' }, v)).toEqual({ key: 'weakPractice', weak: 'hangs' });
+    expect(coachLine(s, D, { id: 'hangs', theme: 'hangingPiece' }, v)).toEqual({ key: 'weak', weak: 'hangs' });
+    expect(coachLine(s, D, { id: 'movedTwiceInOpening', theme: null }, v)).toEqual({ key: 'weak', weak: 'movedTwiceInOpening' });
   });
 
-  test('a weakness without a theme only says what happened', () => {
-    const p = todayPlan(fresh(), D, { id: 'movedTwiceInOpening', theme: null }, 'fork');
-    expect(p.steps[1]).toMatchObject({ kind: 'practice', via: 'theme', theme: 'fork', weak: false });
-    expect(p.line).toEqual({ key: 'weak', weak: 'movedTwiceInOpening' });
+  test('a weakness after practice is done is only "weak"', () => {
+    const [s, v] = forkClass(['learn', 'ask', 'practice']);
+    expect(coachLine(s, D, { id: 'hangs', theme: 'fork' }, v)).toEqual({ key: 'weak', weak: 'hangs' });
   });
 
-  test('due mistakes take the practice step even with a weakness, so the line is only "weak"', () => {
-    const s = fresh(); s.slips = [slip(D)];
-    const p = todayPlan(s, D, { id: 'hangs', theme: 'hangingPiece' }, 'fork');
-    expect(p.steps[1]).toMatchObject({ via: 'fix', n: 1 });
-    expect(p.line).toEqual({ key: 'weak', weak: 'hangs' });
-  });
-
-  test('steps finished today are done, and now moves on', () => {
-    const s = fresh();
-    s.log[D] = { lessons: 1, games: 0, fixed: 0, moves: 0, solved: 1 };
-    let p = todayPlan(s, D, null, 'fork');
-    expect(p.steps.map(x => x.done)).toEqual([true, true, false]);
-    expect(p.now?.kind).toBe('game');
-    s.log[D]!.played = GAME_MOVES - 1;
-    expect(todayPlan(s, D, null, 'fork').now?.kind).toBe('game');
-    s.log[D]!.played = GAME_MOVES;
-    p = todayPlan(s, D, null, 'fork');
-    expect(p.steps.every(x => x.done)).toBe(true);
-    expect(p.now).toBeNull();
-    expect(p.line).toEqual({ key: 'done' });
-  });
-
-  test('yesterday does not count, and a fixed mistake or a finished game does', () => {
-    const s = fresh();
-    s.log[D - 1] = { lessons: 1, games: 1, fixed: 1, moves: 0, solved: 1, played: 20 };
-    expect(todayPlan(s, D, null, 'fork').steps.map(x => x.done)).toEqual([false, false, false]);
-    s.log[D] = { lessons: 0, games: 1, fixed: 1, moves: 0 };
-    expect(todayPlan(s, D, null, 'fork').steps.map(x => x.done)).toEqual([false, true, true]);
-  });
-
-  test('a learner who finished every lesson has no lesson step', () => {
-    const s = fresh();
-    for (const id of LESSON_IDS) s.done[id] = 3;
-    const p = todayPlan(s, D, null, 'fork');
-    expect(p.steps.map(x => x.kind)).toEqual(['practice', 'game']);
-    expect(p.minutes).toBe(7);
-    expect(p.now?.kind).toBe('practice');
-    expect(p.line).toEqual({ key: 'ready', m: 7 });
-  });
-
-  test('a saved game makes the game step a resume', () => {
-    const s = fresh(); s.game = { pgn: '1. e4', side: 'w' };
-    expect(todayPlan(s, D, null, 'fork').steps[2]).toMatchObject({ kind: 'game', resume: true });
+  test('a finished class says done', () => {
+    const [s] = forkClass();
+    for (const k of ['learn', 'ask', 'practice', 'game', 'wrap'] as StepKind[]) markStep(s, k, D);
+    expect(coachLine(s, D, null, classFor(s, D))).toEqual({ key: 'done' });
   });
 });
 

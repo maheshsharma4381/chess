@@ -1,45 +1,45 @@
-// Home is today's plan (PRD 6.2): the coach says what today holds, three steps, and one button for the next one.
+// Home is today's class (spec 2026-12-27 coaching room): the coach's line, one idea, its steps in order, one main button.
 import { useMemo } from 'react';
-import { LESSONS, LESSON_IDS } from '../../core/lessons.ts';
+import type { StepKind } from '../../core/types.ts';
+import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
+import { ASK_N, PRACTICE_N, linePositions } from '../../core/klass.ts';
 import { due, streak, today } from '../../core/srs.ts';
-import { lastWeakness, todayPlan, type PlanStep } from '../../core/plan.ts';
-import { THEMES } from '../../content/puzzles.ts';
+import { coachLine, lastWeakness } from '../../core/plan.ts';
 import { useApp } from '../ctx.tsx';
-import { useOpenPuzzle } from '../useOpenPuzzle.ts';
+import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
 
 export function Home() {
   const { s, lang, tr, me, start, go } = useApp();
-  const { open, busy, missing } = useOpenPuzzle();
+  const { view, run, homework, busy, note } = useClass();
   const d = today(), k = streak(s);
   // Building the last game's review is not free: do it again only when that game or its analysis changes.
   const g = s.games[0];
   const weak = useMemo(() => lastWeakness(s), [g?.id, g?.evals?.length, s.games.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const plan = todayPlan(s, d, weak, THEMES[d % THEMES.length]!);
 
-  const title = (x: PlanStep) =>
-    // A lesson finished today: the step is "today's lesson", not the next one, which has not been played.
-    x.kind === 'lesson' ? (x.done ? tr('ui.plan.lessonToday') : tr('ui.plan.lesson', { title: LESSONS[x.id]!.text[lang].title }))
-    : x.kind === 'practice' ? (x.via === 'fix' ? tr('ui.plan.fix', { n: x.n })
-      : tr(x.weak ? 'ui.plan.themeWeak' : 'ui.plan.theme', { theme: tr('ui.pzThemes.' + x.theme) }))
-    : tr(x.resume ? 'ui.plan.resume' : 'ui.plan.game');
-  const run = (x: PlanStep) => {
-    if (x.kind === 'lesson') return start({ mode: 'learn', id: x.id });
-    if (x.kind === 'practice') return x.via === 'fix' ? start({ mode: 'fix', fen: due(s, d)[0]!.fen }) : void open(x.theme);
-    start(s.game ? { mode: 'free', resume: s.game } : { mode: 'free' });
-  };
-  // A puzzle that could not load (offline) passes the main button on to the next step still to do.
-  const offline = (x: PlanStep) => x.kind === 'practice' && x.via === 'theme' && missing === x.theme;
-  const next = plan.now && offline(plan.now) ? plan.steps.slice(plan.steps.indexOf(plan.now) + 1).find(x => !x.done) ?? null : plan.now;
+  const title = LESSONS[view.id]!.text[lang].title;
+  const idea = tr('ideas.' + view.id);
+  const name = (x: StepKind) => tr('ui.cls.step.' + x);
+  const sub = (x: StepKind) =>
+    x === 'warm' ? tr('ui.cls.sub.warm', { n: Math.min(3, due(s, d).length) || 1 })
+    : x === 'learn' ? tr('ui.cls.sub.learn', { title })
+    : x === 'ask' ? tr('ui.cls.sub.ask', { n: view.line ? linePositions(lesson(view.id)).length : ASK_N })
+    : x === 'practice' ? tr('ui.cls.sub.practice', { theme: tr('ui.pzThemes.' + view.theme), n: PRACTICE_N })
+    : x === 'game' ? tr(view.resume ? 'ui.cls.sub.resume' : 'ui.cls.sub.game')
+    : tr('ui.cls.sub.wrap');
+  const left = view.steps.filter(x => !x.done).reduce((a, x) => a + x.minutes, 0);
+  const doneN = view.steps.filter(x => x.done).length;
+  const more = () => start(s.game ? { mode: 'free', resume: s.game } : { mode: 'free' });
 
-  const L = plan.line;
+  const L = coachLine(s, d, weak, view);
   const said = L.key === 'weak' || L.key === 'weakPractice' ? tr('ui.coachLine.' + L.key, { text: tr('review.weak.' + L.weak) })
     : L.key === 'due' ? tr('ui.coachLine.due', { n: L.n })
     : L.key === 'ready' ? tr('ui.coachLine.ready', { m: L.m })
     : tr('ui.coachLine.done');
   const learnt = LESSON_IDS.filter(id => s.done[id]).length;
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
+  const hwOpen = s.hw && (s.hw.kind === 'puzzles' ? s.hw.left > 0 : !s.hw.done);
 
   return (
     <Page here="home">
@@ -57,31 +57,51 @@ export function Home() {
         <CoachFace state="" label={tr('ui.coach.face')} />
         <p className="bubble">{said}</p>
       </div>
-      <section aria-labelledby="plan-h">
-        <h2 id="plan-h">{tr('ui.plan.title', { m: plan.minutes })}</h2>
-        <ol className="plan">
-          {plan.steps.map((x, i) => {
-            const st = x.done ? 'done' : x === next ? 'now' : 'later';
+      <section className="idea" aria-labelledby="idea-h">
+        <p className="kicker">{tr('ui.cls.idea')}</p>
+        <h2 id="idea-h">{title}</h2>
+        {/* A lesson without its idea line leaves the line out (the key comes back unchanged). */}
+        {idea !== 'ideas.' + view.id && <p>{idea}</p>}
+        <p className="meta">
+          {!view.finished && <span>{tr('ui.cls.about', { m: left })}</span>}
+          <span>{tr('ui.cls.progress', { k: doneN, n: view.steps.length })}</span>
+        </p>
+      </section>
+      <p className="note" role="status">{note}</p>
+      {view.finished ? <>
+        <section className="class-done">
+          <span className="pmark" aria-hidden="true">✓</span>
+          <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr('ui.cls.doneSub', { title })}</p></div>
+        </section>
+        {s.hw && <section className="hw">
+          <p>{homeworkText(s.hw, tr, lang)}</p>
+          {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
+        </section>}
+        <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
+      </> : <>
+        {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
+        {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>
+          {view.now === 'game' && view.resume ? tr('ui.cls.resume') : tr('ui.cls.next', { step: name(view.now) })}
+        </button>}
+        <ol className="cls-steps" aria-label={tr('ui.cls.steps')}>
+          {view.steps.map((x, i) => {
+            const st = x.done ? 'done' : x.kind === view.now ? 'now' : 'later';
             return (
-              <li key={i}>
-                <button data-st={st} aria-current={st === 'now' ? 'step' : undefined} onClick={() => run(x)}
-                  aria-busy={x.kind === 'practice' && x.via === 'theme' && busy === x.theme} disabled={!!busy}>
+              <li key={x.kind} data-kind={x.kind} data-st={st}>
+                <button aria-current={st === 'now' ? 'step' : undefined} onClick={() => void run(x.kind)} aria-busy={busy === x.kind} disabled={!!busy}>
                   <span className="pmark" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
                   <span className="txt">
-                    <strong>{title(x)}</strong>
-                    <small>{x.done ? tr('ui.plan.doneTag') : tr('ui.plan.min', { m: x.minutes })}</small>
+                    <strong>{name(x.kind)}</strong>
+                    <small>{x.done ? tr('ui.cls.stepDone') : `${sub(x.kind)} · ${tr('ui.cls.about', { m: x.minutes })}`}</small>
                   </span>
                 </button>
-                {offline(x) && <p role="alert">{tr('ui.pzOffline')}</p>}
               </li>
             );
           })}
         </ol>
-      </section>
-      {next ? <button className="main wide" onClick={() => run(next)} disabled={!!busy}>{tr('ui.plan.next', { step: title(next) })}</button>
-        : <button className="main wide" onClick={() => start(s.game ? { mode: 'free', resume: s.game } : { mode: 'free' })}>{tr(s.game ? 'ui.plan.resumeMore' : 'ui.plan.more')}</button>}
+      </>}
       <button className="path-line" onClick={() => go('learn')}>
-        <span>{tr('ui.plan.pathN', { done: learnt, total: LESSON_IDS.length })}</span>
+        <span>{tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}</span>
         <span className="lb-bar" aria-hidden="true"><i style={{ width: `${(100 * learnt) / LESSON_IDS.length}%` }} /></span>
       </button>
     </Page>

@@ -153,4 +153,4 @@ export interface ClassState {
   warm?: boolean;
 }
 
-export type Homework = { kind: 'puzzles'; theme: string; left: number } | { kind: 'lesson'; id: string };
+export type Homework = { kind: 'puzzles'; theme: string; left: number } | { kind: 'lesson'; id: string; done?: boolean };

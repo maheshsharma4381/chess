@@ -3,6 +3,7 @@ import { due, nextLesson } from '../../core/srs.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { useOpenRush } from '../useOpenRush.ts';
+import { useClass } from '../useClass.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 
 /** Pieces of the new-record confetti, scattered by a fixed pattern: where each starts, when, how long and how far it falls. */
@@ -12,6 +13,7 @@ export function ResultScreen() {
   const { s, lang, tr, result: r, start, go, openReview } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   const rush = useOpenRush();
+  const cls = useClass();
   if (!r) return null;
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
   const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
@@ -95,6 +97,17 @@ export function ResultScreen() {
         {home}
       </div>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
+  }
+  // After a step of today's class: on to the next step, or back to the class. A kept game's review stays first.
+  if (r.cls) {
+    const next = cls.view.now;
+    const label = next === 'game' && cls.view.resume ? tr('ui.cls.resume') : next && tr('ui.cls.next', { step: tr('ui.cls.step.' + next) });
+    row = <div className="row">
+      {review}
+      {next && <button className={main} onClick={() => void cls.run(next)} aria-busy={cls.busy === next} disabled={!!cls.busy}>{label}</button>}
+      <button onClick={() => go('home')}>{tr('ui.cls.back')}</button>
+      {cls.note && <p className="note" role="status">{cls.note}</p>}
+    </div>;
   }
   const badges = 'badges' in r && r.badges && (
     <>

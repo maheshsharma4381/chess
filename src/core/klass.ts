@@ -2,7 +2,7 @@
 // Pure: it reads and updates the state it is given; the caller saves.
 import { Chess } from 'chess.js';
 import type { AppState, ClassState, Color, Homework, Lesson, PuzzleStats, StepKind } from './types.ts';
-import type { Puzzle } from '../play/session.ts';
+import type { Puzzle, Result } from '../play/session.ts';
 import type { Theme } from '../content/puzzles.ts';
 import { choosePuzzle } from '../content/puzzles.ts';
 import { LESSONS, lesson as lessonOf } from './lessons.ts';
@@ -76,6 +76,25 @@ export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: 
   if (extra.moment) c.moment = extra.moment;
   if (extra.gameId) c.gameId = extra.gameId;
   if (kind === 'wrap') { c.end = d; s.hw = homeworkFor(c.id); }
+}
+
+/**
+ * A session's result moves the class on only when the class started it (`r.cls`), and only for its own step: the class's
+ * lesson for learn, a set for ask and practice, a coach game for game. Homework counts results started outside the class.
+ */
+export function markFromResult(s: AppState, r: Result, d: number): void {
+  const c = s.cls;
+  if (r.cls && c && c.end === undefined) {
+    if (r.cls === 'warm' && r.kind === 'fix') markStep(s, 'warm', d);
+    else if (r.cls === 'learn' && r.kind === 'lesson' && r.id === c.id) markStep(s, 'learn', d);
+    else if ((r.cls === 'ask' || r.cls === 'practice') && r.kind === 'set' && r.step === r.cls) markStep(s, r.cls, d, r.cls === 'ask' ? { ask: r.right } : {});
+    else if (r.cls === 'game' && r.kind === 'game' && !r.id) markStep(s, 'game', d, { moment: r.slips[0] as ClassState['moment'], gameId: r.gameId });
+    return;
+  }
+  const hw = s.hw;
+  if (r.cls || !hw) return;
+  if (hw.kind === 'puzzles' && r.kind === 'set' && r.step === 'practice') hw.left = Math.max(0, hw.left - r.total);
+  else if (hw.kind === 'lesson' && r.kind === 'lesson' && r.id === hw.id) hw.done = true;
 }
 
 export function homeworkFor(id: string): Homework {

@@ -3,9 +3,9 @@ import { Chess } from 'chess.js';
 import { fresh, nextLesson, addSlip } from './srs.ts';
 import { LESSON_IDS, lesson } from './lessons.ts';
 import { uciMove } from './judge.ts';
-import { classFor, markStep, homeworkFor, linePositions, askPositions, gameStartFen, LESSON_THEME, STEP_MIN } from './klass.ts';
+import { classFor, markStep, markFromResult, homeworkFor, linePositions, askPositions, gameStartFen, LESSON_THEME, STEP_MIN } from './klass.ts';
 import type { AppState } from './types.ts';
-import type { Puzzle } from '../play/session.ts';
+import type { Puzzle, Result } from '../play/session.ts';
 
 const ready = (x: Partial<AppState> = {}): AppState => ({ ...fresh(), ready: true, greeted: true, ...x });
 const kinds = (s: AppState, d = 100) => classFor(s, d).steps.map(x => x.kind);
@@ -155,4 +155,64 @@ test('gameStartFen: after the puzzle move for fork, normal start for mates, line
   const it = new Chess(); for (const m of lesson('italian').line!) it.move(m);
   expect(gameStartFen(null, lesson('italian'), null)).toEqual({ fen: it.fen(), side: 'w' });
   expect(gameStartFen(null, lesson('rook'), null)).toEqual({});
+});
+
+// Results of class-started sessions move the class on (spec: only those); other results leave it alone.
+const forkCls = () => { const s = ready(); s.cls = { id: 'fork', d: 100, done: ['learn'] }; classFor(s, 100); return s; };
+const setR = (step: 'ask' | 'practice', right: number, cls?: 'ask' | 'practice'): Result => ({ kind: 'set', step, right, total: 4, ...(cls ? { cls } : {}) });
+const MOMENT = { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', played: ['d1', 'd2'] as [string, string], best: ['d1', 'd8'] as [string, string] };
+const gameR = (x: Partial<Extract<Result, { kind: 'game' }>> = {}): Result => ({ kind: 'game', won: true, slips: [MOMENT], fen: '', side: 'w', gameId: 'g1', cls: 'game', ...x });
+
+test('a class set result marks its step, and ask keeps the first-try count', () => {
+  const s = forkCls();
+  markFromResult(s, setR('ask', 3, 'ask'), 100);
+  expect(s.cls!.done).toEqual(['learn', 'ask']);
+  expect(s.cls!.ask).toBe(3);
+  markFromResult(s, setR('practice', 5, 'practice'), 100);
+  expect(s.cls!.done).toEqual(['learn', 'ask', 'practice']);
+  expect(s.cls!.ask).toBe(3);
+});
+
+test('results not started from the class leave it alone', () => {
+  const s = forkCls();
+  markFromResult(s, setR('ask', 3), 100);
+  markFromResult(s, { kind: 'game', won: true, slips: [], fen: '', side: 'w', gameId: 'g' }, 100);
+  markFromResult(s, { kind: 'lesson', id: 'fork', stars: 3, slips: 0, text: '', fen: '', side: 'w' }, 100);
+  expect(s.cls!.done).toEqual(['learn']);
+});
+
+test('the class game keeps its first slip and its id; a lesson\'s game does not count', () => {
+  const s = forkCls();
+  markFromResult(s, gameR({ id: 'fork' }), 100);
+  expect(s.cls!.done).not.toContain('game');
+  markFromResult(s, gameR(), 100);
+  expect(s.cls!.done).toContain('game');
+  expect(s.cls!.moment).toEqual(MOMENT);
+  expect(s.cls!.gameId).toBe('g1');
+});
+
+test('learn is marked only by this class\'s lesson', () => {
+  const s = ready(); s.cls = { id: 'fork', d: 100, done: [] };
+  markFromResult(s, { kind: 'lesson', id: 'pin', stars: 3, slips: 0, text: '', fen: '', side: 'w', cls: 'learn' }, 100);
+  expect(s.cls.done).toEqual([]);
+  markFromResult(s, { kind: 'lesson', id: 'fork', stars: 3, slips: 0, text: '', fen: '', side: 'w', cls: 'learn' }, 100);
+  expect(s.cls.done).toEqual(['learn']);
+});
+
+test('the warm-up is marked by its fix result', () => {
+  const s = ready(); slip(s, 90); s.cls = { id: 'fork', d: 100, done: ['learn'] }; classFor(s, 100);
+  markFromResult(s, { kind: 'fix', fixed: 1, cls: 'warm' }, 100);
+  expect(s.cls.done).toContain('warm');
+});
+
+test('homework puzzles count down, and a lesson homework is done by that lesson', () => {
+  const s = forkCls();
+  s.hw = { kind: 'puzzles', theme: 'fork', left: 3 };
+  markFromResult(s, { kind: 'set', step: 'practice', right: 2, total: 3 }, 101);
+  expect(s.hw).toEqual({ kind: 'puzzles', theme: 'fork', left: 0 });
+  s.hw = { kind: 'lesson', id: 'italian' };
+  markFromResult(s, { kind: 'lesson', id: 'castling', stars: 3, slips: 0, text: '', fen: '', side: 'w' }, 101);
+  expect(s.hw.done).toBeUndefined();
+  markFromResult(s, { kind: 'lesson', id: 'italian', stars: 3, slips: 0, text: '', fen: '', side: 'w', recall: true }, 101);
+  expect(s.hw).toEqual({ kind: 'lesson', id: 'italian', done: true });
 });

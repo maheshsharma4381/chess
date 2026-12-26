@@ -46,7 +46,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 
-  // Today's plan and its button are all on screen on a narrow phone, above the tab bar
+  // Today's class and its main button are on screen on a narrow phone, above the tab bar
   const main = (await page.locator('#main .main').boundingBox())!, bar = (await page.locator('nav.tabs').boundingBox())!;
   expect(main.y + main.height, 'main button above the tab bar').toBeLessThanOrEqual(bar.y);
 
@@ -98,7 +98,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await noOverflow(page);
 
   await tab(page, 'आज').click();
-  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
+  await page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ }).click();
   await expect(page.locator('#plane')).toHaveCSS('transform', 'none');
   await move(page, 'a2', 'a3');
   await piece(page, 'a3', 'wp');

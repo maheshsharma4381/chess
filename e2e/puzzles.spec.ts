@@ -30,24 +30,16 @@ test('a mate in 1 puzzle: the opponent moves, the learner mates, the level goes 
   expect(errs.filter(e => !/favicon|404/.test(e))).toEqual([]);
 });
 
-test('today\'s puzzle on Home: a clear message when it cannot load, else one tap to the board', async ({ page }) => {
+test('a leftover address (an old link, or a reload on the board) still shows Home and today\'s class', async ({ page }) => {
   await fakeVoice(page);
-  let online = false;
-  await page.route('**/puzzles/*.json', r => online ? r.fulfill({ json: PUZZLE }) : r.fulfill({ status: 404 }));
   await page.goto('/');
   await onboard(page, 2);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
-
-  // A leftover address (an old link, or a reload on the board) still shows Home, and the puzzle still opens
   await page.goto('/#progress');
-  await page.locator('.plan').getByRole('button', { name: /^पहेली:/ }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  online = true;
-  await page.locator('.plan').getByRole('button', { name: /^पहेली:/ }).click();
-  await piece(page, 'a6', 'bp');
-  await page.keyboard.press('Escape');
   await onTab(page, 'आज');
+  await expect(page.locator('.idea')).toBeVisible();
+  await expect(page.locator('#main button.main')).toHaveText('आगे: समझिए');
 });
 
 test('a puzzle file that arrives after the child has left the tab does not open the board', async ({ page }) => {

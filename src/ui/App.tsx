@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../core/types.ts';
-import { fresh } from '../core/srs.ts';
+import { fresh, today } from '../core/srs.ts';
+import { markFromResult } from '../core/klass.ts';
 import { gameById } from '../core/games.ts';
 import { t } from '../content/i18n/index.ts';
 import { idbStore, newProfile, MAX_PROFILES, type Avatar, type Profile as Child, type ProfileList, type Store } from '../data/store.ts';
@@ -11,6 +12,7 @@ import { openingName } from '../content/openings.ts';
 import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
+import { Wrap } from './screens/Wrap.tsx';
 import { Learn } from './screens/Learn.tsx';
 import { Play } from './screens/Play.tsx';
 import { Profile } from './screens/Profile.tsx';
@@ -98,6 +100,8 @@ export function App({ platform }: { platform: Platform }) {
     done: r => {
       // "Try it yourself" goes back to its review, not to a result screen.
       if (r.kind === 'fix' && r.reviewId) { setReviewId(r.reviewId); go('review'); return; }
+      // A class step's result moves today's class on (and homework counts down) before the result screen reads it.
+      markFromResult(state.current, r, today()); save();
       setResult(r); go('result');
     },
     leave: () => go('home'),
@@ -275,7 +279,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Home, wrap: Home }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Home, wrap: Wrap }[route];
   return (
     <AppCtx.Provider value={ctx}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

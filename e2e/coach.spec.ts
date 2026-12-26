@@ -100,46 +100,42 @@ test('the Speak tip goes away when tapped, and a free game has no lesson bar', a
   await expect(page.locator('.tip')).toHaveCount(0);
 });
 
-test('home is today\'s plan', async ({ page }) => {
+test('home is today\'s class', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await onboard(page);
   await piece(page, 'a1', 'wr');
+  // The first lesson is the first class's learn step: its result offers the next step
+  await expect(page.locator('#lessonbar h2')).toHaveText('रूक · समझिए');
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'आगे: खेल', exact: true })).toBeVisible();
   await tab(page, 'आज').click();
 
   const main = page.locator('#main .main');
   await expect(main).toHaveCount(1);
-  await expect(page.locator('.home-coach .bubble')).toHaveText('आज का प्लान तैयार है, लगभग 10 मिनट।');
-  await expect(page.locator('#plan-h')).toHaveText('आज का प्लान · लगभग 10 मिनट');
-  const rows = page.locator('.plan button');
+  await expect(page.locator('.home-coach .bubble')).toHaveText('आज की क्लास तैयार है, लगभग 10 मिनट।');
+  await expect(page.locator('.idea')).toContainText('1 / 3 हो गए');
+  const rows = page.locator('.cls-steps li');
   await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAttribute('data-st', 'done');
   await expect(rows.nth(0)).toContainText('हो गया');
-  // The done row says today's lesson is done; it does not name a lesson not yet played as done
-  await expect(rows.nth(0).locator('strong')).toHaveText('आज का सबक');
-  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'step');
-  // A later step's number is readable: light on the dark row, not the dark ink of the review's move marks
+  await expect(rows.nth(1).locator('button')).toHaveAttribute('aria-current', 'step');
+  // A later step's number is readable: the dark ink on the light row
   await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
-  await expect(main).toHaveText(/^अगला: पहेली: /);
+  await expect(main).toHaveText('आगे: खेल');
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
   await expect(page.getByRole('button', { name: /सीखने का रास्ता · 1 \/ \d+ सबक/ })).toBeVisible();
 
   // A row starts its own step
-  await rows.nth(2).click();
+  await rows.nth(1).locator('button').click();
   await expect(page.locator('#board')).toBeVisible();
   await piece(page, 'e2', 'wp');
   await page.keyboard.press('Escape');
   await onTab(page, 'आज');
-
-  // Offline: the puzzle cannot load, so its row says so and the main button moves on to the game
-  await page.route('**/puzzles/**', r => r.abort());
-  await main.click();
-  await expect(page.locator('.plan [role=alert]')).toBeVisible();
-  await expect(main).toHaveText('अगला: अपना गेम जारी रखिए · 10 चालें');
-  expect(errs.filter(e => !/favicon|puzzles\/|ERR_FAILED/.test(e))).toEqual([]);
+  expect(errs).toEqual([]);
 });
 
 test('play has one main button and the strength sits in a chip', async ({ page }) => {
@@ -247,7 +243,7 @@ test('the coach sits under the board with its words and the buttons', async ({ p
   await page.getByRole('button', { name: 'सीधा', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-board', 'flat');
   await tab(page, 'आज').click();
-  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
+  await page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ }).click();
   await piece(page, 'e1', 'wk');
   await fits(page, 640);
   expect(errs).toEqual([]);
