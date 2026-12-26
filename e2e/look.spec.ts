@@ -11,11 +11,11 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
-test('the parent report counts sit on dark tiles like "this week", number above the words', async ({ page }) => {
+test('the parent report counts sit on card tiles like "this week", number above the words', async ({ page }) => {
   await tab(page, 'प्रोफ़ाइल').click();
   await openRow(page, 'मम्मी');
   const tile = page.locator('details dl div').first();
-  await expect(tile).toHaveCSS('background-color', 'rgb(42, 29, 22)');
+  await expect(tile).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const [dd, dt] = [(await tile.locator('dd').boundingBox())!, (await tile.locator('dt').boundingBox())!];
   expect(dd.y).toBeLessThan(dt.y);
 });

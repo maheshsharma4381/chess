@@ -29,7 +29,6 @@
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.0",
-    "@fontsource/baloo-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",

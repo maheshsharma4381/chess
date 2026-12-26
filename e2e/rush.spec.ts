@@ -58,7 +58,7 @@ test('puzzle rush: start from Puzzles, clock and hearts on the board, three mist
     };
     return { hero: ground(document.querySelector('.hero')), main: getComputedStyle(document.querySelector('.hero .main')!).backgroundColor };
   });
-  expect(look).toEqual({ hero: 'rgb(33, 20, 13)', main: 'rgb(242, 180, 26)' });
+  expect(look).toEqual({ hero: 'rgb(250, 247, 240)', main: 'rgb(15, 118, 110)' });
   const s = await state(page);
   expect(s.rush).toEqual({ best: 1, runs: 1 });
   expect(s.puzzles.rating).toBe(800);

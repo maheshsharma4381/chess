@@ -339,7 +339,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   const lines = page.locator('.review .mini svg line');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toHaveCSS('stroke', 'rgb(214, 58, 46)');
-  await expect(lines.nth(1)).toHaveCSS('stroke', 'rgb(47, 158, 110)');
+  await expect(lines.nth(1)).toHaveCSS('stroke', 'rgb(21, 128, 61)');
   // Each column of the move list is named for its side.
   await expect(page.getByRole('columnheader', { name: 'सफ़ेद' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'काला' })).toBeVisible();
@@ -347,8 +347,8 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   await on(page, 'g2', 'wp');
   await page.getByRole('button', { name: 'आखिरी चाल' }).click();
   await on(page, 'h4', 'bq');
-  // A great or good move has a gold arrow.
-  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(242, 180, 26)');
+  // A great or good move has an amber arrow, the colour of its mark.
+  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(245, 184, 61)');
   await page.getByRole('button', { name: 'पिछली चाल' }).click();
   await on(page, 'd8', 'bq');
   await page.getByRole('button', { name: 'शुरुआत' }).click();

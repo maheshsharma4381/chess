@@ -122,7 +122,7 @@ test('home is today\'s plan', async ({ page }) => {
   await expect(rows.nth(0).locator('strong')).toHaveText('आज का सबक');
   await expect(rows.nth(1)).toHaveAttribute('aria-current', 'step');
   // A later step's number is readable: light on the dark row, not the dark ink of the review's move marks
-  await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(246, 233, 214)');
+  await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
   await expect(main).toHaveText(/^अगला: पहेली: /);
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
   await expect(page.getByRole('button', { name: /सीखने का रास्ता · 1 \/ \d+ सबक/ })).toBeVisible();

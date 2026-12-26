@@ -18,7 +18,6 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | Fantasy, Celtic, Spatial pieces | Piece designs | MIT, by Maurizio Monge | https://github.com/lichess-org/lila/tree/master/public/piece |
 | RhosGFX pieces | Piece design | CC0 1.0 | https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx |
 | Cburnett pieces ("Classic") | Piece design, only while the app is open source | GPLv2+, by Colin M.L. Burnett | https://github.com/lichess-org/lila/tree/master/public/piece/cburnett |
-| Baloo 2 (via @fontsource/baloo-2) | Heading font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Baloo+2 |
 | Mukta (via @fontsource/mukta) | Text font, self-hosted | SIL OFL 1.1 | https://fonts.google.com/specimen/Mukta |
 | Capacitor core, Android, App plugin | Android app shell, back button | MIT | https://github.com/ionic-team/capacitor |
 | @capacitor-community/text-to-speech | Phone's own voice on Android | MIT | https://github.com/capacitor-community/text-to-speech |

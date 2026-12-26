@@ -31,7 +31,7 @@ const squares = (uci: string): [string, string] => [uci.slice(0, 2), uci.slice(2
  * the better one, when it is another move, green. Otherwise the board is after the move.
  */
 function arrowsFor(m: { uci: string; mark: Mark | null }, better: ReviewMove['best'], before: boolean): Arrow[] {
-  if (!before) return m.mark === 'great' || m.mark === 'good' ? [[...squares(m.uci), 'var(--gold)']] : [];
+  if (!before) return m.mark === 'great' || m.mark === 'good' ? [[...squares(m.uci), 'var(--mark-great)']] : [];
   return [[...squares(m.uci), 'var(--arrow-bad)'], ...(better ? [[...squares(better.uci), 'var(--arrow-better)'] satisfies Arrow] : [])];
 }
 
