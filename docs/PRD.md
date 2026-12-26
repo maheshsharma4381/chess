@@ -224,7 +224,7 @@ Profile is short, on one page. At the top: the avatar, the name, the level with 
 - the report for parents
 - the profiles on this phone
 
-Settings is last. The parents' report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
+Settings is last. The parents' report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. Next to it, "Send to your coach" makes the weekly coach card: the week's numbers, ratings, parts, the week's repeated mistake and lessons done, with no name. It goes as a WhatsApp link that adds the student to the coach's "My class" page in the coach's browser (web version on GitHub Pages; spec `docs/superpowers/specs/2026-12-27-coach-card-design.md`). The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
 
 ### 6.9 Settings
 Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
@@ -505,7 +505,7 @@ Build for it from the start:
 - The consent screen says in plain Hindi and English: what is stored, that typed or spoken questions go as text to a named AI provider, that the coach is a computer and can be wrong, and how to stop.
 - A tick box is not enough for "verifiable" consent. The lawyer must approve the method.
 - Question text is not kept after the answer, except in a report made by a coach.
-- Adapting to the learner (8.8) stays on the device and is forgotten after the game. Ask the lawyer to confirm that this, and progress reports, are acceptable for children.
+- Adapting to the learner (8.8) stays on the device and is forgotten after the game. Ask the lawyer to confirm that this, progress reports and the weekly coach card are acceptable for children.
 - Privacy page in Hindi and English. The coach says that it is a computer program at the first start, and whenever asked.
 - Fill in Play Console's target audience, data safety and Families answers truthfully.
 

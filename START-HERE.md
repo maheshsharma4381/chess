@@ -66,3 +66,13 @@ npx serve site
 ```
 
 Is tarah chalane par coach ki awaaz phone ya computer ki free wali hogi, aur khule sawalon ke jawab nahi aayenge, kyunki wo hissa sirf Claude ke andar chalta hai. Phase 2 aam sawalon ke jawab free mein deta hai, aur Phase 5 khule sawalon ke liye AI jodta hai.
+
+## Web app online (GitHub Pages) aur coach card
+
+Coach card ke link `https://maheshsharma4381.github.io/chess/` par khulte hain. Isse chalu karne ke liye ek baar:
+
+1. GitHub par repo kholo: Settings → Pages.
+2. "Source" mein **GitHub Actions** chuno.
+3. Uske baad har baar `main` par push hone par web app apne aap update ho jaayega ("Pages" workflow).
+
+Coach ka page: `https://maheshsharma4381.github.io/chess/#class`. Bacche Profile → "कोच को भेजें" se WhatsApp par card bhejte hain.
