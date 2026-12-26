@@ -1,8 +1,10 @@
-// The board screen (PRD 6.3): only the board. Tools show only while listening or typing.
+// The board screen (PRD 6.3): the board, and under it the coach (face and last words) and four buttons.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pick } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { ArrowShape } from '../bits.tsx';
+import { CoachFace } from '../CoachFace.tsx';
+import { coachLine } from '../coachLine.ts';
 import { makeSounds } from '../sound.ts';
 
 const FILES = 'abcdefgh';
@@ -31,7 +33,7 @@ const squares = (side: 'w' | 'b') => {
 };
 
 export function BoardScreen() {
-  const { session, s, lang, tr, back, origin, listener, micOk, voiceOk, tick } = useApp();
+  const { session, s, lang, tr, back, origin, listener, micOk, tick } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
@@ -40,7 +42,6 @@ export function BoardScreen() {
   const textRef = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
   const dragged = useRef(false);
-  const onBoard = useRef(false); // the press began on the board, so its click is not "outside"
   const heard = useRef(session.sound.n);
   const all = squares(session.view);
   const targets = sel ? session.legalTargets(sel) : [];
@@ -164,25 +165,13 @@ export function BoardScreen() {
     return sq + (p ? ', ' + tr('ui.' + (p.color === 'w' ? 'white' : 'black')) + ' ' + tr('ui.pieces.' + p.type) : '');
   };
   const state = listening ? 'hear' : session.mood === 'idle' ? '' : session.mood;
-  const showCap = s.captions || !voiceOk;
-  const tools = listening || typing;
+  const line = coachLine({ caption: session.caption, mood: session.mood, busy: session.busy, over: session.over, friend: session.isFriend, turn: session.turn });
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
   const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state} onPointerDown={e => { onBoard.current = !!(e.target as HTMLElement).closest('#board'); }} onClick={e => {
-      const t = e.target as HTMLElement;
-      if (onBoard.current || t.closest('#stage, #tools, #ask')) return;
-      if (listening) endMic(); else openMic();
-    }}>
+    <div id="game" data-s={state}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
-      <div id="tools" hidden={!tools}>
-        <button className="exit" aria-label={tr('ui.backTo', { tab: place })} onClick={() => { stopTools(); leave(); }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{place}
-        </button>
-        <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
-        <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
-      </div>
       <div id="stage">
         <div id="plane">
           <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
@@ -206,15 +195,30 @@ export function BoardScreen() {
           </svg>
           <div id="ring" />
         </div>
-        <p id="cap" className={showCap ? '' : 'quiet'} aria-live="polite" hidden={typing}>{session.caption}</p>
-        <form id="ask" hidden={!typing} onSubmit={e => {
-          e.preventDefault();
-          const v = textRef.current!.value.trim(); textRef.current!.value = ''; closeBox();
-          if (v) void session.hear(v);
-        }}>
-          <label className="sr" htmlFor="txt">{tr('ui.askLabel')}</label>
-          <input id="txt" ref={textRef} type="text" autoComplete="off" enterKeyHint="send" placeholder={tr('ui.ask')} />
-        </form>
+      </div>
+      <div id="coach">
+        <CoachFace state={state} label={tr('ui.coach.face')} />
+        <div className="bubble">
+          <p id="cap" aria-live="polite" hidden={typing}>{'key' in line ? tr(line.key) : line.text}</p>
+          <form id="ask" hidden={!typing} onSubmit={e => {
+            e.preventDefault();
+            const v = textRef.current!.value.trim(); textRef.current!.value = ''; closeBox();
+            if (v) void session.hear(v);
+          }}>
+            <label className="sr" htmlFor="txt">{tr('ui.askLabel')}</label>
+            <input id="txt" ref={textRef} type="text" autoComplete="off" enterKeyHint="send" placeholder={tr('ui.ask')} />
+          </form>
+        </div>
+      </div>
+      <div id="tools">
+        <button className="exit" aria-label={tr('ui.backTo', { tab: place })} onClick={leave}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{place}
+        </button>
+        <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
+        <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
+        <button className="mic" aria-pressed={listening} onClick={() => { if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
+          {tr(micOk ? 'ui.coach.speak' : 'ui.coach.type')}
+        </button>
       </div>
     </div>
   );

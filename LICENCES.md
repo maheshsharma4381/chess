@@ -12,6 +12,7 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | chess.js | Rules, legal moves, PGN | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | React, React DOM | Interface | MIT | https://github.com/facebook/react |
 | Matte pieces (default) | Piece design: king, queen and bishop from MPChess; knight head from Cburnett; pawn, rook and the matte look drawn for this app. Built by `scripts/pieces/build-matte.mjs`, sources in `scripts/pieces/src/`. Only while the app is open source | MPChess GPLv3+, by Maxime Chupin; Cburnett GPLv2+, by Colin M.L. Burnett | https://github.com/lichess-org/lila/tree/master/public/piece/mpchess |
+| Coach face | The face under the board (`src/ui/CoachFace.tsx`), drawn for this app | Same licence as the app | This repository |
 | Chessnut pieces | Piece design | Apache 2.0, by Alexis Luengas | https://github.com/lichess-org/lila/tree/master/public/piece/chessnut |
 | Fantasy, Celtic, Spatial pieces | Piece designs | MIT, by Maurizio Monge | https://github.com/lichess-org/lila/tree/master/public/piece |
 | RhosGFX pieces | Piece design | CC0 1.0 | https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx |
