@@ -38,6 +38,7 @@ export function BoardScreen() {
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [refused, setRefused] = useState(false); // the microphone was refused on this visit: Speak becomes Type
   const boardRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -84,16 +85,20 @@ export function BoardScreen() {
   // ---- listening and typing ----
   // Blur too: a hidden box that keeps focus would swallow the next Escape, so it would not leave the board.
   const closeBox = () => { textRef.current?.blur(); setTyping(false); };
+  const canMic = micOk && !refused;
+  const openBox = useCallback(() => setTyping(true), []);
+  // Focus once the box is shown: after a refused microphone the box opens outside a click, so React draws it later.
+  useEffect(() => { if (typing) textRef.current?.focus(); }, [typing]);
   const openMic = useCallback(() => {
     session.hush();
-    if (!micOk) { setTyping(true); setTimeout(() => textRef.current?.focus(), 0); return; }
+    if (!canMic) return openBox();
     setListening(true);
     void listener.listen({ lang }).then(text => {
       setListening(false);
       if (text.trim()) void session.hear(text.trim());
       else void session.say(pick(lang, 'coach.unheard'));
-    }, () => { setListening(false); setTyping(true); });
-  }, [session, micOk, listener, lang]);
+    }, () => { setListening(false); setRefused(true); openBox(); });
+  }, [session, canMic, listener, lang, openBox]);
   const endMic = useCallback(() => listener.stop(), [listener]);
   const stopTools = () => { if (listening) { listener.stop(); setListening(false); } closeBox(); };
   const leave = useCallback(() => { listener.stop(); back(); }, [listener, back]);
@@ -210,14 +215,16 @@ export function BoardScreen() {
           </form>
         </div>
       </div>
-      <div id="tools">
+      {/* A button pressed with the mouse or a finger lets go of the focus, so Space listens instead of pressing it again.
+          A button reached with the keyboard keeps it. */}
+      <div id="tools" onClick={e => { if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur(); }}>
         <button className="exit" aria-label={tr('ui.backTo', { tab: place })} onClick={leave}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{place}
         </button>
         <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
         <button className="mic" aria-pressed={listening} onClick={() => { if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
-          {tr(micOk ? 'ui.coach.speak' : 'ui.coach.type')}
+          {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}
         </button>
       </div>
     </div>

@@ -13,7 +13,8 @@ export interface Voice {
 
 export interface Listener {
   available(lang: string): Promise<boolean>;
-  /** Listens once after a touch. Stops after 1.5 s of silence or 9 s in total. Resolves with what was heard ('' for nothing). */
+  /** Listens once after a touch. Stops after 1.5 s of silence or 9 s in total. Resolves with what was heard ('' for nothing).
+   *  Throws when the microphone is not allowed. */
   listen(o: { lang: string }): Promise<string>;
   stop(): void;
 }

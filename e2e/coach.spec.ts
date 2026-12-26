@@ -1,6 +1,6 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, piece, said, watchErrors, tab } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab } from './helpers.ts';
 
 /** Board, coach strip and buttons all on screen, the strip below the near rank. */
 async function fits(page: Page, h: number) {
@@ -10,8 +10,9 @@ async function fits(page: Page, h: number) {
     expect(r.y, `${s} top`).toBeGreaterThanOrEqual(0);
     expect(r.y + r.height, `${s} bottom`).toBeLessThanOrEqual(h);
   }
-  const near = await box('#board [data-s=e1]'), coach = await box('#coach');
-  expect(coach.y, 'coach strip below the near rank').toBeGreaterThanOrEqual(near.y + near.height);
+  // Below the near rank, or beside the board on a landscape phone
+  const near = await box('#board [data-s=e1]'), coach = await box('#coach'), stage = await box('#stage');
+  expect(coach.y >= near.y + near.height || coach.x >= stage.x + stage.width, 'coach strip clear of the board').toBe(true);
 }
 
 test('the coach sits under the board with its words and the buttons', async ({ page }) => {
@@ -70,4 +71,54 @@ test('the coach sits under the board with its words and the buttons', async ({ p
   await piece(page, 'e1', 'wk');
   await fits(page, 640);
   expect(errs).toEqual([]);
+});
+
+async function newGame(page: Page, size: { width: number; height: number }, refuse = false) {
+  await fakeVoice(page, { refuse });
+  await page.setViewportSize(size);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.locator('.opts button').first().click();
+  await page.getByRole('button', { name: 'आगे' }).click();
+  await page.getByRole('button', { name: /शुरू/ }).click();
+  await piece(page, 'a1', 'wr');
+  await page.keyboard.press('Escape');
+  await tab(page, 'खेलो').click();
+  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await piece(page, 'e2', 'wp');
+  await page.waitForTimeout(500);
+}
+
+test('a landscape phone keeps a usable board, with the coach beside it', async ({ page }) => {
+  await newGame(page, { width: 740, height: 360 });
+  await fits(page, 360);
+  expect((await page.locator('#stage').boundingBox())!.width, 'board width').toBeGreaterThanOrEqual(250);
+});
+
+test('the four buttons keep their words inside them on a small phone', async ({ page }) => {
+  await newGame(page, { width: 360, height: 640 });
+  await move(page, 'e2', 'e4');
+  await expect(page.locator('#tools').getByRole('button', { name: 'चाल वापस' })).toBeVisible({ timeout: 20_000 });
+  // The longest words these buttons can carry, in either language
+  for (const words of [['गेम रिव्यू', 'इशारा', 'चाल वापस', 'बोलिए'], ['Game review', 'Hint', 'Take back', 'Speak']]) {
+    await page.locator('#tools button').evaluateAll((bs, w) => bs.forEach((b, i) => { b.lastChild!.textContent = w[i]!; }), words);
+    const spill = await page.locator('#tools button').evaluateAll(bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent));
+    expect(spill, words.join(', ')).toEqual([]);
+    await fits(page, 640);
+  }
+});
+
+test('Space after a mouse click on a button listens, and does not press the button again', async ({ page }) => {
+  await newGame(page, { width: 360, height: 640 });
+  await page.locator('#tools').getByRole('button', { name: 'इशारा' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { listens: number }).listens)).toBe(0);
+  await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { listens: number }).listens)).toBe(1);
+});
+
+test('a refused microphone turns Speak into Type and opens the text box, ready to type', async ({ page }) => {
+  await newGame(page, { width: 360, height: 640 }, true);
+  await page.locator('#tools').getByRole('button', { name: 'बोलिए', exact: true }).click();
+  await expect(page.locator('#txt')).toBeFocused();
+  await expect(page.locator('#tools').getByRole('button', { name: 'लिखिए', exact: true })).toBeVisible();
 });

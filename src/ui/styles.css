@@ -148,8 +148,8 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 #cap { color: var(--ink); font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 #ask { flex: 1 }
 #ask input { width: 100%; font: 16px system-ui; padding: 8px 12px; border-radius: 8px; border: 1px solid #7d6552; background: #21140d; color: var(--ink); min-height: 44px }
-#tools { display: flex; gap: 8px }
-#tools button { flex: 1 1 0; background: #2a1d16; border-color: #7d6552; min-height: 48px; padding: 6px 8px; font-size: 15px; white-space: nowrap }
+#tools { display: flex; flex-wrap: wrap; gap: 8px }
+#tools button { flex: 1 1 auto; background: #2a1d16; border-color: #7d6552; min-height: 48px; padding: 6px 8px; font-size: 15px; white-space: nowrap }
 #tools .exit { gap: 2px; padding-left: 4px }
 #tools .mic { background: var(--gold); border-color: var(--gold); color: var(--deep) }
 #tools .mic[aria-pressed=true] { background: var(--hear); border-color: var(--hear); color: #fff }
@@ -164,6 +164,14 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 [data-board="3d"] #board { overflow: visible }
 [data-board="3d"] #board, [data-board="3d"] .q { transform-style: preserve-3d }
 [data-board="3d"] .q i { transform-origin: 50% 90%; rotate: x -28deg }
+/* Landscape phones: the coach and the buttons go beside the board, so the board keeps the height. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #game { --bw: min(100dvh - 48px, 100vw - 360px, 900px); display: grid; grid-template: 1fr auto auto 1fr / var(--bw) minmax(0, 280px); gap: 12px 20px; justify-content: center; align-content: center }
+  [data-board="3d"] #game { --bw: min((100dvh - 48px) / .85, 100vw - 360px, 900px) }
+  #stage { grid-row: 1 / -1; align-self: center }
+  #coach, #tools { grid-column: 2; width: auto }
+  #coach { grid-row: 2 } #tools { grid-row: 3 }
+}
 /* A new screen fades in. */
 #main { animation: fade .15s ease-out }
 @keyframes fade { from { opacity: 0 } }
