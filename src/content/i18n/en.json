@@ -140,6 +140,7 @@
     "rep": "Send a report to parents",
     "repN": "This is the full text that will be sent.",
     "card": {"msg": "♞ My Chess Coach card for this week\n{act} days · {les} lessons · {gam} games · {fix} mistakes fixed\n{weakLine}Puzzle rating {pz}\n\nOpen to add me to your class:\n{link}", "weakLine": "Weakest part: {part}\n", "title": "Send to your coach", "head": "This week's card", "weakPart": "Weakest part", "lessons": "Lessons", "weakRow": "Repeated mistake (in {n} games):", "private": "The card holds no name, phone number, age or voice."},
+    "klass": {"title": "My class", "count": "{n} students", "langLabel": "Language", "leave": "Go to Chess Coach", "summary": "Weakest in the class: {part} ({n} students)", "nextLesson": "Lesson for the next class: {lesson}", "attn": "Needs attention", "ok": "On track", "stale": "No card for {n} days", "drop": "Rating dropped", "low": "Played little this week", "today": "Today", "yesterday": "Yesterday", "days": "{n} days ago", "empty": "No students in the class yet. Students send their card from \"Send to your coach\" in the app, and they join as soon as you open the link.", "nameQ": "Student's name", "nameN": "This name stays only on this phone or computer.", "save": "Add", "cancel": "Cancel", "added": "✓ New card added for {name}", "old": "This card is older than the one you already have.", "full": "The class is full: it can hold at most 60 students.", "bad": "This card could not be read.", "saveFail": "The class could not be saved. The browser's storage may be full.", "loadFail": "The class could not be read, so nothing will be changed now.", "sameBrowser": "Open card links in this same browser each time: the class is saved here. Save a backup file now and then.", "backup": "Save a backup file", "restore": "Restore from backup", "restored": "The class was restored from the backup.", "badFile": "This file is not a class backup.", "puzzle": "Puzzle rating, last {n} cards", "parts": "How strong each part is (good moves, so far)", "weak": "Repeated mistake (in {n} games)", "suggest": "Suggestion, give these lessons:", "noSuggest": "No suggestion yet.", "rename": "Rename", "renameDo": "Change", "remove": "Remove from the class", "removeQ": "Remove {name} from the class? All their cards will be deleted.", "yes": "Yes, remove", "notFound": "This student is not in the class.", "forCoach": "For coaches: My class", "forCoachN": "Cards that students send on WhatsApp show here."},
     "copy": "Copy",
     "copied": "Copied",
     "wa": "Send on WhatsApp",
@@ -189,7 +190,9 @@
       "Spoken questions: in a web browser, speech recognition may send your voice to the browser maker's server to turn it into text. The app does not store any audio. In the Android app, the phone's own recogniser is used.",
       "The way the coach adjusts to how you play is worked out during a game and forgotten when the game ends. It is never saved or sent anywhere.",
       "Settings, Erase progress clears this profile's progress.",
-      "To remove a profile and its nickname, use Profile, Edit, Delete profile. Deleting every profile removes all your saved data from this phone."
+      "To remove a profile and its nickname, use Profile, Edit, Delete profile. Deleting every profile removes all your saved data from this phone.",
+      "The card sent to a coach holds only the numbers shown on it, and no name. It goes only when you send it on WhatsApp yourself.",
+      "The web version of the app is served by GitHub Pages, which may log visits like any website. The card part of a link, after #, is not sent to any server."
     ],
     "ask": "Ask the coach",
     "askLabel": "Type a question for the coach",

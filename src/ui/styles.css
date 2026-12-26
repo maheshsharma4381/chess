@@ -377,3 +377,29 @@ label { font-weight: 600 }
 .ccard-rows div, .ccard-rows div:nth-child(n) { display: flex; flex-direction: row; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed #43291a; background: none; color: var(--ink) }
 .ccard-rows dt { color: var(--soft) } .ccard-rows dd { margin: 0; font: 600 17px/1.4 Mukta, sans-serif; text-align: right }
 .ccard-weak { margin: 0; line-height: 1.5 } .ccard-weak b { color: var(--gold) }
+
+/* The coach's class (coach card) */
+.klass { padding-top: 16px }
+.klass h1 small { font-size: 15px; font-weight: 400; color: var(--soft); margin-left: 6px }
+.klass-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap }
+.klass-top .backb { position: static }
+.klass-top .link { background: none; border: none; color: var(--soft); text-decoration: underline; padding: 8px 0; min-height: 44px }
+.klass-lang { width: auto; grid-auto-columns: auto }
+.klass-toast { min-height: 1.5em; margin: 6px 0; color: #bfe8a8 }
+.klass-toast:empty { margin: 0 }
+.klass-name input, .klass-rename input { width: 100%; min-height: 44px; font-size: 17px }
+.klass-rename .row { flex-wrap: nowrap } .klass-rename input { flex: 1; min-width: 0 }
+.klass-sum { background: #3a2a10; border: 1px solid #6b4d14; border-radius: 12px; padding: 12px 14px; line-height: 1.5 }
+.klass-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.klass-row { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 12px; background: #2c1b12; border: 1px solid #43291a; min-height: 56px }
+.klass-row .dot { width: 9px; height: 9px; border-radius: 50%; background: #7fc46a; flex: none } .klass-row .dot.bad { background: #ff7a6b }
+.klass-row .n { flex: 1; min-width: 0; display: grid } .klass-row .n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.klass-row .n small { color: var(--soft); font-size: 13px }
+.klass-row .chip { min-height: 0; line-height: 1.5; font-weight: 400; font-size: 12px; padding: 2px 8px; border-radius: 20px; background: #3a2417; border: 1px solid #43291a; white-space: nowrap }
+.klass-row .rt { min-width: 52px; text-align: right; white-space: nowrap } .rt.up { color: #7fc46a } .rt.down { color: #ff7a6b }
+.klass-foot { border-top: 1px solid #43291a; padding-top: 14px; color: var(--soft) }
+.klass .file { position: relative; overflow: hidden; cursor: pointer } .klass .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.klass-spark { width: 100%; height: 70px } .klass-spark polyline { fill: none; stroke: var(--gold); stroke-width: 3 }
+.klass-when { color: var(--soft); margin-top: -6px }
+.klass h1 { overflow-wrap: anywhere }
+.klass h2 { font-size: 18px; margin: 4px 0 6px }

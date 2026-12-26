@@ -1,6 +1,6 @@
 // The weekly coach card: the student sends it from Profile, the coach opens the link and sees the class (spec: coach card).
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, onboard, rename, openRow, state, watchErrors } from './helpers.ts';
+import { fakeVoice, onboard, rename, openRow, state, watchErrors, noOverflow } from './helpers.ts';
 
 /** Onboard a student called Aarav and return the WhatsApp link's decoded text from "Send to your coach". */
 async function studentCard(page: Page): Promise<string> {
@@ -22,4 +22,78 @@ test('the student sends a card with no name in it', async ({ page }) => {
   await expect(page.getByText('कार्ड में नाम, फ़ोन नंबर, उम्र या आवाज़ नहीं जाती।')).toBeVisible();
   expect((await state(page)).cardId).toMatch(/^[A-Za-z0-9_-]{8}$/);
   expect(errs).toEqual([]);
+});
+
+const hashOf = (text: string) => { const link = text.match(/https:\/\/\S+#card=\S+/)![0]; return link.slice(link.indexOf('#')); };
+
+/** A second, empty browser: the coach's. */
+async function coachPage(page: Page): Promise<Page> {
+  const ctx = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 360, height: 640 } });
+  return ctx.newPage();
+}
+
+test('a coach opens a card link, names the student, and sees the class', async ({ page }) => {
+  const hash = hashOf(await studentCard(page));
+  const coach = await coachPage(page);
+  const errs = watchErrors(coach);
+  await coach.goto('/' + hash);
+  await expect(coach.getByLabel('इस बच्चे का नाम लिखिए')).toBeVisible();
+  await expect.poll(() => coach.evaluate(() => location.hash)).toBe('#class');
+  await coach.getByLabel('इस बच्चे का नाम लिखिए').fill('<b>Very long name</b> extra');
+  await coach.getByRole('button', { name: 'जोड़ें', exact: true }).click();
+  const rows = coach.locator('.klass-row');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('<b>Very long name</b');
+  await expect(coach.getByRole('heading', { name: 'मेरी कक्षा' })).toBeVisible();
+  await noOverflow(coach);
+
+  // The same link again: the card is replaced, the student is not added twice.
+  await coach.goto('/' + hash);
+  await expect(coach.getByRole('status')).toContainText('का नया कार्ड जुड़ गया');
+  await expect(rows).toHaveCount(1);
+
+  // The student's page.
+  await rows.first().click();
+  await expect(coach.getByRole('heading', { name: '<b>Very long name</b' })).toBeVisible();
+  await noOverflow(coach);
+  expect(errs).toEqual([]);
+});
+
+test('the coach page switches language and keeps it', async ({ page }) => {
+  const hash = hashOf(await studentCard(page));
+  const coach = await coachPage(page);
+  await coach.goto('/' + hash);
+  await coach.getByLabel('इस बच्चे का नाम लिखिए').fill('Meera');
+  await coach.getByRole('button', { name: 'जोड़ें', exact: true }).click();
+  await coach.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(coach.getByRole('heading', { name: 'My class' })).toBeVisible();
+  await coach.reload();
+  await expect(coach.getByRole('heading', { name: 'My class' })).toBeVisible();
+  await expect(coach.locator('.klass-row')).toHaveCount(1);
+});
+
+test('a bad link or a foreign backup changes nothing', async ({ page }) => {
+  const coach = await coachPage(page);
+  await coach.goto('/#card=1.xyz');
+  await expect(coach.getByRole('status')).toHaveText('यह कार्ड पढ़ा नहीं जा सका।');
+  await expect(coach.locator('.klass-row')).toHaveCount(0);
+  await expect.poll(() => coach.evaluate(() => location.hash)).toBe('#class');
+  await coach.locator('input[type=file]').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(coach.getByRole('status')).toHaveText('यह फ़ाइल इस कक्षा का बैकअप नहीं है।');
+  await expect(coach.locator('.klass-row')).toHaveCount(0);
+});
+
+test('coach view on a browser that is also a student', async ({ page }) => {
+  const hash = hashOf(await studentCard(page));
+  const before = await state(page);
+  await page.goto('/' + hash);
+  await expect(page.getByLabel('इस बच्चे का नाम लिखिए')).toBeVisible();
+  await page.getByLabel('इस बच्चे का नाम लिखिए').fill('Me');
+  await page.getByRole('button', { name: 'जोड़ें', exact: true }).click();
+  await expect(page.locator('.klass-row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Chess Coach पर जाएँ' }).click();
+  await expect(page.locator('nav.tabs')).toBeVisible();
+  const after = await state(page);
+  expect(after.ready).toBe(true);
+  expect(after.cardId).toBe(before.cardId);
 });

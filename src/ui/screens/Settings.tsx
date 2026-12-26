@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AppState, PieceSet, Wood } from '../../core/types.ts';
 import { raw } from '../../content/i18n/index.ts';
@@ -63,6 +64,8 @@ export function Settings() {
       <Row title={tr('ui.sounds')} id="s-sounds">{seg("sounds", [false, true], yes, tr('ui.sounds'))}</Row>
       <Row title={tr('ui.lic')} id="s-lic" note={tr('ui.licN')}><button onClick={() => go('licences')}>{tr('ui.open')}</button></Row>
       <Row title={tr('ui.priv')} id="s-priv" note={tr('ui.privN')}><button onClick={() => go('privacy')}>{tr('ui.open')}</button></Row>
+      {/* The APK cannot receive card links, so the class lives only on the web. */}
+      {!Capacitor.isNativePlatform() && <Row title={tr('ui.klass.forCoach')} id="s-class" note={tr('ui.klass.forCoachN')}><button onClick={() => { location.hash = 'class'; }}>{tr('ui.open')}</button></Row>}
       <Row title={tr('ui.reset')} id="s-reset">
         <p role={asking ? 'alert' : undefined}>{asking ? tr('ui.resetQ') : tr('ui.local')}</p>
         <div className="row">

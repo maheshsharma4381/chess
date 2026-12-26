@@ -24,6 +24,8 @@ import { ReviewMissing } from './screens/ReviewMissing.tsx';
 import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
+import { coachHash, type CoachHash } from './coach/coachHash.ts';
+import { ClassApp } from './coach/ClassApp.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
@@ -44,6 +46,10 @@ export function App({ platform }: { platform: Platform }) {
   const [, setVersion] = useState(0);
   const [tick, setTick] = useState(0);
   const [hash, setHash] = useState<Route>(readHash);
+  // The coach's class (coach card) has its own addresses and screens; it leaves the student state alone.
+  const [coach, setCoach] = useState<CoachHash | null>(() => coachHash(location.hash));
+  const coachRef = useRef(coach);
+  coachRef.current = coach;
   const [result, setResult] = useState<Result | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
   const reviewFrom = useRef<'result' | 'profile'>('profile');
@@ -116,12 +122,13 @@ export function App({ platform }: { platform: Platform }) {
   }, [store]);
 
   useEffect(() => {
-    const on = () => { const r = readHash(); returning.current = false; setHash(r); if (r !== 'board') session.stop(); };
+    const on = () => { const r = readHash(); returning.current = false; setHash(r); setCoach(coachHash(location.hash)); if (r !== 'board') session.stop(); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, [session]);
 
   const back = useCallback(() => {
+    if (coachRef.current) { location.hash = coachRef.current.kind === 'student' ? 'class' : 'home'; return true; }
     if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
     // Giving up on "try it yourself" also goes back to the review.
     const to = routeRef.current === 'board' && session.opts.reviewId ? 'review' : backFrom(routeRef.current, origin.current, reviewFrom.current);
@@ -266,6 +273,7 @@ export function App({ platform }: { platform: Platform }) {
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }, [route]);
 
+  if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
   const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review }[route];
   return (
