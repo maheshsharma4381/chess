@@ -184,7 +184,7 @@ Full design: `docs/superpowers/specs/2026-12-24-game-review-design.md`. Opened f
 Accept: works at 360 px; every control reachable by keyboard with a label; first web load stays under 1 MB (bytes transferred, i.e. compressed).
 
 ### 6.6 Puzzles (Phase 3)
-Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same, with nothing else visible.
+Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, discovered attack, pawn endgame, rook endgame. Start near the learner's level; adjust by success. The board screen is the same as in 6.3.
 
 ### 6.7 Openings explorer (Phase 3)
 Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.
