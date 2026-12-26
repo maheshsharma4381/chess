@@ -1,0 +1,1469 @@
+[
+ {
+  "n": 1,
+  "theme": "mateIn1",
+  "id": "2ZHyW",
+  "fen": "r1bqk2r/p1p2ppp/2P1p3/1B6/Q7/2n5/P4PPP/R1B1K1NR w KQkq - 0 11",
+  "played": "Qc4",
+  "best": "Qb3",
+  "from": "a4",
+  "to": "c4",
+  "bestFrom": "a4",
+  "bestTo": "b3",
+  "before": 78,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "ध्यान दीजिए, अब मेरे पास 1 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "After this move I can checkmate you in 1. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 2,
+  "theme": "mateIn1",
+  "id": "1Cc3N",
+  "fen": "r4rk1/1pq2ppp/p1n1b3/3pN3/P2Q2n1/2N5/1PP2PPP/R3RBK1 w - - 4 17",
+  "played": "Nxc6",
+  "best": "Nxd5",
+  "from": "e5",
+  "to": "c6",
+  "bestFrom": "c3",
+  "bestTo": "d5",
+  "before": 17,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "breaksPin",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल के बाद मैं 1 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "Careful, now I have a forced checkmate in 1. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 3,
+  "theme": "mateIn1",
+  "id": "0OzBf",
+  "fen": "r1b2rk1/pppn2b1/2n2q2/4p1NB/7P/2P1P3/PPQN1PP1/R3K2R b KQ - 0 14",
+  "played": "Nc5",
+  "best": "Qxf2+",
+  "from": "d7",
+  "to": "c5",
+  "bestFrom": "f6",
+  "bestTo": "f2",
+  "before": 79,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "missesFork",
+   "missesPin",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "इस चाल से मुझे 1 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "After this move I can checkmate you in 1. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 4,
+  "theme": "mateIn1",
+  "id": "06uYP",
+  "fen": "5rk1/6p1/nq2pb1p/3p4/1P1P4/P5P1/4PnBP/1N1QR1K1 w - - 0 23",
+  "played": "Kxf2",
+  "best": "Qa4",
+  "from": "g1",
+  "to": "f2",
+  "bestFrom": "d1",
+  "bestTo": "a4",
+  "before": 13,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल के बाद मैं 1 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "Careful, now I have a forced checkmate in 1. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 5,
+  "theme": "mateIn1",
+  "id": "07FmD",
+  "fen": "r1b1q2k/ppp1n3/3p1r1P/3BppQ1/2P5/3P2P1/PP2PP2/R3K2R b KQ - 1 18",
+  "played": "Nxd5",
+  "best": "Rg6",
+  "from": "e7",
+  "to": "d5",
+  "bestFrom": "f6",
+  "bestTo": "g6",
+  "before": 81,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "ध्यान दीजिए, अब मेरे पास 1 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "After this move I can checkmate you in 1. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 6,
+  "theme": "mateIn2",
+  "id": "1Vk3b",
+  "fen": "3r2k1/5ppp/4pb2/5P2/2qPQ3/2P3P1/1r1B1R1P/4R1K1 b - - 0 33",
+  "played": "exf5",
+  "best": "Rb6",
+  "from": "e6",
+  "to": "f5",
+  "bestFrom": "b2",
+  "bestTo": "b6",
+  "before": 45,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "इस चाल से मुझे 2 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "Careful, now I have a forced checkmate in 2. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 7,
+  "theme": "mateIn2",
+  "id": "05VUp",
+  "fen": "5R2/p1p3rk/8/3P2qr/8/1P1Q4/P4KP1/8 b - - 6 42",
+  "played": "Kh6",
+  "best": "Rg6",
+  "from": "h7",
+  "to": "h6",
+  "bestFrom": "g7",
+  "bestTo": "g6",
+  "before": 91,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "ध्यान दीजिए, अब मेरे पास 2 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "After this move I can checkmate you in 2. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 8,
+  "theme": "mateIn2",
+  "id": "14heh",
+  "fen": "3r1rk1/2p3pp/p1n1p3/1p2P1N1/4p3/2P5/PP3bPP/R1B2RK1 w - - 0 15",
+  "played": "Rxf2",
+  "best": "Kh1",
+  "from": "f1",
+  "to": "f2",
+  "bestFrom": "g1",
+  "bestTo": "h1",
+  "before": 14,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल के बाद मैं 2 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "This move lets me give checkmate in 2. Always ask first, is my king safe after my move?"
+  }
+ },
+ {
+  "n": 9,
+  "theme": "mateIn2",
+  "id": "0R5ep",
+  "fen": "2R5/6pk/p4p2/4pPP1/2P4P/r4b2/5K2/8 b - - 0 43",
+  "played": "e4",
+  "best": "fxg5",
+  "from": "e5",
+  "to": "e4",
+  "bestFrom": "f6",
+  "bestTo": "g5",
+  "before": 90,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "इस चाल से मुझे 2 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "Careful, now I have a forced checkmate in 2. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 10,
+  "theme": "mateIn2",
+  "id": "07uNx",
+  "fen": "3Q4/5pkp/4P1p1/8/7P/6P1/rr3n2/5RK1 w - - 0 34",
+  "played": "exf7",
+  "best": "Qd4+",
+  "from": "e6",
+  "to": "f7",
+  "bestFrom": "d8",
+  "bestTo": "d4",
+  "before": 71,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "ध्यान दीजिए, अब मेरे पास 2 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your king. What checks can I give now?",
+   "say": "After this move I can checkmate you in 2. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 11,
+  "theme": "fork",
+  "id": "0ibAq",
+  "fen": "4R3/kp6/p6r/8/1P5p/3n3P/P5P1/4R2K w - - 1 41",
+  "played": "Rd1",
+  "best": "Rb1",
+  "from": "e1",
+  "to": "d1",
+  "bestFrom": "e1",
+  "bestTo": "b1",
+  "before": 88,
+  "after": 22,
+  "kind": "danger",
+  "facts": [
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। किस घर से मेरा घोड़ा दो निशाने लगा सकता है?",
+   "say": "इससे मेरा घोड़ा f2 पर फोर्क कर सकता है। अपने किंग और बड़े मोहरों को ऐसे घरों पर मत रखिए जिन पर एक ही चाल से हमला हो।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at my knight. Can it attack two of your pieces at once?",
+   "say": "Now my knight can jump to f2 and attack two of your pieces at once. Look at the squares my pieces can reach next move."
+  }
+ },
+ {
+  "n": 12,
+  "theme": "fork",
+  "id": "0TwIx",
+  "fen": "2r3k1/6pp/p3R3/8/2pB1P2/6P1/P2n3P/6K1 w - - 1 30",
+  "played": "Re7",
+  "best": "Kf2",
+  "from": "e6",
+  "to": "e7",
+  "bestFrom": "g1",
+  "bestTo": "f2",
+  "before": 50,
+  "after": 10,
+  "kind": "danger",
+  "facts": [
+   "allowsFork",
+   "kingInactiveInEndgame",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मेरे घोड़े को देखिए, क्या वो आपके दो मोहरों पर एक साथ हमला कर सकता है?",
+   "say": "इसके बाद f3 पर मेरा घोड़ा दो निशानों पर हमला करेगा, और आप एक ही बचा पाएँगे। देखिए, मेरे मोहरे कहाँ दो चीज़ों पर हमला कर सकते हैं।"
+  },
+  "en": {
+   "ask": "Let us take that back. Which square would let my knight hit two targets?",
+   "say": "After this, my knight on f3 hits two targets, and you can save only one. Check where my pieces can attack two things."
+  }
+ },
+ {
+  "n": 13,
+  "theme": "fork",
+  "id": "02Jv8",
+  "fen": "1r4k1/p2R2pp/1pN1p3/8/8/8/bP3PPP/6K1 b - - 0 26",
+  "played": "Rc8",
+  "best": "Re8",
+  "from": "b8",
+  "to": "c8",
+  "bestFrom": "b8",
+  "bestTo": "e8",
+  "before": 48,
+  "after": 7,
+  "kind": "danger",
+  "facts": [
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मेरा घोड़ा अगली चाल में कहाँ जा सकता है, और किस पर हमला करेगा?",
+   "say": "इससे मेरा घोड़ा e7 पर फोर्क कर सकता है। अपने किंग और बड़े मोहरों को ऐसे घरों पर मत रखिए जिन पर एक ही चाल से हमला हो।"
+  },
+  "en": {
+   "ask": "Let us take that back. Where can my knight go next, and what would it attack?",
+   "say": "Now my knight can jump to e7 and attack two of your pieces at once. Look at the squares my pieces can reach next move."
+  }
+ },
+ {
+  "n": 14,
+  "theme": "fork",
+  "id": "0dLDG",
+  "fen": "8/p7/4k3/8/3N4/1P2p3/P4n1r/4K1R1 b - - 0 47",
+  "played": "Ke5",
+  "best": "Kd5",
+  "from": "e6",
+  "to": "e5",
+  "bestFrom": "e6",
+  "bestTo": "d5",
+  "before": 55,
+  "after": 12,
+  "kind": "danger",
+  "facts": [
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मेरे घोड़े को देखिए, क्या वो आपके दो मोहरों पर एक साथ हमला कर सकता है?",
+   "say": "अब मेरा घोड़ा f3 पर जाकर आपके दो मोहरों पर एक साथ हमला कर सकता है। देखिए, अगली चाल में मेरे मोहरे कहाँ पहुँच सकते हैं।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at my knight. Can it attack two of your pieces at once?",
+   "say": "After this, my knight on f3 hits two targets, and you can save only one. Check where my pieces can attack two things."
+  }
+ },
+ {
+  "n": 15,
+  "theme": "fork",
+  "id": "01S2P",
+  "fen": "r4rk1/5qpp/p1p1p3/3pB3/6Q1/8/PPP2PPP/R3R1K1 w - - 4 18",
+  "played": "Re3",
+  "best": "f3",
+  "from": "e1",
+  "to": "e3",
+  "bestFrom": "f2",
+  "bestTo": "f3",
+  "before": 91,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "इस चाल के बाद मैं 3 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "This move lets me give checkmate in 3. Always ask first, is my king safe after my move?"
+  }
+ },
+ {
+  "n": 16,
+  "theme": "pin",
+  "id": "2C6xk",
+  "fen": "4r2k/p3r2p/1p6/6p1/5b2/1BN5/PPPR3P/2K2R2 w - - 0 27",
+  "played": "Nd5",
+  "best": "Rxf4",
+  "from": "c3",
+  "to": "d5",
+  "bestFrom": "f1",
+  "bestTo": "f4",
+  "before": 70,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "allowsFork",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "ध्यान दीजिए, अब मेरे पास 2 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your king. What checks can I give now?",
+   "say": "Careful, now I have a forced checkmate in 2. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 17,
+  "theme": "pin",
+  "id": "26jP2",
+  "fen": "3r2k1/1p4pp/2pbp2r/p6P/4N3/P2PP3/1P4R1/2KR4 b - - 6 25",
+  "played": "Rxh5",
+  "best": "Rd7",
+  "from": "h6",
+  "to": "h5",
+  "bestFrom": "d8",
+  "bestTo": "d7",
+  "before": 58,
+  "after": 14,
+  "kind": "danger",
+  "facts": [
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मेरा घोड़ा अगली चाल में कहाँ जा सकता है, और किस पर हमला करेगा?",
+   "say": "इसके बाद f6 पर मेरा घोड़ा दो निशानों पर हमला करेगा, और आप एक ही बचा पाएँगे। देखिए, मेरे मोहरे कहाँ दो चीज़ों पर हमला कर सकते हैं।"
+  },
+  "en": {
+   "ask": "Let us take that back. Where can my knight go next, and what would it attack?",
+   "say": "Now my knight can jump to f6 and attack two of your pieces at once. Look at the squares my pieces can reach next move."
+  }
+ },
+ {
+  "n": 18,
+  "theme": "pin",
+  "id": "0xA9f",
+  "fen": "2k5/p1p5/1r6/2pb4/4p1N1/2P1R1P1/1P3P1P/5K2 w - - 2 33",
+  "played": "Re2",
+  "best": "h4",
+  "from": "e3",
+  "to": "e2",
+  "bestFrom": "h2",
+  "bestTo": "h4",
+  "before": 73,
+  "after": 22,
+  "kind": "danger",
+  "facts": [
+   "passedPawn",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। आपके किस प्यादे का रास्ता खुला है?",
+   "say": "h2 वाला प्यादा आगे निकल चुका है। आखिरी लाइन के हर कदम पास वो और खतरनाक होता है।"
+  },
+  "en": {
+   "ask": "Let us take that back. Which of your pawns has a free road?",
+   "say": "Your pawn on h2 has no pawn in front to stop it, so push it towards a queen. In endgames, passed pawns must be pushed."
+  }
+ },
+ {
+  "n": 19,
+  "theme": "pin",
+  "id": "0pwhq",
+  "fen": "5bk1/5p2/p5p1/7p/3P4/2Q1K1P1/r4P1P/8 w - - 1 40",
+  "played": "Qb3",
+  "best": "Qc8",
+  "from": "c3",
+  "to": "b3",
+  "bestFrom": "c3",
+  "bestTo": "c8",
+  "before": 57,
+  "after": 10,
+  "kind": "danger",
+  "facts": [
+   "missesPin",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मेरा कौन सा मोहरा किसी बड़े मोहरे के आगे खड़ा है?",
+   "say": "यहाँ पिन था, क्वीन c8 पर। देखिए, मेरे कौन से मोहरे मेरे किंग या क्वीन के साथ एक लाइन में खड़े हैं।"
+  },
+  "en": {
+   "ask": "Let us take that back. Can your queen pin one of my pieces?",
+   "say": "You missed a pin with your queen. When two of my pieces stand on one line, put a piece on that line."
+  }
+ },
+ {
+  "n": 20,
+  "theme": "pin",
+  "id": "0Qi5Z",
+  "fen": "8/8/4k3/R3P2P/6p1/3r4/2r3PK/6R1 w - - 1 56",
+  "played": "h6",
+  "best": "Rf1",
+  "from": "h5",
+  "to": "h6",
+  "bestFrom": "g1",
+  "bestTo": "f1",
+  "before": 66,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "allowsFork",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "इस चाल से मुझे 1 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "This move lets me give checkmate in 1. Always ask first, is my king safe after my move?"
+  }
+ },
+ {
+  "n": 21,
+  "theme": "skewer",
+  "id": "1ClIv",
+  "fen": "8/2R3pk/7p/5p2/2p1b3/r6N/2P5/2K2B2 w - - 0 40",
+  "played": "Rxc4",
+  "best": "Kd2",
+  "from": "c7",
+  "to": "c4",
+  "bestFrom": "c1",
+  "bestTo": "d2",
+  "before": 50,
+  "after": 17,
+  "kind": "danger",
+  "facts": [
+   "kingInactiveInEndgame",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। आपका किंग कहाँ है, और उसे कहाँ जाना चाहिए?",
+   "say": "अब किंग को बीच में आना चाहिए। एंडगेम अक्सर वही जीतता है जिसका किंग ज़्यादा सक्रिय हो।"
+  },
+  "en": {
+   "ask": "Let us take that back. How can your king get closer to the pawns?",
+   "say": "The king should walk to the middle now. An active king often decides an endgame."
+  }
+ },
+ {
+  "n": 22,
+  "theme": "skewer",
+  "id": "33ggH",
+  "fen": "8/8/5k1r/1PP5/4P3/2R3K1/8/8 w - - 3 49",
+  "played": "Kf3",
+  "best": "c6",
+  "from": "g3",
+  "to": "f3",
+  "bestFrom": "c5",
+  "bestTo": "c6",
+  "before": 94,
+  "after": 13,
+  "kind": "danger",
+  "facts": [
+   "passedPawn",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। क्या कोई c5 वाले प्यादे को रोक सकता है?",
+   "say": "आप c5 वाला खुला प्यादा आगे बढ़ा सकते थे। एंडगेम में खुला प्यादा अक्सर एक मोहरे जितना कीमती होता है।"
+  },
+  "en": {
+   "ask": "Let us take that back. Can anything stop your pawn on c5?",
+   "say": "The pawn on c5 is passed. Every step closer to the last row makes it more dangerous."
+  }
+ },
+ {
+  "n": 23,
+  "theme": "skewer",
+  "id": "0EkC2",
+  "fen": "8/3b1ppp/8/2p1p1k1/2P1P3/3PK3/6PP/3B4 w - - 7 34",
+  "played": "Kf3",
+  "best": "Kf2",
+  "from": "e3",
+  "to": "f3",
+  "bestFrom": "e3",
+  "bestTo": "f2",
+  "before": 48,
+  "after": 11,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल का मेरा सबसे अच्छा जवाब क्या है?",
+   "say": "मेरा सबसे अच्छा जवाब बिशप g4 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What do I want to do next?",
+   "say": "Here I would reply bishop to g4. Check my strongest reply before you move."
+  }
+ },
+ {
+  "n": 24,
+  "theme": "skewer",
+  "id": "240j6",
+  "fen": "3k1r1r/R3p3/2ppb1pp/2p5/2P1P3/2PP4/5PPP/R5K1 b - - 2 27",
+  "played": "Rf7",
+  "best": "Ke8",
+  "from": "f8",
+  "to": "f7",
+  "bestFrom": "d8",
+  "bestTo": "e8",
+  "before": 74,
+  "after": 20,
+  "kind": "danger",
+  "facts": [
+   "kingInactiveInEndgame",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। क्या आपका किंग इस एंडगेम में मदद कर रहा है?",
+   "say": "d8 पर आपका किंग खेल से दूर है। एंडगेम में किंग ताकतवर मोहरा है, उसे काम में लाइए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Where is your king, and where should it go?",
+   "say": "Your king on d8 is far from the action. In endgames the king is a strong piece, so use it."
+  }
+ },
+ {
+  "n": 25,
+  "theme": "skewer",
+  "id": "0QZgl",
+  "fen": "4r3/6p1/p4kp1/1p2r3/2p5/2P1R2P/PP4P1/5RK1 b - - 1 34",
+  "played": "Ke6",
+  "best": "Kg5",
+  "from": "f6",
+  "to": "e6",
+  "bestFrom": "f6",
+  "bestTo": "g5",
+  "before": 49,
+  "after": 5,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद मैं क्या खेलूँगा?",
+   "say": "यहाँ मैं जवाब में रूक से e5 पर मारना खेलूँगा। चाल से पहले मेरा सबसे ज़ोरदार जवाब देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. What would I play after this move?",
+   "say": "My best answer is rook takes on e5. Always look at what my next move threatens."
+  }
+ },
+ {
+  "n": 26,
+  "theme": "hangingPiece",
+  "id": "4BL4G",
+  "fen": "r1q1bnk1/4R1p1/p5rp/1p1pBp1Q/3PpN2/P7/1P3PPP/2R3K1 w - - 2 31",
+  "played": "Nxg6",
+  "best": "Rcc7",
+  "from": "f4",
+  "to": "g6",
+  "bestFrom": "c1",
+  "bestTo": "c7",
+  "before": 94,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "hangs",
+   "allowsFork",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "ध्यान दीजिए, अब मेरे पास 2 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your king. What checks can I give now?",
+   "say": "After this move I can checkmate you in 2. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 27,
+  "theme": "hangingPiece",
+  "id": "0kB2g",
+  "fen": "r5k1/5ppp/8/4p3/p2p4/3bNQP1/5PKP/2r5 b - - 1 28",
+  "played": "dxe3",
+  "best": "e4",
+  "from": "d4",
+  "to": "e3",
+  "bestFrom": "e5",
+  "bestTo": "e4",
+  "before": 97,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "hangs",
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "इस चाल के बाद मैं 2 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "This move lets me give checkmate in 2. Always ask first, is my king safe after my move?"
+  }
+ },
+ {
+  "n": 28,
+  "theme": "hangingPiece",
+  "id": "5ObSV",
+  "fen": "r6r/pp2k3/2p2nB1/q5NP/3P1Qp1/8/PPP2PP1/2KR4 w - - 0 29",
+  "played": "Re1+",
+  "best": "d5",
+  "from": "d1",
+  "to": "e1",
+  "bestFrom": "d4",
+  "bestTo": "d5",
+  "before": 100,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "hangs",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल से मुझे 1 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "Careful, now I have a forced checkmate in 1. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 29,
+  "theme": "hangingPiece",
+  "id": "0pj5D",
+  "fen": "2r2rk1/p3bppp/1pQp4/3Npq2/1PP5/3nRN2/P4PPP/R1B3K1 b - - 0 17",
+  "played": "Rxc6",
+  "best": "Bh4",
+  "from": "c8",
+  "to": "c6",
+  "bestFrom": "e7",
+  "bestTo": "h4",
+  "before": 32,
+  "after": 7,
+  "kind": "danger",
+  "facts": [
+   "hangs",
+   "allowsFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। e7 पर अपने बिशप को देखिए, क्या मैं उसे मार सकता हूँ?",
+   "say": "मैं e7 पर आपका बिशप मारकर फ़ायदे में रहूँगा। हर चाल से पहले देखिए कि मैं क्या मार सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. Which of your pieces can I take after this move?",
+   "say": "After this move I can win your bishop on e7. Before you move, check which of your pieces can be taken."
+  }
+ },
+ {
+  "n": 30,
+  "theme": "hangingPiece",
+  "id": "01YXn",
+  "fen": "r1bq1rk1/p4pbp/5np1/4p1B1/3p4/2N5/PPPQBPPP/2R2RK1 w - - 0 14",
+  "played": "Ne4",
+  "best": "Bxf6",
+  "from": "c3",
+  "to": "e4",
+  "bestFrom": "g5",
+  "bestTo": "f6",
+  "before": 35,
+  "after": 8,
+  "kind": "danger",
+  "facts": [
+   "hangs",
+   "missesFork",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब e4 पर आपके घोड़े को कौन बचा रहा है?",
+   "say": "इस चाल के बाद मैं e4 पर आपका घोड़ा जीत सकता हूँ। चाल से पहले देखिए, आपका कौन सा मोहरा मारा जा सकता है।"
+  },
+  "en": {
+   "ask": "Let us take that back. Who is protecting your knight on e4 now?",
+   "say": "I can capture your knight on e4 and come out ahead. Before each move, look at what I can take."
+  }
+ },
+ {
+  "n": 31,
+  "theme": "backRankMate",
+  "id": "4BL4G",
+  "fen": "r1q1bnk1/4R1p1/p5rp/1p1pBp1Q/3PpN2/P7/1P3PPP/2R3K1 w - - 2 31",
+  "played": "Nxg6",
+  "best": "Rxc8",
+  "from": "f4",
+  "to": "g6",
+  "bestFrom": "c1",
+  "bestTo": "c8",
+  "before": 94,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "hangs",
+   "allowsFork",
+   "missesFork",
+   "openFileForRook",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "ध्यान दीजिए, अब मेरे पास 2 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your king. What checks can I give now?",
+   "say": "After this move I can checkmate you in 2. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 32,
+  "theme": "backRankMate",
+  "id": "9ZL41",
+  "fen": "2b3k1/2p3pp/p2p4/3P2q1/1P1P4/2Q2r2/R4PPP/6K1 w - - 0 28",
+  "played": "Qxf3",
+  "best": "Qe1",
+  "from": "c3",
+  "to": "f3",
+  "bestFrom": "c3",
+  "bestTo": "e1",
+  "before": 14,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "backRankWeak",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल से मुझे 2 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "This move lets me give checkmate in 2. Always ask first, is my king safe after my move?"
+  }
+ },
+ {
+  "n": 33,
+  "theme": "backRankMate",
+  "id": "5o8ST",
+  "fen": "rn2kr2/pp4R1/2p1p1n1/8/5q2/1B1P4/PPP2PPP/RN1Q2K1 w q - 3 19",
+  "played": "Rxg6",
+  "best": "Qe1",
+  "from": "g7",
+  "to": "g6",
+  "bestFrom": "d1",
+  "bestTo": "e1",
+  "before": 91,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "missesPin",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "ध्यान दीजिए, अब मेरे पास 3 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "After this move I can checkmate you in 3. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 34,
+  "theme": "backRankMate",
+  "id": "2jS4i",
+  "fen": "5r1k/6pB/2b1p3/P2pP3/2p5/2P1R3/3q1PPP/1Q4K1 w - - 3 37",
+  "played": "Rh3",
+  "best": "Qc2",
+  "from": "e3",
+  "to": "h3",
+  "bestFrom": "b1",
+  "bestTo": "c2",
+  "before": 67,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल के बाद मैं 3 चाल में मात दे सकता हूँ। हर चाल से पहले देखिए, मैं कौन कौन से चेक दे सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "Careful, now I have a forced checkmate in 3. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 35,
+  "theme": "backRankMate",
+  "id": "0KKDy",
+  "fen": "6k1/6pp/p1N5/1p2p3/1P2r3/P2n2P1/7P/5R1K b - - 2 34",
+  "played": "Re3",
+  "best": "h6",
+  "from": "e4",
+  "to": "e3",
+  "bestFrom": "h7",
+  "bestTo": "h6",
+  "before": 59,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अपने किंग को देखिए, अब मैं कौन से चेक दे सकता हूँ?",
+   "say": "इस चाल से मुझे 2 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your king. What checks can I give now?",
+   "say": "After this move I can checkmate you in 2. Before every move, look at every check I could give."
+  }
+ },
+ {
+  "n": 36,
+  "theme": "discoveredAttack",
+  "id": "36wuI",
+  "fen": "5rk1/ppp3p1/5r1p/4b3/8/P4P1P/1P2B1KP/R3R3 b - - 0 26",
+  "played": "b6",
+  "best": "Bxb2",
+  "from": "b7",
+  "to": "b6",
+  "bestFrom": "e5",
+  "bestTo": "b2",
+  "before": 62,
+  "after": 15,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल का मेरा सबसे अच्छा जवाब क्या है?",
+   "say": "मेरा सबसे अच्छा जवाब बिशप c4 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my best answer to this move?",
+   "say": "After this move I can play bishop to c4. Before every move, ask what your opponent wants."
+  }
+ },
+ {
+  "n": 37,
+  "theme": "discoveredAttack",
+  "id": "3YKR7",
+  "fen": "rn1qr1k1/ppp1bppp/8/3P4/2P1bB2/5N2/PP2QPPP/R3KB1R w KQ - 0 11",
+  "played": "Qxe4",
+  "best": "O-O-O",
+  "from": "e2",
+  "to": "e4",
+  "bestFrom": "e1",
+  "bestTo": "c1",
+  "before": 47,
+  "after": 8,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मैं आगे क्या करना चाहता हूँ?",
+   "say": "यहाँ मैं जवाब में बिशप b4 पर खेलूँगा। चाल से पहले मेरा सबसे ज़ोरदार जवाब देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. What do I want to do next?",
+   "say": "My best answer is bishop to b4. Always look at what my next move threatens."
+  }
+ },
+ {
+  "n": 38,
+  "theme": "discoveredAttack",
+  "id": "1tGfm",
+  "fen": "r1b1r1k1/1p3pp1/p3pq1p/8/8/P2B2P1/1PQ2PP1/1K1R3R b - - 3 18",
+  "played": "Bd7",
+  "best": "e5",
+  "from": "c8",
+  "to": "d7",
+  "bestFrom": "e6",
+  "bestTo": "e5",
+  "before": 62,
+  "after": 14,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद मैं क्या खेलूँगा?",
+   "say": "इस चाल के बाद मैं बिशप h7 पर खेल सकता हूँ। हर चाल से पहले पूछिए, सामने वाला क्या चाहता है?"
+  },
+  "en": {
+   "ask": "Let us take that back. What would I play after this move?",
+   "say": "After this move I can play bishop to h7. Before every move, ask what your opponent wants."
+  }
+ },
+ {
+  "n": 39,
+  "theme": "discoveredAttack",
+  "id": "19ZPS",
+  "fen": "2r2k1r/pp3ppp/2n2n2/1B1p4/8/8/P1PB1PPP/1K1R3R b - - 0 17",
+  "played": "Nd4",
+  "best": "h5",
+  "from": "c6",
+  "to": "d4",
+  "bestFrom": "h7",
+  "bestTo": "h5",
+  "before": 53,
+  "after": 10,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल का मेरा सबसे अच्छा जवाब क्या है?",
+   "say": "मेरा सबसे अच्छा जवाब बिशप b4 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my best answer to this move?",
+   "say": "My best answer is bishop to b4. Always look at what my next move threatens."
+  }
+ },
+ {
+  "n": 40,
+  "theme": "discoveredAttack",
+  "id": "0KM0D",
+  "fen": "1n2r1k1/rb5R/p7/5p2/1P3N1P/2P5/P1K1N1P1/4R3 w - - 3 36",
+  "played": "Rc7",
+  "best": "Rh5",
+  "from": "h7",
+  "to": "c7",
+  "bestFrom": "h7",
+  "bestTo": "h5",
+  "before": 86,
+  "after": 19,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मैं आगे क्या करना चाहता हूँ?",
+   "say": "यहाँ मैं जवाब में बिशप e4 पर खेलूँगा। चाल से पहले मेरा सबसे ज़ोरदार जवाब देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. What would I play after this move?",
+   "say": "Here I would reply bishop to e4. Check my strongest reply before you move."
+  }
+ },
+ {
+  "n": 41,
+  "theme": "pawnEndgame",
+  "id": "3Erph",
+  "fen": "8/8/6K1/6P1/6kp/8/8/8 w - - 0 64",
+  "played": "Kh6",
+  "best": "Kf6",
+  "from": "g6",
+  "to": "h6",
+  "bestFrom": "g6",
+  "bestTo": "f6",
+  "before": 50,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल का मेरा सबसे अच्छा जवाब क्या है?",
+   "say": "मेरा सबसे अच्छा जवाब प्यादा h3 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What do I want to do next?",
+   "say": "After this move I can play pawn to h3. Before every move, ask what your opponent wants."
+  }
+ },
+ {
+  "n": 42,
+  "theme": "pawnEndgame",
+  "id": "0Jrpo",
+  "fen": "8/8/p7/1p4K1/1P2k1p1/1P4P1/8/8 b - - 5 60",
+  "played": "Kf3",
+  "best": "Kd4",
+  "from": "e4",
+  "to": "f3",
+  "bestFrom": "e4",
+  "bestTo": "d4",
+  "before": 50,
+  "after": 7,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद मैं क्या खेलूँगा?",
+   "say": "यहाँ मैं जवाब में किंग h4 पर खेलूँगा। चाल से पहले मेरा सबसे ज़ोरदार जवाब देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. What would I play after this move?",
+   "say": "Here I would reply king to h4. Check my strongest reply before you move."
+  }
+ },
+ {
+  "n": 43,
+  "theme": "pawnEndgame",
+  "id": "1cSo2",
+  "fen": "2K5/8/8/5p1p/5k2/5P2/6PP/8 w - - 0 73",
+  "played": "g3+",
+  "best": "Kd7",
+  "from": "g2",
+  "to": "g3",
+  "bestFrom": "c8",
+  "bestTo": "d7",
+  "before": 91,
+  "after": 1,
+  "kind": "danger",
+  "facts": [
+   "hangs",
+   "kingInactiveInEndgame",
+   "threat",
+   "bestMove"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। f3 पर अपने प्यादे को देखिए, क्या मैं उसे मार सकता हूँ?",
+   "say": "मैं f3 पर आपका प्यादा मारकर फ़ायदे में रहूँगा। हर चाल से पहले देखिए कि मैं क्या मार सकता हूँ।"
+  },
+  "en": {
+   "ask": "Let us take that back. Look at your pawn on f3. Can I take it?",
+   "say": "After this move I can win your pawn on f3. Before you move, check which of your pieces can be taken."
+  }
+ },
+ {
+  "n": 44,
+  "theme": "pawnEndgame",
+  "id": "0rLsw",
+  "fen": "8/6p1/6p1/1p1k1pP1/1Pp2P2/7P/P2K4/8 w - - 1 42",
+  "played": "Kc3",
+  "best": "Ke3",
+  "from": "d2",
+  "to": "c3",
+  "bestFrom": "d2",
+  "bestTo": "e3",
+  "before": 43,
+  "after": 11,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। मैं आगे क्या करना चाहता हूँ?",
+   "say": "इस चाल के बाद मैं किंग e4 पर खेल सकता हूँ। हर चाल से पहले पूछिए, सामने वाला क्या चाहता है?"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my best answer to this move?",
+   "say": "My best answer is king to e4. Always look at what my next move threatens."
+  }
+ },
+ {
+  "n": 45,
+  "theme": "pawnEndgame",
+  "id": "2FbEq",
+  "fen": "8/8/5p2/3K1p1p/pk3P1P/6P1/1P6/8 w - - 0 39",
+  "played": "Ke6",
+  "best": "Kc6",
+  "from": "d5",
+  "to": "e6",
+  "bestFrom": "d5",
+  "bestTo": "c6",
+  "before": 48,
+  "after": 8,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद मैं क्या खेलूँगा?",
+   "say": "मेरा सबसे अच्छा जवाब किंग b3 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What do I want to do next?",
+   "say": "After this move I can play king to b3. Before every move, ask what your opponent wants."
+  }
+ },
+ {
+  "n": 46,
+  "theme": "rookEndgame",
+  "id": "2QJN3",
+  "fen": "8/3K2R1/rk2p3/3pP3/4p2P/4P3/8/8 w - - 5 51",
+  "played": "h5",
+  "best": "Kxe6",
+  "from": "h4",
+  "to": "h5",
+  "bestFrom": "d7",
+  "bestTo": "e6",
+  "before": 83,
+  "after": 13,
+  "kind": "danger",
+  "facts": [
+   "kingInactiveInEndgame",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। आपका किंग कहाँ है, और उसे कहाँ जाना चाहिए?",
+   "say": "अब किंग को बीच में आना चाहिए। एंडगेम अक्सर वही जीतता है जिसका किंग ज़्यादा सक्रिय हो।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king helping in this endgame?",
+   "say": "The king should walk to the middle now. An active king often decides an endgame."
+  }
+ },
+ {
+  "n": 47,
+  "theme": "rookEndgame",
+  "id": "0lZwO",
+  "fen": "8/pr5p/3k4/R2p2p1/3Pp1P1/1P5P/P2K4/8 b - - 1 39",
+  "played": "Rf7",
+  "best": "Rc7",
+  "from": "b7",
+  "to": "f7",
+  "bestFrom": "b7",
+  "bestTo": "c7",
+  "before": 45,
+  "after": 29,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल का मेरा सबसे अच्छा जवाब क्या है?",
+   "say": "यहाँ मैं जवाब में रूक a6 पर खेलूँगा। चाल से पहले मेरा सबसे ज़ोरदार जवाब देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. What would I play after this move?",
+   "say": "My best answer is rook to a6. Always look at what my next move threatens."
+  }
+ },
+ {
+  "n": 48,
+  "theme": "rookEndgame",
+  "id": "00gNl",
+  "fen": "6k1/5R2/pp4p1/2p4p/7P/1P1r4/P3r1PK/5R2 b - - 0 38",
+  "played": "Rdd2",
+  "best": "Rd8",
+  "from": "d3",
+  "to": "d2",
+  "bestFrom": "d3",
+  "bestTo": "d8",
+  "before": 50,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद क्या आपका किंग सुरक्षित है?",
+   "say": "ध्यान दीजिए, अब मेरे पास 3 चाल में पक्की मात है। चाल से पहले अपने किंग के आसपास के घर देखिए।"
+  },
+  "en": {
+   "ask": "Let us take that back. Is your king safe after this move?",
+   "say": "Careful, now I have a forced checkmate in 3. Look at the squares around your king before you move."
+  }
+ },
+ {
+  "n": 49,
+  "theme": "rookEndgame",
+  "id": "1AYva",
+  "fen": "7r/6K1/7P/8/6p1/2pk2P1/8/5R2 b - - 7 57",
+  "played": "Rd8",
+  "best": "Re8",
+  "from": "h8",
+  "to": "d8",
+  "bestFrom": "h8",
+  "bestTo": "e8",
+  "before": 50,
+  "after": 1,
+  "kind": "danger",
+  "facts": [
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। इस चाल के बाद मैं क्या खेलूँगा?",
+   "say": "मेरा सबसे अच्छा जवाब रूक d1 पर है। हमेशा देखिए कि मेरी अगली चाल से क्या धमकी है।"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my best answer to this move?",
+   "say": "After this move I can play rook to d1. Before every move, ask what your opponent wants."
+  }
+ },
+ {
+  "n": 50,
+  "theme": "rookEndgame",
+  "id": "0apay",
+  "fen": "8/8/1R3pk1/6pp/4P3/5PKP/4r3/8 w - - 1 45",
+  "played": "Rb8",
+  "best": "h4",
+  "from": "b6",
+  "to": "b8",
+  "bestFrom": "h3",
+  "bestTo": "h4",
+  "before": 51,
+  "after": 0,
+  "kind": "danger",
+  "facts": [
+   "allowsMate",
+   "threat",
+   "bestMove",
+   "worstPiece"
+  ],
+  "hi": {
+   "ask": "रुकिए, ये चाल वापस लेते हैं। अब मेरा सबसे ज़ोरदार चेक कौन सा है?",
+   "say": "इस चाल से मुझे 2 चाल में मात मिल जाती है। पहले खुद से पूछिए, चाल के बाद मेरा किंग सुरक्षित है?"
+  },
+  "en": {
+   "ask": "Let us take that back. What is my strongest check now?",
+   "say": "This move lets me give checkmate in 2. Always ask first, is my king safe after my move?"
+  }
+ }
+]

@@ -1,4 +1,4 @@
-// Writes docs/review/mistakes-50.md: the coach's real answers to 50 real mistakes, for a chess coach to check (PRD 14, Phase 2).
+// Writes docs/review/mistakes-50.md (and .json, for scripts/review-packet.ts): the coach's real answers to 50 real mistakes, for a chess coach to check (PRD 14, Phase 2).
 // The mistakes are the blunders that start Lichess puzzles (CC0): moves[0] of each puzzle is the move that lost.
 // Run after build-puzzles:  node scripts/review-mistakes.ts
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ const PER_THEME = 5, WANT = 50;
 type Row = [string, string, string, number];
 const engine = nodeEngine();
 const out: string[] = [];
+const cards: object[] = [];
 let n = 0;
 
 const words = (lang: 'hi' | 'en', fs: ReturnType<typeof facts>, prefer: 'threat' | 'bestMove') => ({
@@ -39,6 +40,8 @@ for (const theme of THEMES) {
     const prefer = j.kind === 'danger' ? 'threat' : 'bestMove';
     const hi = words('hi', fs, prefer), en = words('en', fs, prefer);
     n++; got++;
+    cards.push({ n, theme, id, fen, played: m.san, best: best.san, from: m.from, to: m.to, bestFrom: best.from, bestTo: best.to,
+      before: Math.round(win(before[0]!)), after: Math.round(j.now), kind: j.kind, facts: fs.map(f => f.id), hi, en });
     out.push(`## ${n}. ${theme} (Lichess puzzle ${id})
 
 - Position (${new Chess(fen).turn() === 'w' ? 'White' : 'Black'} to move): https://lichess.org/analysis/${fen.replace(/ /g, '_')}
@@ -67,4 +70,5 @@ Pass mark: at least 45 of 50 right and useful, and none wrong.
 Open the link to see the position on Lichess.
 
 ${out.join('\n')}`);
+writeFileSync(new URL('../docs/review/mistakes-50.json', import.meta.url), JSON.stringify(cards, null, 1) + '\n');
 console.log(`wrote ${n} mistakes`);
