@@ -75,7 +75,7 @@
     "nextBadge": "Next badge",
     "allBadges": "All badges",
     "play": {"title": "Play the coach", "sub": "When you slip, the coach stops and explains", "chip": "{level} · change", "start": "Start a game", "cont": "Continue your game", "more": "More options", "friend": "With a friend", "friendN": "On one phone"},
-    "plan": {"title": "Today's plan · about {m} min", "next": "Next: {step}", "more": "Play another game", "resumeMore": "Continue your game", "lesson": "Lesson: {title}", "fix": "My mistakes: {n} moves again", "theme": "Puzzle: {theme}", "themeWeak": "Puzzle: {theme} · on the theme of your slip", "game": "Play the coach · 10 moves", "resume": "Continue your game · 10 moves", "min": "about {m} min", "doneTag": "Done", "pathN": "Learning path · {done} / {total} lessons"},
+    "plan": {"title": "Today's plan · about {m} min", "next": "Next: {step}", "more": "Play another game", "resumeMore": "Continue your game", "lesson": "Lesson: {title}", "lessonToday": "Today's lesson", "fix": "My mistakes: {n} moves again", "theme": "Puzzle: {theme}", "themeWeak": "Puzzle: {theme} · on the theme of your slip", "game": "Play the coach · 10 moves", "resume": "Continue your game · 10 moves", "min": "about {m} min", "doneTag": "Done", "pathN": "Learning path · {done} / {total} lessons"},
     "coachLine": {"weak": "Last game: {text}", "weakPractice": "Last game: {text} Today we practise that.", "due": "{n} of your old moves are due today.", "done": "Today's plan is done. Play another game if you like.", "ready": "Today's plan is ready, about {m} minutes."},
     "streakDays": "{n} days",
     "levels": [

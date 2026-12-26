@@ -17,6 +17,13 @@ async function fits(page: Page, h: number) {
   expect(coach.y >= near.y + near.height || coach.x >= stage.x + stage.width, 'coach strip clear of the board').toBe(true);
 }
 
+/** Two parts of the screen do not cover each other. */
+async function clear(page: Page, a: string, b: string) {
+  const x = (await page.locator(a).boundingBox())!, y = (await page.locator(b).boundingBox())!;
+  const apart = x.x + x.width <= y.x || y.x + y.width <= x.x || x.y + x.height <= y.y || y.y + y.height <= x.y;
+  expect(apart, `${a} clear of ${b}`).toBe(true);
+}
+
 test('first open: two steps to the lesson board, hello spoken once', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
@@ -51,6 +58,7 @@ test('the lesson shows its goal and progress, and the Speak tip shows once', asy
   await fits(page, 640);
   const tip = page.locator('.tip');
   await expect(tip).toHaveText('कुछ भी पूछना हो तो यहाँ दबाइए');
+  await clear(page, '.tip', '#cap');
   await move(page, 'a1', 'a7');
   await move(page, 'a7', 'd7');
   await expect(page.locator('#goal')).toHaveText(/ 1\/3$/);
@@ -72,9 +80,16 @@ test('the lesson shows its goal and progress, and the Speak tip shows once', asy
 
 test('the Speak tip goes away when tapped, and a free game has no lesson bar', async ({ page }) => {
   await fakeVoice(page);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await onboard(page);
   await piece(page, 'a1', 'wr');
+  // The tip never hides the coach's words, and everything still fits
+  await clear(page, '.tip', '#cap');
+  await fits(page, 844);
+  await page.setViewportSize({ width: 740, height: 360 });
+  await clear(page, '.tip', '#cap');
+  await fits(page, 360);
   await page.locator('.tip').click();
   await expect(page.locator('.tip')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -103,6 +118,8 @@ test('home is today\'s plan', async ({ page }) => {
   const rows = page.locator('.plan button');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('हो गया');
+  // The done row says today's lesson is done; it does not name a lesson not yet played as done
+  await expect(rows.nth(0).locator('strong')).toHaveText('आज का सबक');
   await expect(rows.nth(1)).toHaveAttribute('aria-current', 'step');
   // A later step's number is readable: light on the dark row, not the dark ink of the review's move marks
   await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(246, 233, 214)');
@@ -144,6 +161,11 @@ test('play has one main button and the strength sits in a chip', async ({ page }
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toBeHidden();
   await page.getByText('और विकल्प').click();
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toBeVisible();
+  // The card promises the coach stops on mistakes only while it will
+  await expect(page.locator('.play-txt p')).toHaveText('गलती होने पर कोच रोककर समझाएगा');
+  await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
+  await expect(page.locator('.play-txt p')).toHaveText('पूरे पॉइंट, पर कोच गलती नहीं रोकेगा');
+  await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
   await page.getByRole('button', { name: 'गेम शुरू करें', exact: true }).click();
   await piece(page, 'e2', 'wp');
   await page.keyboard.press('Escape');

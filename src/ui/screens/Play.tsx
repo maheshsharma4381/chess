@@ -18,7 +18,8 @@ export function Play() {
         <MiniBoard />
         <div className="play-txt">
           <h2 id="coach-h">{tr('ui.play.title')}</h2>
-          <p>{tr('ui.play.sub')}</p>
+          {/* Without help the coach does not stop on a mistake, so the card must not promise it. */}
+          <p>{tr(s.noHelp ? 'ui.noHelpN' : 'ui.play.sub')}</p>
           <button className="chip" aria-expanded={strOpen} aria-controls="str-pick" onClick={() => setStrOpen(o => !o)}>
             {tr('ui.play.chip', { level: strs[s.level] ?? '' })}
           </button>

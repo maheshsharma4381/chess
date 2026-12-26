@@ -19,7 +19,8 @@ export function Home() {
   const plan = todayPlan(s, d, weak, THEMES[d % THEMES.length]!);
 
   const title = (x: PlanStep) =>
-    x.kind === 'lesson' ? tr('ui.plan.lesson', { title: LESSONS[x.id]!.text[lang].title })
+    // A lesson finished today: the step is "today's lesson", not the next one, which has not been played.
+    x.kind === 'lesson' ? (x.done ? tr('ui.plan.lessonToday') : tr('ui.plan.lesson', { title: LESSONS[x.id]!.text[lang].title }))
     : x.kind === 'practice' ? (x.via === 'fix' ? tr('ui.plan.fix', { n: x.n })
       : tr(x.weak ? 'ui.plan.themeWeak' : 'ui.plan.theme', { theme: tr('ui.pzThemes.' + x.theme) }))
     : tr(x.resume ? 'ui.plan.resume' : 'ui.plan.game');

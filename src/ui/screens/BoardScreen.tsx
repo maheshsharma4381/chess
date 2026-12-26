@@ -184,7 +184,7 @@ export function BoardScreen() {
   const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state} className={goal ? 'lesson' : undefined}>
+    <div id="game" data-s={state} className={[goal ? 'lesson' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       {goal && <div id="lessonbar">
         <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
