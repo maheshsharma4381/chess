@@ -140,7 +140,7 @@
     "slow_down": ["Take your time. Before this move, look at the whole board.", "Slowly now. Look at all my pieces before you move.", "No hurry. Check my last move first, then choose yours."],
     "encourage": ["Earlier, {san} was a really good move. Let us find another one like it.", "Remember {san}? That was strong. Look for a move like that again.", "Your move {san} was good. Take the same care now."],
     "encourageNoMove": ["Let us look at this together. I will play a little easier.", "We will take this one step at a time.", "I will help sooner from now on."],
-    "offer_hint": ["Would you like a hint? Say hint.", "Need a hint? Touch outside the board and say hint.", "A hint is ready when you want it."],
+    "offer_hint": ["Would you like a hint? Say hint.", "Need a hint? Press Hint below.", "A hint is ready when you want it."],
     "break": ["We have played for half an hour. A short break helps your brain remember.", "Time for a short break? You can continue afterwards.", "Half an hour of chess, good work. A short break would help."],
     "stretch": ["Good moves in a row. I will play a little stronger.", "You are playing well. Let us make it harder.", "Nice run of good moves. I will raise my level a little."],
     "show": ["Look at the arrow.", "The arrow shows the idea.", "See the arrow on the board."]

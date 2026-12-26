@@ -198,6 +198,7 @@ export class Session {
     this.startFen = o.resume ? o.resume.start : o.fen;
     this.step = this.slips = this.tries = this.hints = 0;
     this.named = !!o.resume; this.moments = []; this.arrow = null; this.last = []; this.bad = []; this.lastFacts = null; this.explained.clear();
+    this.caption = '';
     this.manner = M.fresh(this.now()); this.levelShift = 0; this.quiet = false; this.pz = { step: 0, wrong: 0, failed: false };
     // An old saved game may still carry minStrength, which could hold an automatic ease: it is ignored, and the next save drops it.
     this.minLevel = Math.min(o.resume?.minLevel ?? this.S.level, this.S.level);
@@ -270,7 +271,8 @@ export class Session {
 
   async play(from: string, to: string, promotion = 'q'): Promise<void> {
     if (this.busy || !this.active) return;
-    this.busy = true; this.hush(); this.cancelIdle(); this.arrow = null; this.bad = [];
+    // Words about the position before this move no longer fit the board.
+    this.busy = true; this.hush(); this.cancelIdle(); this.arrow = null; this.bad = []; this.caption = '';
     const id = this.run, before = this.pre, fen0 = this.g.fen(), took = this.now() - this.moveStart;
     const prevMove = this.g.history({ verbose: true }).at(-1);
     let m: Move;
@@ -636,7 +638,8 @@ export class Session {
   // ---------- spoken doubts (PRD 8.4) ----------
   async hear(text: string): Promise<void> {
     if (!this.active) return;
-    this.caption = text; this.emit();
+    // Only the coach's own words go under the board (PRD 6.3); the bubble waits for the answer.
+    this.caption = ''; this.emit();
     const lessonIds = Object.keys(LESSONS);
     const it: Intent = readIntent(text, this.busy ? undefined : this.g.fen(), lessonIds);
     const L = this.lang, S = this.S;

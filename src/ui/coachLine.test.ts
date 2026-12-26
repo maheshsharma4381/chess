@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coachLine } from './coachLine.ts';
-import { raw } from '../content/i18n/index.ts';
+import { DICTS, raw } from '../content/i18n/index.ts';
 
 const base = { caption: '', mood: 'idle' as const, busy: false, over: false, friend: false, turn: 'w' as const };
 
@@ -29,6 +29,15 @@ describe('coachLine: what the bubble under the board says', () => {
       for (const k of ['yourMove', 'thinking', 'whiteMove', 'blackMove', 'speak', 'type', 'face']) {
         expect(typeof raw(lang, 'ui.coach.' + k), `${lang} ${k}`).toBe('string');
       }
+    }
+  });
+});
+
+describe('no text tells the player to touch outside the board', () => {
+  it('neither language sends the player to a tap that does nothing', () => {
+    for (const lang of ['hi', 'en'] as const) {
+      const all = JSON.stringify(DICTS[lang]);
+      expect(all, lang).not.toMatch(/outside the board|बोर्ड के बाहर/i);
     }
   });
 });

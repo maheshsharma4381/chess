@@ -80,8 +80,8 @@
       { "t": "I play well", "n": "We start with endgames, and the coach plays at full strength" }
     ],
     "w3": "How to talk to the coach",
-    "talk": ["Touch anywhere outside the board.", "When the edge turns red, speak. For example, why is this move wrong?", "A golden edge means the coach is speaking."],
-    "talkNoMic": ["Touch anywhere outside the board.", "A box opens. Type your question, for example, why is this move wrong?", "A golden edge means the coach is speaking."],
+    "talk": ["Press the Speak button below.", "When the edge turns red, speak. For example, why is this move wrong?", "A golden edge means the coach is speaking."],
+    "talkNoMic": ["Press the Type button below.", "A box opens. Type your question, for example, why is this move wrong?", "A golden edge means the coach is speaking."],
     "hear": "Hear the voice",
     "test": "Hello. I am your chess coach, a computer program.",
     "next": "Today's lesson",
@@ -222,8 +222,8 @@
     "opEnd": "End"
   },
   "coach": {
-    "hello": "Hello, I am your chess coach, a computer program that teaches by talking. To ask me anything, touch anywhere outside the board and speak.",
-    "helloType": "Hello, I am your chess coach, a computer program. To ask me anything, touch anywhere outside the board and type.",
+    "hello": "Hello, I am your chess coach, a computer program that teaches by talking. To ask me anything, press Speak below and talk.",
+    "helloType": "Hello, I am your chess coach, a computer program. To ask me anything, press Type below and type.",
     "computer": "I am a computer program that plays and teaches chess. I can make mistakes too.",
     "great": ["Well done, {san} was the best move.", "Excellent, {san} was the only good move here.", "Very well seen, {san} is exactly right."],
     "middlegame": "Now the middlegame begins, so you need a plan, not memory. Which of your pieces is doing the least? Improve that one first.",
