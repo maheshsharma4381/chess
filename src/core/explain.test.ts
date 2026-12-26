@@ -46,7 +46,9 @@ test('moves are spoken as words', () => {
   expect(spokenMove('O-O', 'en')).toBe('castle on the king side');
   expect(spokenMove('e8=Q+', 'en')).toBe('pawn to e8 and becomes a queen');
   expect(spokenMove('Nf3', 'hi')).toBe('घोड़ा f3 पर');
-  expect(spokenMove('Qxa5+', 'hi')).toBe('क्वीन से a5 पर मारो');
+  // A move is named, not ordered: no तुम imperative (AGENTS: polite Hindi).
+  expect(spokenMove('Qxa5+', 'hi')).toBe('क्वीन से a5 पर मारना');
+  expect(spokenMove('e8=Q', 'hi')).toBe('प्यादा e8 पर, और क्वीन बनाना');
   expect(spokenMove('O-O-O', 'hi')).toBe('बड़ा कैसल');
 });
 

@@ -16,7 +16,7 @@ export function spokenMove(san: string, lang: Lang): string {
   const m = s.match(/^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([QRBN]))?$/);
   if (!m) return san;
   const piece = pieceWord((m[1] || 'P').toLowerCase(), lang), to = m[4]!, promo = m[5] ? pieceWord(m[5].toLowerCase(), lang) : '';
-  if (lang === 'hi') return `${piece} ${m[3] ? `से ${to} पर मारो` : `${to} पर`}${promo ? `, और ${promo} बनाओ` : ''}`;
+  if (lang === 'hi') return `${piece} ${m[3] ? `से ${to} पर मारना` : `${to} पर`}${promo ? `, और ${promo} बनाना` : ''}`;
   return `${piece} ${m[3] ? 'takes on' : 'to'} ${to}${promo ? ` and becomes a ${promo}` : ''}`;
 }
 
