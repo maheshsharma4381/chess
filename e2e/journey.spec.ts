@@ -1,23 +1,19 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
 
-  // Welcome: language, level, how to talk
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  // Welcome: the coach, the language switch, then the level
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.locator('h1')).toHaveText('Which language should the coach speak?');
+  await expect(page.locator('h1')).toHaveText('I am your chess coach');
   await page.getByRole('button', { name: 'हिंदी' }).click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: 'आवाज़ सुनकर देखो' }).click();
-  await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await noOverflow(page);
+  await onboard(page);
 
   // Board screen: the board, the coach under it and its buttons; the rook lesson
   await piece(page, 'a1', 'wr');
@@ -62,7 +58,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Free game with a clear mistake; it is saved and lands in "My mistakes"
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await move(page, 'e2', 'e4');
   await expect.poll(async () => page.locator('#board i.bp, #board i.bn, #board i.bb').count()).toBeGreaterThan(0);
   await expect(page.locator('#board .q.last')).toHaveCount(2, { timeout: 20_000 });
@@ -91,15 +87,15 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('h1')).toContainText(/सुधार/, { timeout: 15_000 });
   expect((await state(page)).slips[0].box).toBe(1);
   await tab(page, 'होम').click();
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e4', 'wp');
 
   // Home is always there, one tap
   await page.locator('#tools').getByRole('button', { name: 'वापस: होम', exact: true }).click();
-  await expect(page.getByRole('button', { name: /गेम जारी रखो/ })).toBeVisible();
+  await expect(page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ })).toBeVisible();
 
   // Spoken question through the fake microphone
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await piece(page, 'e4', 'wp');
   await page.waitForTimeout(800);
   await page.evaluate(() => { (window as unknown as { nextHeard: string }).nextHeard = 'मेरे लिए खतरा क्या है'; });
@@ -111,9 +107,12 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Profile (the weekly report) and settings
   await tab(page, 'प्रोफ़ाइल').click();
+  await openRow(page, 'मम्मी');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
   await page.getByRole('button', { name: 'सेटिंग' }).click();
+  await page.getByRole('button', { name: 'आवाज़ सुनकर देखो' }).click();
+  await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
   await page.getByRole('button', { name: 'नीला' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-wood', 'blue');
   await page.getByRole('button', { name: 'फैंटेसी' }).click();
@@ -138,7 +137,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Erase progress goes back to welcome
   await page.getByRole('button', { name: 'प्रगति मिटाओ' }).click();
   await page.getByRole('button', { name: 'हाँ, मिटा दो' }).click();
-  await expect(page.locator('h1')).toHaveText('कोच किस भाषा में बोले?');
+  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await noOverflow(page);
 
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
@@ -147,10 +146,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 const newLearner = async (page: import('@playwright/test').Page) => {
   await fakeVoice(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await onTab(page, 'होम');
@@ -173,12 +169,14 @@ test('360 px: every tab fits, and its last item clears the tab bar', async ({ pa
 test('a friend game keeps White at the bottom, and back goes to the Play tab', async ({ page }) => {
   await newLearner(page);
   await tab(page, 'खेलो').click();
+  await page.getByText('और विकल्प').click();
   await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toHaveAttribute('aria-checked', 'true');
   expect((await state(page)).noHelp).toBe(true);
+  await page.locator('.chip').click();
   await page.getByRole('button', { name: 'मुश्किल' }).click();
   expect((await state(page)).level).toBe(2);
-  await page.locator('section', { hasText: 'दोस्त के साथ खेलो' }).getByRole('button', { name: /शुरू/ }).click();
+  await friendGame(page);
   const first = page.locator('#board .q').first();
   await expect(first).toHaveAttribute('data-s', 'a8');
   await move(page, 'e2', 'e4');

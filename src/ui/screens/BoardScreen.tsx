@@ -6,6 +6,7 @@ import { ArrowShape } from '../bits.tsx';
 import { CoachFace } from '../CoachFace.tsx';
 import { coachLine } from '../coachLine.ts';
 import { makeSounds } from '../sound.ts';
+import { LESSONS } from '../../core/lessons.ts';
 
 const FILES = 'abcdefgh';
 const sounds = makeSounds(); // one audio context for every visit to the board
@@ -33,7 +34,7 @@ const squares = (side: 'w' | 'b') => {
 };
 
 export function BoardScreen() {
-  const { session, s, lang, tr, back, origin, listener, micOk, tick } = useApp();
+  const { session, s, lang, tr, back, origin, listener, micOk, tick, update } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
@@ -51,9 +52,13 @@ export function BoardScreen() {
   // A new position clears a selection that is no longer legal.
   useEffect(() => { if (sel && !mine(sel)) setSel(null); }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The one-time Speak tip: tapping it, tapping Speak or the learner's first move puts it away for good.
+  const tip = !s.tips.includes('speak');
+  const tipSeen = useCallback(() => { if (!s.tips.includes('speak')) update(x => { x.tips = [...x.tips, 'speak']; }); }, [s, update]);
+
   const play = useCallback((from: string, to: string, byDrag = false) => {
-    dragged.current = byDrag; setSel(null); void session.play(from, to);
-  }, [session]);
+    dragged.current = byDrag; setSel(null); tipSeen(); void session.play(from, to);
+  }, [session, tipSeen]);
 
   const choose = (sq: string) => {
     if (session.busy) return;
@@ -171,12 +176,23 @@ export function BoardScreen() {
   };
   const state = listening ? 'hear' : session.mood === 'idle' ? '' : session.mood;
   const line = coachLine({ caption: session.caption, mood: session.mood, busy: session.busy, over: session.over, friend: session.isFriend, turn: session.turn });
+  // In a lesson: its title, the goal and how far along it is (PRD 6.3).
+  const goal = session.goalProgress;
+  const title = goal && session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
+  const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
   const place = session.opts.reviewId ? tr('ui.review') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state}>
+    <div id="game" data-s={state} className={[goal ? 'lesson' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
+      {goal && <div id="lessonbar">
+        <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
+        <div className="lb-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuenow={goal.done} aria-valuemax={goal.total}>
+          <i style={{ width: `${(100 * goal.done) / goal.total}%` }} />
+        </div>
+        <p id="goal">{tr('ui.goal.' + goal.kind)}{counted ? ` ${goal.done}/${goal.total}` : ''}</p>
+      </div>}
       <div id="stage">
         <div id="plane">
           <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
@@ -223,7 +239,8 @@ export function BoardScreen() {
         </button>
         <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
-        <button className="mic" aria-pressed={listening} onClick={() => { if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
+        {tip && <button className="tip" onClick={tipSeen}>{tr('ui.tipSpeak')}</button>}
+        <button className="mic" aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
           {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}
         </button>
       </div>

@@ -34,8 +34,7 @@ i { background-size: contain; background-repeat: no-repeat; display: block; flex
 
 .hero { background: #e2c08f; color: var(--deep); padding: clamp(20px, 4vw, 44px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 5vw, 64px); align-items: center }
 .hero > div:first-child { display: grid; gap: 14px; justify-items: start }
-.tag { font-weight: 600 } .welcome { min-height: 100dvh }
-.welcome ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 19px }
+.tag { font-weight: 600 }
 .mini { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: 100%; max-width: 430px; justify-self: end; border-radius: 6px; overflow: hidden; border: 5px solid var(--deep); background: var(--deep) }
 .mini b { background: var(--light) } .mini .d { background: var(--dark) } .mini i { width: 100%; height: 100% }
 .mini svg { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -103,7 +102,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .list small { color: var(--soft); font-weight: 400 }
 .note { color: var(--soft) }
 @media (max-width: 700px) {
-  .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center } .welcome { align-content: center }
+  .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center }
   .rank { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)) } dl div:nth-child(3) { background: var(--dark); color: #fff4e2 } dl div:nth-child(4) { background: var(--light); color: var(--deep) }
   .page .hero .mini { max-width: 200px }
@@ -112,9 +111,10 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 
 /* Board screen (PRD 6.3): the board, then the coach strip and the buttons, all as wide as the board.
    The board leaves 240px of the height for the strip, the buttons and the padding. */
-#game { --bw: min(100vw - 40px, 100dvh - 240px, 900px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100dvh; padding: 28px 20px 16px }
+#game { --res: 240px; --tipH: 0px; --bw: min(100vw - 40px, 100dvh - var(--res) - var(--tipH), 900px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100dvh; padding: 28px 20px 16px }
 /* Whole pixels per square, so thin piece outlines look the same on every square. */
-@supports (width: round(down, 1px, 8px)) { #game { --bw: round(down, min(100vw - 40px, 100dvh - 240px, 900px), 8px) } }
+#game.lesson { --res: 320px } #game.tipping { --tipH: 60px }
+@supports (width: round(down, 1px, 8px)) { #game { --bw: round(down, min(100vw - 40px, 100dvh - var(--res) - var(--tipH), 900px), 8px) } }
 #stage { position: relative; flex: none; width: var(--bw); aspect-ratio: 1 }
 #plane { position: absolute; inset: 0 }
 #board { position: absolute; inset: 0; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 6px; overflow: hidden }
@@ -148,14 +148,28 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 #cap { color: var(--ink); font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 #ask { flex: 1 }
 #ask input { width: 100%; font: 16px system-ui; padding: 8px 12px; border-radius: 8px; border: 1px solid #7d6552; background: #21140d; color: var(--ink); min-height: 44px }
-#tools { display: flex; flex-wrap: wrap; gap: 8px }
+#tools { display: flex; flex-wrap: wrap; gap: 8px; position: relative }
+/* The lesson bar: title, progress and the goal, above the board in a lesson (PRD 6.3). */
+#lessonbar { flex: none; width: var(--bw); max-width: 100%; display: grid; gap: 6px }
+.lb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+.lb-top h2 { font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lb-top span { color: var(--soft); font-size: 15px; flex: none }
+.lb-bar { height: 6px; border-radius: 3px; background: #3a2a20; overflow: hidden }
+.lb-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .3s }
+@media (prefers-reduced-motion: reduce) { .lb-bar i { transition: none } }
+#goal { justify-self: start; font-size: 15px; line-height: 1.3; padding: 4px 12px; border-radius: 999px; background: #2a1d16; border: 1px solid #4a3a2e; color: var(--ink) }
+/* The one-time tip points down at the Speak button. */
+/* The one-time tip: its own row above the buttons, so it never covers the coach's words. It points down at Speak. */
+#tools .tip { order: -1; flex: 1 0 100%; position: relative; min-height: 44px; white-space: normal; text-align: left; justify-content: flex-start;
+  background: var(--talk); border-color: var(--talk); color: var(--deep); font-size: 15px; padding: 6px 12px; margin-bottom: 4px }
+#tools .tip::after { content: ""; position: absolute; right: 28px; top: 100%; border: 7px solid transparent; border-top-color: var(--talk) }
 #tools button { flex: 1 1 auto; background: #2a1d16; border-color: #7d6552; min-height: 48px; padding: 6px 8px; font-size: 15px; white-space: nowrap }
 #tools .exit { gap: 2px; padding-left: 4px }
 #tools .mic { background: var(--gold); border-color: var(--gold); color: var(--deep) }
 #tools .mic[aria-pressed=true] { background: var(--hear); border-color: var(--hear); color: #fff }
 /* Light 3D board: the plane tips back on its near edge, so it is never wider than the flat board, and pieces stand up.
    The tilted board is at most 85% as tall as it is wide. Overflow must stay visible, or the 3D is flattened. */
-[data-board="3d"] #game { --bw: min(100vw - 40px, (100dvh - 240px) / .85, 900px) }
+[data-board="3d"] #game { --bw: min(100vw - 40px, (100dvh - var(--res) - var(--tipH)) / .85, 900px) }
 [data-board="3d"] #stage { perspective: 1200px; aspect-ratio: 1 / .85 }
 [data-board="3d"] #plane { top: auto; aspect-ratio: 1; transform-origin: 50% 100%; transform: rotateX(28deg); transform-style: preserve-3d }
 /* Coplanar 3D layers can win the hit test over the squares on them, so only the squares take the pointer. */
@@ -169,8 +183,10 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
   #game { --bw: min(100dvh - 48px, 100vw - 360px, 900px); display: grid; grid-template: 1fr auto auto 1fr / var(--bw) minmax(0, 280px); gap: 12px 20px; justify-content: center; align-content: center }
   [data-board="3d"] #game { --bw: min((100dvh - 48px) / .85, 100vw - 360px, 900px) }
   #stage { grid-row: 1 / -1; align-self: center }
-  #coach, #tools { grid-column: 2; width: auto }
+  #coach, #tools, #lessonbar { grid-column: 2; width: auto }
   #coach { grid-row: 2 } #tools { grid-row: 3 }
+  #game.lesson { grid-template-rows: 1fr auto auto auto 1fr }
+  #game.lesson #lessonbar { grid-row: 2 } #game.lesson #coach { grid-row: 3 } #game.lesson #tools { grid-row: 4 }
 }
 /* A new screen fades in. */
 #main { animation: fade .15s ease-out }
@@ -244,3 +260,74 @@ label { font-weight: 600 }
 .summary section { display: grid; gap: 6px; align-content: start; justify-items: start; border: 1px solid #5a3a28; border-radius: 10px; padding: 12px }
 .summary h3, .summary h4 { margin: 0 } .summary .accuracy { font-size: 24px; font-weight: 600 }
 @media (min-width: 760px) { .review { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* First open (PRD 6.1): the walnut ground, the coach's face and one gold button. */
+.wlc { min-height: 100dvh; max-width: 520px; align-content: start; padding-bottom: max(24px, env(safe-area-inset-bottom)) }
+.wlc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px }
+.wlc-top .langs { width: auto; margin-left: auto; grid-template-columns: repeat(2, auto) }
+.wlc-top .langs button { min-height: 44px; padding: 6px 12px; font-size: 15px }
+.plain { border-color: #7d6552 }
+.wlc-hi { display: grid; justify-items: center; text-align: center; gap: 10px; margin-top: 8px }
+.big-face .face { display: block; width: 104px; height: 104px; box-shadow: 0 0 0 4px var(--gold) }
+.wlc h1 { font-size: clamp(28px, 7vw, 40px) }
+.wlc .lead { color: var(--ink); font-size: 18px; max-width: 34em }
+.why { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px }
+.why li { display: flex; gap: 12px; align-items: flex-start; background: #2a1d16; border: 1px solid #4a3a2e; border-radius: 12px; padding: 10px 14px }
+.why b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--deep); font-size: 15px }
+.wlc-end { display: grid; gap: 10px; margin-top: 8px }
+.wlc-end .main { width: 100%; min-height: 56px; font-size: 19px }
+.wlc .small { font-size: 14px; text-align: center }
+.dots { display: flex; gap: 6px } .dots i { width: 8px; height: 8px; border-radius: 50%; background: #4a3a2e } .dots i.on { background: var(--gold) }
+.say { display: flex; gap: 12px; align-items: center }
+.say .bubble { color: var(--ink) }
+
+/* Home: today's plan (PRD 6.2). */
+.home-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px }
+.home-top .day { font-size: 14px; color: var(--soft) }
+.home-top h1 { font-size: clamp(28px, 7vw, 40px) }
+.streak { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #7d6552; border-radius: 999px; padding: 4px 12px; font-weight: 600 }
+.streak svg { width: 18px; height: 18px; fill: var(--gold) }
+.home-coach { align-items: flex-start } .home-coach .bubble { min-height: 52px }
+.plan { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px }
+.plan button { width: 100%; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px; min-height: 64px; font-weight: 400; background: #2a1d16; border: 2px solid #4a3a2e; border-radius: 14px }
+.plan button[data-st=now] { border-color: var(--gold) }
+.plan button[data-st=done] { opacity: .75 }
+.plan .pmark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #7d6552; color: var(--ink); font-weight: 700; font-size: 15px }
+.plan [data-st=now] .pmark { border-color: var(--gold); color: var(--gold) }
+.plan [data-st=done] .pmark { background: #2f9e6e; border-color: #2f9e6e; color: #fff }
+.plan .txt { display: grid } .plan strong { font-weight: 600 } .plan small { color: var(--soft); font-size: 14px }
+.plan [role=alert] { margin: 6px 4px 0; color: var(--talk); font-size: 15px }
+.main.wide { width: 100%; min-height: 56px; font-size: 18px }
+.path-line { width: 100%; display: grid; gap: 6px; justify-content: stretch; justify-items: stretch; text-align: left; font-weight: 400; font-size: 15px; border: 0; padding: 8px 4px; min-height: 44px; color: var(--soft) }
+
+/* Play (PRD 6.2): one card, one gold button. */
+.play-card { grid-template-columns: 112px minmax(0, 1fr); align-items: center; justify-items: stretch; column-gap: 14px }
+.play-card .mini { width: 112px; justify-self: start }
+.play-txt { display: grid; gap: 6px; justify-items: start }
+.play-wide { grid-column: 1 / -1 }
+.play-card .row .main { flex: 1 1 auto; min-height: 52px }
+.chip { min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1px solid #7d6552; font-size: 15px; font-weight: 600 }
+.chip[aria-expanded=true] { border-color: var(--gold) }
+.play-card details summary { cursor: pointer; color: var(--soft); min-height: 44px; display: flex; align-items: center }
+.play-card details .switch { margin-top: 6px; width: 100% }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.duo .tile { min-height: 72px; padding: 10px 12px; gap: 10px; font-size: 15px } .duo .tile i { width: 40px; height: 40px } .duo .tile strong { font-size: 17px }
+.play-card details summary::before, .fold summary::before { content: "▸"; margin-right: 8px; transition: transform .15s }
+.play-card details[open] summary::before, .fold[open] summary::before { transform: rotate(90deg) }
+@media (prefers-reduced-motion: reduce) { .play-card details summary::before, .fold summary::before { transition: none } }
+
+/* Profile (PRD 6.8): short, with folded rows. */
+.me-txt { flex: 1; display: grid; gap: 4px } .me-txt h1 { font-size: 30px; overflow-wrap: anywhere } .me-txt p { font-size: 15px }
+.me-txt .xp { height: 8px; border-radius: 4px }
+.week3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 0 }
+.week3 div { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; background: #2a1d16; border: 1px solid #4a3a2e }
+.week3 dd { margin: 0; font: 700 28px/1 "Baloo 2", sans-serif; color: var(--gold) } .week3 dt { font-size: 14px; color: var(--soft); text-align: center }
+.next-badge .nb { display: flex; gap: 14px; align-items: center } .nb .medal { position: relative; width: 48px; height: 56px; flex: none }
+.nb .medal svg { width: 100%; height: 100% } .nb .medal i { position: absolute; left: 11px; top: 23px; width: 26px; height: 26px }
+.nb span { display: grid; color: var(--soft); font-size: 15px } .nb strong { color: var(--ink); font-size: 17px }
+.fold { padding: 0; gap: 0; justify-items: stretch }
+.fold summary { cursor: pointer; list-style: none; padding: 12px 16px; min-height: 48px; display: flex; align-items: center; font-weight: 600 }
+.fold summary::-webkit-details-marker { display: none }
+.fold-in { display: grid; gap: 12px; padding: 0 16px 16px }
+.week3 { border-radius: 0; overflow: visible }
+.week3 div, .week3 div:nth-child(n) { background: #2a1d16; color: var(--ink); flex-direction: column; align-items: center; justify-content: center }

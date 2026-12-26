@@ -8,7 +8,7 @@ import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
 import { intent as readIntent, type Intent } from '../core/intent.ts';
 import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
-import { finishLesson, finishGame, countMove, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
+import { finishLesson, finishGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
 import { addGame, newGameId } from '../core/games.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
@@ -18,6 +18,7 @@ import type { Engine } from '../engine/engine.ts';
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
 export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend';
+export type GoalKind = 'collect' | 'line' | 'recall' | 'best' | 'mate' | 'queen';
 export interface Options {
   mode: Mode;
   id?: string;
@@ -138,6 +139,23 @@ export class Session {
   get isFriend() { return this.friend; }
   get turn(): Color { return this.g.turn(); }
   get over() { return this.g.isGameOver(); }
+  /** How far the learner is with the lesson's goal, for the lesson bar. Learn mode only; null otherwise. */
+  get goalProgress(): { kind: GoalKind; done: number; total: number } | null {
+    const L = this.opts.mode === 'learn' ? this.lesson : null;
+    if (!L) return null;
+    if (L.goal === 'collect') {
+      const pawns = (fen: string) => (fen.split(' ')[0]!.match(/p/g) || []).length;
+      const start = pawns(L.fen ?? ''), left = pawns(this.g.fen());
+      if (L.id !== 'pawn') return { kind: 'collect', done: start - left, total: start };
+      const queen = /Q/.test(this.g.fen().split(' ')[0]!) ? 1 : 0;
+      return { kind: left ? 'collect' : 'queen', done: start - left + queen, total: start + 1 };
+    }
+    if (L.goal === 'line' && L.line) {
+      const mine = L.line.map((_, i) => i).filter(i => i % 2 === (L.side === 'w' ? 0 : 1));
+      return { kind: this.opts.recall ? 'recall' : 'line', done: mine.filter(i => i < this.step).length, total: mine.length };
+    }
+    return { kind: L.goal as GoalKind, done: 0, total: 1 };
+  }
   /** Which side is at the bottom of the board. */
   get view(): Color { return this.friend && !this.opts.flip ? 'w' : this.side; }
   private mark(m: Move) {
@@ -229,8 +247,6 @@ export class Session {
     if (!this.g.isGameOver() && this.g.turn() !== this.side && this.goal() !== 'collect') { this.busy = true; this.emit(); return this.reply(id); }
     this.yourTurn();
     if (o.mode === 'friend') return Promise.resolve();
-    const first = !this.S.greeted;
-    if (first) { this.S.greeted = true; this.d.save(); }
     const moves = this.g.history().length;
     const open = async () => {
       if (id !== this.run || this.g.history().length !== moves) return;
@@ -239,7 +255,7 @@ export class Session {
       if (this.book()) return this.teach();
       return this.say(this.lesson!.text[this.lang].steps[0]!);
     };
-    return first ? this.line('hello').then(open) : open();
+    return open();
   }
 
   private load(fen: string): Chess {
@@ -320,6 +336,7 @@ export class Session {
       // nothing, so repeating it cannot earn XP or clear "My mistakes", and a friend game adds nothing.
       const counts = !this.opts.reviewId || due(this.S).some(x => x.fen === this.opts.fen);
       if (counts) countMove(this.S, phase(fen0, this.g.history().length - 1), slip);
+      if (counts && this.opts.mode === 'free') countPlayed(this.S);
       if (this.opts.mode === 'fix') {
         if (counts) {
           grade(this.S, this.opts.fen!, !slip);
@@ -584,7 +601,7 @@ export class Session {
     st.rating = Math.max(400, Math.round(st.rating + 32 * ((solved ? 1 : 0) - expect)));
     st.tried++; if (solved) st.solved++;
     st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
-    countPuzzle(this.S); if (solved) this.S.xp += XP.puzzle; this.d.save();
+    countPuzzle(this.S, today(), solved); if (solved) this.S.xp += XP.puzzle; this.d.save();
     if (solved) void this.line('pzSolved');
     await this.wait(1200); if (id !== this.run) return;
     this.close();

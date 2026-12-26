@@ -85,3 +85,33 @@ export function watchErrors(page: Page): string[] {
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   return errs;
 }
+
+/** First open in two steps: Start, a level card (0 beginner .. 3 expert), then the first lesson. */
+export async function onboard(page: Page, level = 0) {
+  await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.locator('.opts button').nth(level).click();
+  await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
+}
+
+/** Give the current profile a name from the Profile tab, the last tab (the welcome no longer asks for one). */
+export async function rename(page: Page, name: string) {
+  await page.locator('nav.tabs button').last().click();
+  await page.getByRole('button', { name: /^(बदलो|Edit)$/ }).click();
+  await page.getByLabel(/^(नाम|Name)$/).fill(name);
+  await page.locator('form.who button.main').click();
+}
+
+/** On the Play tab: start a new coach game, whether or not a saved one is waiting. */
+export const freshGame = (page: Page) => page.getByRole('button', { name: /^(गेम शुरू करें|नया गेम)$/ }).click();
+
+/** On the Play tab: open the friend panel and start a game on one phone. */
+export async function friendGame(page: Page) {
+  await page.getByRole('button', { name: /^दोस्त के साथ/ }).click();
+  await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).click();
+}
+
+/** On Profile: open a folded row by its title, if it is not open already. */
+export async function openRow(page: Page, name: string | RegExp) {
+  const d = page.locator('details', { has: page.locator('summary', { hasText: name }) });
+  if (!(await d.evaluate(e => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
+}

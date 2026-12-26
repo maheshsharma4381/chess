@@ -1,6 +1,6 @@
 // The light 3D board (on by default) and its flat option: taps and drags must land on the right square.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, noOverflow, watchErrors, tab } from './helpers.ts';
+import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard, freshGame } from './helpers.ts';
 
 const centre = async (page: Page, sq: string) => {
   const r = (await page.locator(`#board [data-s=${sq}]`).boundingBox())!;
@@ -42,18 +42,16 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
 
-  // The lesson card's mini board leaves room for the puzzle card on a narrow phone
-  expect((await page.locator('.hero .mini').boundingBox())!.width).toBeLessThanOrEqual(200);
+  // Today's plan and its button are all on screen on a narrow phone, above the tab bar
+  const main = (await page.locator('#main .main').boundingBox())!, bar = (await page.locator('nav.tabs').boundingBox())!;
+  expect(main.y + main.height, 'main button above the tab bar').toBeLessThanOrEqual(bar.y);
 
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await expect(page.locator('html')).toHaveAttribute('data-board', '3d');
   await expect(page.locator('#plane')).toHaveCSS('transform', /matrix3d/);
   await piece(page, 'e2', 'wp');
@@ -100,7 +98,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await noOverflow(page);
 
   await tab(page, 'होम').click();
-  await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
+  await page.locator('.plan').getByRole('button', { name: /अपना गेम जारी रखिए/ }).click();
   await expect(page.locator('#plane')).toHaveCSS('transform', 'none');
   await move(page, 'a2', 'a3');
   await piece(page, 'a3', 'wp');
@@ -113,14 +111,11 @@ test('a second finger or a palm does not take over a drag', async ({ page }) => 
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.locator('.opts button').first().click();
-  await page.getByRole('button', { name: 'आगे' }).click();
-  await page.getByRole('button', { name: /शुरू/ }).click();
+  await onboard(page);
   await piece(page, 'a1', 'wr');
   await page.keyboard.press('Escape');
   await tab(page, 'खेलो').click();
-  await page.getByRole('button', { name: 'नया गेम' }).click();
+  await freshGame(page);
   await piece(page, 'e2', 'wp');
   await page.waitForTimeout(800);
   const d2 = await centre(page, 'd2'), d4 = await centre(page, 'd4'), e2 = await centre(page, 'e2'), e4 = await centre(page, 'e4');
@@ -149,7 +144,7 @@ for (const motion of ['no-preference', 'reduce'] as const) test(`press feedback,
   await fakeVoice(page);
   await page.emulateMedia({ reducedMotion: motion });
   await page.goto('/');
-  const next = page.getByRole('button', { name: 'आगे' });
+  const next = page.getByRole('button', { name: 'शुरू करें', exact: true });
   await next.hover();
   await page.mouse.down();
   if (motion === 'reduce') await expect(next).toHaveCSS('transform', 'none');

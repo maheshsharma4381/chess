@@ -38,7 +38,8 @@ export interface Slip {
   due: number;
 }
 
-export interface DayLog { lessons: number; games: number; fixed: number; moves: number; puzzles?: number }
+/** One day's counts. `solved` counts puzzles solved; `played` counts the learner's own moves in coach games. */
+export interface DayLog { lessons: number; games: number; fixed: number; moves: number; puzzles?: number; solved?: number; played?: number }
 
 export interface SkillCount { moves: number; slips: number }
 
@@ -117,4 +118,6 @@ export interface AppState extends Settings {
   badges: Record<string, number>;
   /** Wins against each coach strength 0..3. */
   wins: number[];
+  /** One-time tips already seen, e.g. 'speak'. */
+  tips: string[];
 }
