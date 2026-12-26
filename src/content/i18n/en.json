@@ -222,8 +222,7 @@
     "opEnd": "End"
   },
   "coach": {
-    "hello": "Hello, I am your chess coach, a computer program that teaches by talking. To ask me anything, press Speak below and talk.",
-    "helloType": "Hello, I am your chess coach, a computer program. To ask me anything, press Type below and type.",
+    "hello": "Hello, I am your chess coach, a computer program. Let's begin.",
     "computer": "I am a computer program that plays and teaches chess. I can make mistakes too.",
     "great": ["Well done, {san} was the best move.", "Excellent, {san} was the only good move here.", "Very well seen, {san} is exactly right."],
     "middlegame": "Now the middlegame begins, so you need a plan, not memory. Which of your pieces is doing the least? Improve that one first.",

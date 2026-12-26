@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { Session, type Result, type Deps } from './session.ts';
 import { fresh, today } from '../core/srs.ts';
 import { t } from '../content/i18n/index.ts';
+import { LESSONS } from '../core/lessons.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
 
@@ -49,6 +50,50 @@ describe('basic lessons (collect)', () => {
     expect(results[0]).toMatchObject({ kind: 'lesson', id: 'rook', stars: 3 });
     expect(state.done.rook).toBe(3);
     expect(engine.calls.length).toBe(0);
+  });
+});
+
+describe('lesson goal progress', () => {
+  test('rook lesson counts the black pawns taken', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: 'rook' });
+    expect(s.goalProgress).toEqual({ kind: 'collect', done: 0, total: 3 });
+    await s.play('a1', 'a7');
+    expect(s.goalProgress).toEqual({ kind: 'collect', done: 0, total: 3 });
+    await s.play('a7', 'd7');
+    expect(s.goalProgress).toEqual({ kind: 'collect', done: 1, total: 3 });
+  });
+  test('pawn lesson: the pawns, then the queen goal, with one more for the promotion', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: 'pawn' });
+    expect(s.goalProgress).toEqual({ kind: 'collect', done: 0, total: 3 });
+    await s.play('e2', 'd3');
+    expect(s.goalProgress).toEqual({ kind: 'collect', done: 1, total: 3 });
+    for (const [a, b] of [['d3', 'd4'], ['d4', 'd5'], ['d5', 'c6']]) await s.play(a!, b!);
+    expect(s.goalProgress).toEqual({ kind: 'queen', done: 2, total: 3 });
+  });
+  test('castling line: the learner\'s own moves of the line', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: 'castling' });
+    expect(s.goalProgress).toEqual({ kind: 'line', done: 0, total: 4 });
+    await s.play('e2', 'e4'); await flush();
+    expect(s.goalProgress).toEqual({ kind: 'line', done: 1, total: 4 });
+  });
+  test('a recall start of a line lesson is the recall goal', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: 'castling', recall: true });
+    expect(s.goalProgress).toEqual({ kind: 'recall', done: 0, total: 4 });
+  });
+  test('best and mate lessons have one step; a free game has no goal', async () => {
+    const best = Object.values(LESSONS).find(l => l.goal === 'best')!;
+    const mate = Object.values(LESSONS).find(l => l.goal === 'mate')!;
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: best.id });
+    expect(s.goalProgress).toEqual({ kind: 'best', done: 0, total: 1 });
+    await s.begin({ mode: 'learn', id: mate.id });
+    expect(s.goalProgress).toEqual({ kind: 'mate', done: 0, total: 1 });
+    await s.begin({ mode: 'free' });
+    expect(s.goalProgress).toBeNull();
   });
 });
 
@@ -192,12 +237,13 @@ describe('spoken doubts', () => {
     expect(results[0]).toMatchObject({ kind: 'safety' });
     expect(s.active).toBe(false);
   });
-  test('the first start says the coach is a computer program', async () => {
-    const st = { ...fresh(), ready: true, lang: 'en' as const };
+  test('a first lesson starts with its task, not a hello', async () => {
+    const st = { ...fresh(), ready: true, greeted: false };
     const { s, said } = setup(st);
-    await s.begin({ mode: 'free' });
-    expect(said[0]).toMatch(/computer program/);
-    expect(st.greeted).toBe(true);
+    await s.begin({ mode: 'learn', id: 'rook' });
+    expect(LESSONS.rook!.text.hi.steps[0]!.startsWith(said[0]!)).toBe(true);
+    expect(said.join(' ')).not.toMatch(/कंप्यूटर/);
+    expect(st.greeted).toBe(false);
   });
 });
 
