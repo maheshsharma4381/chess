@@ -124,4 +124,33 @@ export interface AppState extends Settings {
   rush: { best: number; runs: number };
   /** Random id sent on the weekly coach card, so the coach's page knows two cards are the same student. Made on first use. */
   cardId?: string;
+  /** Today's class (spec 2026-12-27 coaching room): kept until it is finished, across days. */
+  cls?: ClassState;
+  /** Homework from the last finished class. */
+  hw?: Homework;
+  /** Mistakes retired from the notebook after five right answers. */
+  kept?: number;
 }
+
+/** The six steps of a class, always in this order. */
+export type StepKind = 'warm' | 'learn' | 'ask' | 'practice' | 'game' | 'wrap';
+
+export interface ClassState {
+  /** The lesson the class is about. */
+  id: string;
+  /** Day it started. */
+  d: number;
+  done: StepKind[];
+  /** "You tell me" positions right on the first try. */
+  ask?: number;
+  /** The class game's first slip, for the wrap screen. */
+  moment?: { fen: string; played: [Square, Square]; best: [Square, Square] };
+  gameId?: string;
+  /** Day it finished. */
+  end?: number;
+  /** Day the warm-up was last decided, and whether it is in the class that day. */
+  warmDay?: number;
+  warm?: boolean;
+}
+
+export type Homework = { kind: 'puzzles'; theme: string; left: number } | { kind: 'lesson'; id: string };

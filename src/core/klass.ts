@@ -1,0 +1,131 @@
+// Today's class (spec 2026-12-27 coaching room): one lesson's idea, up to six steps in a fixed order, then homework.
+// Pure: it reads and updates the state it is given; the caller saves.
+import { Chess } from 'chess.js';
+import type { AppState, ClassState, Color, Homework, Lesson, PuzzleStats, StepKind } from './types.ts';
+import type { Puzzle } from '../play/session.ts';
+import type { Theme } from '../content/puzzles.ts';
+import { choosePuzzle } from '../content/puzzles.ts';
+import { LESSONS, lesson as lessonOf } from './lessons.ts';
+import { due, nextLesson, order } from './srs.ts';
+import { uciMove } from './judge.ts';
+
+export const ORDER: StepKind[] = ['warm', 'learn', 'ask', 'practice', 'game', 'wrap'];
+export const STEP_MIN: Record<StepKind, number> = { warm: 3, learn: 4, ask: 5, practice: 5, game: 8, wrap: 2 };
+/** Most "you tell me" positions in a class. */
+export const ASK_N = 4;
+export const PRACTICE_N = 6;
+
+/** The puzzle theme of each lesson's idea; null when the puzzles have none. The chess expert checks this table. */
+export const LESSON_THEME: Record<string, Theme | null> = {
+  rook: null, bishop: null, queen: null, king: null, knight: null, pawn: null, check: null, checkmate: 'mateIn1', stalemate: null,
+  castling: null, values: 'hangingPiece', enpassant: null,
+  italian: null, london: null, queens: null, caro: null, ruylopez: null, scotch: null, french: null, sicilian: null, kingsindian: null,
+  fork: 'fork', pin: 'pin', backrank: 'backRankMate', opera: 'mateIn2', sacrifice: 'mateIn2', skewer: 'skewer', discovered: 'discoveredAttack',
+  deflection: 'mateIn2', weakf7: 'mateIn1', defender: 'hangingPiece', openfile: 'mateIn2', smothered: 'mateIn2',
+  opposition: 'pawnEndgame', lucena: 'rookEndgame', queenmate: 'mateIn1', tworooks: 'mateIn1', rookmate: 'mateIn1', square: 'pawnEndgame', breakthrough: 'pawnEndgame'
+};
+/** Themes whose class game starts from one of their puzzles; a mate puzzle would end the game in a move or two. */
+export const GAME_FROM_PUZZLE: Theme[] = ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'pawnEndgame', 'rookEndgame'];
+
+export interface ClassView {
+  id: string;
+  theme: Theme | null;
+  /** A line lesson (the openings and castling). */
+  line: boolean;
+  steps: { kind: StepKind; done: boolean; minutes: number }[];
+  now: StepKind | null;
+  finished: boolean;
+  /** A coach game is saved: the game step resumes it. */
+  resume: boolean;
+}
+
+const isLine = (l: Lesson) => l.goal === 'line' && !!l.line?.length;
+
+/** The next lesson on the path; when all are done, the one with the fewest stars, first in path order on a tie. */
+function pickLesson(s: AppState): string {
+  const n = nextLesson(s);
+  if (n) return n;
+  const ids = order(s);
+  return ids.reduce((a, b) => ((s.done[b] ?? 0) < (s.done[a] ?? 0) ? b : a), ids[0]!);
+}
+
+/** The class for day d: started, rolled to a new lesson after a finished one, and its warm-up decided for the day. */
+export function classFor(s: AppState, d: number): ClassView {
+  let c = s.cls;
+  if (!c || !LESSONS[c.id] || (c.end !== undefined && c.end < d)) c = s.cls = { id: pickLesson(s), d, done: [] };
+  if (c.end === undefined && c.warmDay !== d) {
+    c.warmDay = d;
+    c.warm = due(s, d).length > 0;
+    if (c.warm) c.done = c.done.filter(k => k !== 'warm');
+  }
+  const L = lessonOf(c.id), theme = LESSON_THEME[c.id] ?? null, line = isLine(L);
+  const has: Record<StepKind, boolean> = {
+    warm: !!c.warm, learn: true, ask: theme !== null || (line && linePositions(L).length >= 2), practice: theme !== null, game: true, wrap: true
+  };
+  const cls = c;
+  const steps = ORDER.filter(k => has[k]).map(kind => ({ kind, done: cls.done.includes(kind), minutes: STEP_MIN[kind] }));
+  return { id: c.id, theme, line, steps, now: steps.find(x => !x.done)?.kind ?? null, finished: c.end !== undefined, resume: !!s.game };
+}
+
+/** A step of the class is done. The wrap step finishes the class and sets its homework. */
+export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: number; moment?: ClassState['moment']; gameId?: string } = {}): void {
+  const c = s.cls;
+  if (!c || c.end !== undefined) return;
+  if (!c.done.includes(kind)) c.done.push(kind);
+  if (extra.ask !== undefined) c.ask = extra.ask;
+  if (extra.moment) c.moment = extra.moment;
+  if (extra.gameId) c.gameId = extra.gameId;
+  if (kind === 'wrap') { c.end = d; s.hw = homeworkFor(c.id); }
+}
+
+export function homeworkFor(id: string): Homework {
+  const theme = LESSON_THEME[id] ?? null;
+  return theme ? { kind: 'puzzles', theme, left: 3 } : { kind: 'lesson', id };
+}
+
+/**
+ * "You tell me" positions from a line lesson: at the learner's line moves, the opponent's move before it, then the learner's.
+ * A learner move with no opponent move before it is left out. At most four, spread over the line.
+ */
+export function linePositions(L: Lesson): Puzzle[] {
+  if (!isLine(L)) return [];
+  const line = L.line!, g = new Chess(), fens: string[] = [], lans: string[] = [];
+  for (const san of line) { fens.push(g.fen()); lans.push(g.move(san).lan); }
+  const mine = line.map((_, i) => i).filter(i => i >= 1 && (i % 2 === 0) === (L.side === 'w'));
+  const all = mine.map(i => ({ id: `line:${L.id}:${i}`, fen: fens[i - 1]!, moves: [lans[i - 1]!, lans[i]!], rating: 0, theme: 'line' }));
+  if (all.length <= ASK_N) return all;
+  return Array.from({ length: ASK_N }, (_, k) => all[Math.round(k * (all.length - 1) / (ASK_N - 1))]!);
+}
+
+/** The class's "you tell me" positions: four unseen theme puzzles near the learner's rating, or the line's positions. */
+export function askPositions(L: Lesson, list: Puzzle[], st: PuzzleStats, rnd: () => number): Puzzle[] {
+  if (isLine(L)) return linePositions(L);
+  return pickSome(list, st, ASK_N, rnd);
+}
+
+/** n different puzzles, each chosen as `choosePuzzle` would, without repeats. */
+export function pickSome(list: Puzzle[], st: PuzzleStats, n: number, rnd: () => number): Puzzle[] {
+  const out: Puzzle[] = [], seen = [...st.seen];
+  while (out.length < n) {
+    const used = new Set(out.map(p => p.id));
+    const p = choosePuzzle(list.filter(x => !used.has(x.id)), { ...st, seen }, rnd);
+    if (!p) break;
+    out.push(p); seen.push(p.id);
+  }
+  return out;
+}
+
+/** Where the class game starts: a theme puzzle's position after its first move, the line's end, or the normal start ({}). */
+export function gameStartFen(theme: Theme | null, L: Lesson, puzzle: Puzzle | null): { fen?: string; side?: Color } {
+  if (theme && GAME_FROM_PUZZLE.includes(theme) && puzzle) {
+    const g = new Chess(puzzle.fen);
+    g.move(uciMove(puzzle.moves[0]!));
+    return { fen: g.fen(), side: g.turn() };
+  }
+  if (isLine(L)) {
+    const g = new Chess();
+    for (const m of L.line!) g.move(m);
+    return { fen: g.fen(), side: L.side };
+  }
+  return {};
+}

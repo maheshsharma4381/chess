@@ -147,3 +147,11 @@ describe('day counts and tips', () => {
     expect(S.restore({ ready: true, lang: 'en' }).tips).toEqual([]);
   });
 });
+
+test('retiring a mistake counts it as kept', () => {
+  const s = S.fresh();
+  S.addSlip(s, { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', played: ['d1', 'd2'], best: ['d1', 'd8'] }, 0);
+  for (let i = 0; i < 5; i++) S.grade(s, '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', true, 0);
+  expect(s.slips.length).toBe(0);
+  expect(s.kept).toBe(1);
+});

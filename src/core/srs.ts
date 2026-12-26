@@ -78,7 +78,7 @@ export function grade(s: AppState, fen: string, ok: boolean, d = today()): void 
   m.box = ok ? m.box + 1 : 0;
   m.due = d + (ok ? GAP[Math.min(m.box, 4)]! : 1);
   if (ok) day(s, d).fixed++;
-  if (m.box > 4) s.slips.splice(s.slips.indexOf(m), 1);
+  if (m.box > 4) { s.slips.splice(s.slips.indexOf(m), 1); s.kept = (s.kept || 0) + 1; }
 }
 
 export function streak(s: AppState, d = today()): number {
