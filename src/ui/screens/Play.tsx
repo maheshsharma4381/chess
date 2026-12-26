@@ -1,6 +1,5 @@
 // Play (PRD 6.2): one main button for a game with the coach; the strength in a chip, everything else folded away.
 import { useState } from 'react';
-import { due } from '../../core/srs.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, Seg } from '../bits.tsx';
@@ -10,7 +9,7 @@ export function Play() {
   const [flip, setFlip] = useState(false);
   const [strOpen, setStrOpen] = useState(false);
   const [friend, setFriend] = useState(false);
-  const d = due(s), strs = raw<string[]>(lang, 'ui.strs');
+  const strs = raw<string[]>(lang, 'ui.strs');
   return (
     <Page here="play">
       <h1>{tr('ui.tabs.play')}</h1>
@@ -44,13 +43,10 @@ export function Play() {
         <button className="tile" aria-expanded={friend} aria-controls="friend-panel" onClick={() => setFriend(o => !o)}>
           <i className="wn" aria-hidden="true" /><span><strong>{tr('ui.play.friend')}</strong>{tr('ui.play.friendN')}</span>
         </button>
-        {d.length
-          ? <button className="tile" onClick={() => start({ mode: 'fix', fen: d[0]!.fen })}><i className="bn" aria-hidden="true" /><span><strong>{tr('ui.fix')}</strong>{tr('ui.fixN', { n: d.length })}</span></button>
-          : <div className="tile"><i className="bn" aria-hidden="true" /><span><strong>{tr('ui.fix')}</strong>{tr('ui.fix0')}</span></div>}
+        <button className="tile" onClick={() => go('puzzles')}>
+          <i className="bq" aria-hidden="true" /><span><strong>{tr('ui.pz')}</strong>{tr('ui.ratingN', { n: s.puzzles.rating })}</span>
+        </button>
       </div>
-      <button className="tile" onClick={() => go('puzzles')}>
-        <i className="bq" aria-hidden="true" /><span><strong>{tr('ui.pz')}</strong>{tr('ui.pzRating', { n: s.puzzles.rating })} · {tr('ui.pzSolved', { n: s.puzzles.solved })}</span>
-      </button>
       {friend && <section id="friend-panel" className="card" aria-label={tr('ui.friend')}>
         <p>{tr('ui.flipQ')}</p>
         <Seg value={flip} values={[false, true]} labels={raw(lang, 'ui.yes')} label={tr('ui.flipQ')} onPick={setFlip} />

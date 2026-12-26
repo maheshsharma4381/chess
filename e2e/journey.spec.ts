@@ -56,7 +56,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await move(page, 'd1', 'd8');
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 15_000 });
 
-  // Free game with a clear mistake; it is saved and lands in "My mistakes"
+  // Free game with a clear mistake; it is saved and lands in the mistake notebook
   await tab(page, 'खेलें').click();
   await freshGame(page);
   await move(page, 'e2', 'e4');
@@ -64,7 +64,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect(page.locator('#board .q.last')).toHaveCount(2, { timeout: 20_000 });
   await expect.poll(async () => (await state(page)).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
 
-  // "My mistakes": put one known slip in, then fix it (the back rank mate)
+  // The mistake notebook (Me): put one known slip in, then fix it (the back rank mate)
   await page.keyboard.press('Escape');
   await onTab(page, 'खेलें'); // back to the tab the game was started from
   await page.evaluate(() => new Promise<void>((ok, no) => {
@@ -80,7 +80,9 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
     };
   }));
   await page.reload();
-  await page.getByRole('button', { name: /मेरी गलतियाँ/ }).click();
+  await tab(page, 'मैं').click();
+  await page.locator('#main .nb-row').click();
+  await page.getByRole('button', { name: 'आज की 1 दोहराइए', exact: true }).click();
   await piece(page, 'd1', 'wr');
   await move(page, 'd1', 'd8');
   await expect.poll(async () => (await said(page)).some(t => /^(सही|बहुत अच्छे)/.test(t)), { timeout: 20_000 }).toBe(true);

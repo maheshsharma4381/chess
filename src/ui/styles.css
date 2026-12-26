@@ -418,3 +418,17 @@ label { font-weight: 600 }
 .klass-when { color: var(--soft); margin-top: -6px }
 .klass h1 { overflow-wrap: anywhere }
 .klass h2 { font-size: 18px; margin: 4px 0 6px }
+
+/* Galti ki copy (spec 2026-12-27, section 8): the row on Me, part chips and the entries. */
+.nb-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; font-weight: 400; min-height: 64px }
+.nb-row span { display: grid } .nb-row strong { font-size: 18px } .nb-row span { color: var(--soft) } .nb-row strong { color: var(--ink) }
+.nb-row svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.chips button { min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 2px solid var(--line-2); background: var(--card); color: var(--ink); font-weight: 600 }
+.chips button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--card) }
+#main .chips + .main.wide { margin: 14px 0 }
+.nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.nb-list li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center }
+.nb-list li .mini { width: 104px; border-width: 3px } .nb-list p { margin: 0 0 6px }
+.nb-list .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px }
+.nb-list .tag.now { background: var(--coral-t); color: var(--coral) } .nb-list .tag.later { background: var(--amber-t); color: var(--amber) }
+.nb-list small { color: var(--soft); font-size: 14px } .kept { font-weight: 600; color: var(--ok) }

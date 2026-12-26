@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { GamePhase, GameRecord } from '../../core/types.ts';
 import { accuracyOf } from '../../core/review.ts';
-import { strength, week } from '../../core/srs.ts';
+import { due, strength, today, week } from '../../core/srs.ts';
 import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
@@ -161,6 +161,10 @@ export function Profile() {
         <button aria-expanded={editing} onClick={() => setEditing(!editing)}>{tr('ui.edit')}</button>
       </div>
       {editing && <Edit key={me.id} done={() => setEditing(false)} />}
+      <button className="nb-row card" onClick={() => go('notebook')}>
+        <span><strong>{tr('ui.nb.title')}</strong>{s.slips.length ? tr('ui.nb.row', { n: due(s, today()).length, total: s.slips.length }) : tr('ui.nb.rowEmpty')}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
       <section aria-labelledby="wk-h">
         <h2 id="wk-h">{tr('ui.thisWeek')}</h2>
         <dl className="week3">

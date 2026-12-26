@@ -24,7 +24,7 @@ test('the two Play tiles are the same height on a small phone', async ({ page })
   await tab(page, 'खेलें').click();
   const [a, b] = [(await page.locator('.duo .tile').nth(0).boundingBox())!, (await page.locator('.duo .tile').nth(1).boundingBox())!];
   expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
-  // and the "My mistakes" words fit in two lines
+  // and the Puzzles tile's words fit in two lines
   const sub = page.locator('.duo .tile').nth(1).locator('span');
   expect((await sub.boundingBox())!.height).toBeLessThan(56);
 });

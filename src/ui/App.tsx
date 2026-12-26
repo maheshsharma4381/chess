@@ -13,6 +13,7 @@ import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
 import { Wrap } from './screens/Wrap.tsx';
+import { Notebook } from './screens/Notebook.tsx';
 import { Learn } from './screens/Learn.tsx';
 import { Play } from './screens/Play.tsx';
 import { Profile } from './screens/Profile.tsx';
@@ -281,7 +282,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Home, wrap: Wrap }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap }[route];
   return (
     <AppCtx.Provider value={ctx}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

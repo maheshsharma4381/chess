@@ -194,7 +194,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await welcome(page);
   await seed(page, [TAKEN, FOOL]);
   await openReview(page);
-  // The analysis of a coach game files the child's mistake under "My mistakes".
+  // The analysis of a coach game files the child's mistake in the mistake notebook.
   await button(page, 'छोड़ें').click();
   // Two: 1.f3 and the taken-back 2.g4.
   await expect.poll(async () => (await state(page)).slips.length).toBe(2);
@@ -235,7 +235,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await page.locator('.backb').click();
   await onTab(page, 'मैं');
 
-  // A friend game: the move can be tried, and nothing is added to "My mistakes".
+  // A friend game: the move can be tried, and nothing is added to the mistake notebook.
   await openReview(page, 1);
   await button(page, 'छोड़ें').click();
   await moves(page).filter({ hasText: 'Qh4' }).click();
