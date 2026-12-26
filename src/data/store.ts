@@ -1,6 +1,7 @@
 // Settings and progress go through Store (PRD 7). Local first (IndexedDB); Supabase sync comes in Phase 5.
 // Each profile on the phone has its own state: keys `profiles` and `state:<id>`.
 import type { AppState } from '../core/types.ts';
+import type { ClassData } from '../core/coachClass.ts';
 import { restore } from '../core/srs.ts';
 import { t } from '../content/i18n/index.ts';
 
@@ -19,6 +20,10 @@ export interface Store {
   load(id: string): Promise<AppState>;
   save(id: string, s: AppState): Promise<void>;
   remove(id: string): Promise<void>;
+  /** The coach's class (coach card), raw: check it with parseClass. Null when there is none. */
+  loadClass(): Promise<unknown>;
+  /** Throws when it cannot be saved, so the coach can be told. */
+  saveClass(c: ClassData): Promise<void>;
 }
 
 // randomUUID is missing on plain http pages, such as the app opened on a phone over the LAN.
@@ -73,7 +78,9 @@ function kvStore(kv: KV): Store {
     saveProfiles: p => kv.set('profiles', p),
     async load(id) { return restore(await kv.get(key(id))); },
     async save(id, s) { try { await kv.set(key(id), s); } catch { /* storage full or blocked: keep playing */ } },
-    async remove(id) { try { await kv.del(key(id)); } catch { /* ignore */ } }
+    async remove(id) { try { await kv.del(key(id)); } catch { /* ignore */ } },
+    async loadClass() { return (await kv.get('class')) ?? null; },
+    saveClass: c => kv.set('class', c)
   };
 }
 

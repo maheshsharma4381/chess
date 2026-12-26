@@ -21,6 +21,15 @@ for (const [name, make] of [['indexeddb', () => idbStore(new IDBFactory())], ['m
     expect((await st.load('b')).ready).toBe(true);
   });
 
+  test(`${name}: class round trip and kept apart from profiles`, async () => {
+    const st = make();
+    expect(await st.loadClass()).toBeNull();
+    const x = { lang: 'en' as const, students: [] };
+    await st.saveClass(x);
+    expect(await st.loadClass()).toEqual(x);
+    expect((await st.profiles()).list).toEqual([]);
+  });
+
   test(`${name}: profiles list round-trips`, async () => {
     const st = make();
     const x = newProfile('मिनी'), y = newProfile('Ravi', { piece: 'q', colour: 'blue' });
