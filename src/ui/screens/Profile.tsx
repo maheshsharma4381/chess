@@ -45,7 +45,7 @@ function ParentReport() {
   return (
     <>
       <h3>{tr('ui.pt')}</h3>
-      <dl>
+      <dl className="week3 four">
         {([['act', w.active], ['les', w.lessons], ['gam', w.games], ['fx', w.fixed]] as const).map(([k, n]) => (
           <div key={k}><dt>{tr('ui.' + k)}</dt><dd>{n}</dd></div>
         ))}

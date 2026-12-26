@@ -100,7 +100,7 @@
     "fix": "My mistakes",
     "fixN_one": "{n} move to play again",
     "fixN_other": "{n} moves to play again",
-    "fix0": "Nothing waiting right now",
+    "fix0": "Nothing to fix yet",
     "puzzles": "Puzzles",
     "openings": "Openings",
     "openingsN": "Find an opening by name and play it",
