@@ -41,6 +41,11 @@ export function Home() {
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
   const hwOpen = s.hw && (s.hw.kind === 'puzzles' ? s.hw.left > 0 : !s.hw.done);
 
+  const hwCard = s.hw && <section className="hw">
+    <p>{homeworkText(s.hw, tr, lang)}</p>
+    {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
+  </section>;
+
   return (
     <Page here="home">
       <header className="home-top">
@@ -73,10 +78,7 @@ export function Home() {
           <span className="pmark" aria-hidden="true">✓</span>
           <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr('ui.cls.doneSub', { title })}</p></div>
         </section>
-        {s.hw && <section className="hw">
-          <p>{homeworkText(s.hw, tr, lang)}</p>
-          {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
-        </section>}
+        {s.hw && hwCard}
         <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
       </> : <>
         {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
@@ -99,6 +101,8 @@ export function Home() {
             );
           })}
         </ol>
+        {/* Homework from the last class stays until it is done, also beside the next day's class. */}
+        {hwOpen && hwCard}
       </>}
       <button className="path-line" onClick={() => go('learn')}>
         <span>{tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}</span>

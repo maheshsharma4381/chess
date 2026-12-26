@@ -20,19 +20,19 @@ async function start(page: Page) {
 }
 
 /** Put a class into the current profile and reload. */
-async function seedClass(page: Page, cls: object) {
-  await page.evaluate(cls => new Promise<void>((ok, no) => {
+async function seedClass(page: Page, cls: object, extra: object = {}) {
+  await page.evaluate(([cls, extra]) => new Promise<void>((ok, no) => {
     const r = indexedDB.open('chess-coach', 1);
     r.onsuccess = () => {
       const os = r.result.transaction('kv', 'readwrite').objectStore('kv'), p = os.get('profiles');
       p.onsuccess = () => {
         const key = `state:${p.result.current}`, q = os.get(key);
-        q.onsuccess = () => { os.put({ ...q.result, cls, slips: [] }, key).onsuccess = () => ok(); };
+        q.onsuccess = () => { os.put({ ...q.result, cls, slips: [], ...extra }, key).onsuccess = () => ok(); };
       };
       p.onerror = () => no(p.error);
     };
     r.onerror = () => no(r.error);
-  }), cls);
+  }), [cls, extra] as const);
   await page.reload();
 }
 
@@ -121,9 +121,20 @@ test('class steps pass on when puzzles cannot load', async ({ page }) => {
   await expect(mainButton(page)).toHaveText('आगे: आप बताइए');
   await mainButton(page).click();
   await expect(page.locator('[role=status].note')).toContainText('पहेलियाँ अभी नहीं खुलीं');
+  // It promises nothing the app does not do: the skipped steps do not come back in the next class
+  await expect(page.locator('[role=status].note')).not.toContainText('अगली क्लास');
   await expect(page.locator('.cls-steps li[data-st=now]')).toHaveAttribute('data-kind', 'game');
   await expect(mainButton(page)).toHaveText('आगे: खेल');
   // The game starts from the normal position when its puzzle cannot load
   await mainButton(page).click();
   await piece(page, 'e2', 'wp');
+});
+
+test('open homework still shows the next day, beside the new class', async ({ page }) => {
+  await start(page);
+  // Yesterday's fork class is finished and its homework is not done yet
+  await seedClass(page, { id: 'fork', d: 1, done: ['learn', 'ask', 'practice', 'game', 'wrap'], end: 1 }, { hw: { kind: 'puzzles', theme: 'fork', left: 3 } });
+  await expect(page.locator('.idea h2')).not.toHaveText('फोर्क');
+  await expect(page.locator('.hw')).toContainText('गृहकार्य: फोर्क की 3 पहेलियाँ');
+  await expect(page.locator('.hw').getByRole('button')).toBeVisible();
 });

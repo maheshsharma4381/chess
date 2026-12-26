@@ -216,3 +216,12 @@ test('homework puzzles count down, and a lesson homework is done by that lesson'
   markFromResult(s, { kind: 'lesson', id: 'italian', stars: 3, slips: 0, text: '', fen: '', side: 'w', recall: true }, 101);
   expect(s.hw).toEqual({ kind: 'lesson', id: 'italian', done: true });
 });
+
+test('a replayed class game replaces the kept moment, even with no slip', () => {
+  const s = forkCls();
+  markFromResult(s, gameR(), 100);
+  expect(s.cls!.moment).toEqual(MOMENT);
+  markFromResult(s, gameR({ slips: [], gameId: 'g2' }), 100);
+  expect(s.cls!.gameId).toBe('g2');
+  expect(s.cls!.moment).toBeUndefined();
+});

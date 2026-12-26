@@ -738,7 +738,8 @@ export class Session {
       const before = lines ?? await this.analyse(fen0, 3, 500); if (id !== this.run) return;
       const aft = after !== undefined ? after : this.g.isGameOver() ? null : await this.analyse(this.g.fen(), 1, 450); if (id !== this.run) return;
       this.mood = 'idle';
-      const fs = before.length ? facts({ fen: fen0, move: m.lan, before, after: aft, ply: new Chess(fen0).history().length }) : [];
+      // The move number comes from the position itself: a puzzle from move 20 is not the opening.
+      const fs = before.length ? facts({ fen: fen0, move: m.lan, before, after: aft }) : [];
       talk = this.say(`${t(this.lang, 'coach.takeBack')} ${explain(fs, this.lang, 'ask', 'bestMove').text}`);
     } else if (this.pz.wrong === 2) talk = this.line('hint', { piece: this.piece(w.piece), from: w.from });
     else { this.arrow = [w.from, w.to]; talk = this.line('show', { piece: this.piece(w.piece), to: w.to }); }
@@ -894,7 +895,8 @@ export class Session {
       case 'distress': {
         const msg = t(L, 'answers.distress');
         this.stop(); await this.say(msg);
-        this.report({ kind: 'safety', text: msg }); return;
+        // Not tagged with a class step: after this message the screen offers no "next step", only the way home.
+        this.d.done({ kind: 'safety', text: msg }); return;
       }
       case 'ease': M.words(this.manner); this.levelShift = Math.max(this.levelShift - 1, -S.level); return this.say(t(L, 'answers.ease'));
       case 'lang': S.lang = it.lang; this.d.save(); this.emit(); return this.line('lang');

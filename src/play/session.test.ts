@@ -2,9 +2,11 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { Chess } from 'chess.js';
 import { Session, type Result, type Deps } from './session.ts';
 import { fresh, today } from '../core/srs.ts';
-import { t } from '../content/i18n/index.ts';
+import { raw, t } from '../content/i18n/index.ts';
 import { LESSONS, lesson } from '../core/lessons.ts';
 import { linePositions } from '../core/klass.ts';
+import { facts } from '../core/facts.ts';
+import { explain } from '../core/explain.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
 
@@ -346,6 +348,13 @@ describe('spoken doubts', () => {
     expect(said.join(' ')).toMatch(/1098/);
     expect(results[0]).toMatchObject({ kind: 'safety' });
     expect(s.active).toBe(false);
+  });
+  test('the safety message from a class step does not carry the class on', async () => {
+    const { s, results } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'free', cls: 'game' });
+    await s.hear('my dad hits me');
+    expect(results[0]).toMatchObject({ kind: 'safety' });
+    expect(results[0]!.cls).toBeUndefined();
   });
   test('a first lesson starts with its task, not a hello', async () => {
     const st = { ...fresh(), ready: true, greeted: false };
@@ -1098,6 +1107,28 @@ describe('class sets (spec 2026-12-27)', () => {
     await s.play('h2', 'h3'); await flush();
     expect(s.arrow).toEqual(['d1', 'd8']);
     expect(st.puzzles.rating).toBe(800);
+  });
+  test('ask: the reason for a wrong move in a move-20 position is not an opening habit', async () => {
+    // White's minor pieces are still at home on move 20: a queen move there is not "the queen came out early".
+    const start = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq - 3 19';
+    const fen0 = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq - 4 20';
+    const before: Line[] = [{ cp: 0, pv: ['b1c3'] }];
+    // The coach picks one of a few wordings: always the first here, so the words can be compared.
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const st = ready();
+    const { s, said } = setup(st, fakeEngine({ [fen0.split(' ').slice(0, 2).join(' ')]: before }));
+    await s.begin({ mode: 'set', set: { step: 'ask', list: [{ id: 'm20', fen: start, moves: ['g8f6', 'b1c3'], rating: 1200, theme: 'hangingPiece' }] } });
+    said.length = 0;
+    await s.play('d1', 'e2'); await flush();
+    // The engine's answer after the move, as the fake engine gives it: its first legal move.
+    const g = new Chess(fen0); g.move('Qe2');
+    const after: Line[] = [{ cp: 0, pv: [g.moves({ verbose: true })[0]!.lan] }];
+    const habits = ['earlyQueen', 'movedTwiceInOpening', 'undevelopedPieces', 'givesUpCentre'].flatMap(id => raw<string[]>('hi', `facts.${id}.ask`));
+    // Counted from move 0, the same move is an opening habit: that is the bug this pins.
+    expect(habits).toContain(explain(facts({ fen: fen0, move: 'd1e2', before, after, ply: 0 }), 'hi', 'ask', 'bestMove').text);
+    expect(said[0]).toContain(t('hi', 'coach.takeBack'));
+    for (const h of habits) expect(said[0]).not.toContain(h);
+    rnd.mockRestore();
   });
   test('ask: a first-try miss is saved as a mistake', async () => {
     const st = ready();

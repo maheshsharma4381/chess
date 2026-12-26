@@ -73,8 +73,8 @@ export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: 
   if (!c || c.end !== undefined) return;
   if (!c.done.includes(kind)) c.done.push(kind);
   if (extra.ask !== undefined) c.ask = extra.ask;
-  if (extra.moment) c.moment = extra.moment;
-  if (extra.gameId) c.gameId = extra.gameId;
+  // A class game brings its own moment, or none: a moment from an earlier class game must not stay beside it.
+  if ('gameId' in extra || 'moment' in extra) { c.moment = extra.moment; c.gameId = extra.gameId; }
   if (kind === 'wrap') { c.end = d; s.hw = homeworkFor(c.id); }
 }
 
