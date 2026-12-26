@@ -23,6 +23,7 @@ import { Openings } from './screens/Openings.tsx';
 import { ReviewMissing } from './screens/ReviewMissing.tsx';
 import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
+import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
@@ -150,11 +151,18 @@ export function App({ platform }: { platform: Platform }) {
   useEffect(() => {
     document.documentElement.dataset.wood = s.wood;
     document.documentElement.dataset.set = s.set;
+    if (needsMoreSets(s.set)) void loadMoreSets();
     document.documentElement.dataset.board = s.board3d ? '3d' : 'flat';
   });
 
-  // Warm up the engine in the background after the first screen (PRD 13 "Size").
-  useEffect(() => { const h = setTimeout(() => { void platform.engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { lines: 1, ms: 10 }); }, 1200); return () => clearTimeout(h); }, [platform]);
+  // Warm up the engine in the background (PRD 13 "Size"), but not during the Welcome flow: its first lesson needs no engine,
+  // and on a slow phone the 2 MB file would compete with the first screen.
+  const warm = s.ready && hash !== 'welcome';
+  useEffect(() => {
+    if (!warm) return;
+    const h = setTimeout(() => { void platform.engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { lines: 1, ms: 10 }); }, 1200);
+    return () => clearTimeout(h);
+  }, [platform, warm]);
 
   // The Session holds the state object, so another child's progress is copied into it.
   const open = useCallback((p: ProfileList, x: AppState) => {

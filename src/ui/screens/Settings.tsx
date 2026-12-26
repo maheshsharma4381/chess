@@ -4,6 +4,7 @@ import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { Page, Seg } from '../bits.tsx';
 import { LangButtons, useTestVoice } from './Welcome.tsx';
+import { loadMoreSets } from '../pieceSets.ts';
 
 const WOODS: Wood[] = ['walnut', 'blue', 'green', 'dark', 'marble', 'purple', 'pink', 'night'];
 const SETS: PieceSet[] = ['matte', 'chessnut', 'fantasy', 'celtic', 'spatial', 'rhosgfx', 'cburnett'];
@@ -17,6 +18,8 @@ export function Settings() {
   const [asking, setAsking] = useState(false);
   const [names, setNames] = useState<string[]>([]);
   const test = useTestVoice();
+  // The swatches show every piece set.
+  useEffect(() => { void loadMoreSets(); }, []);
   useEffect(() => { let live = true; void voice.voices(lang).then(v => live && setNames(v)); return () => { live = false; }; }, [voice, lang]);
 
   // A plain function, not a component: a component made inside render would remount and lose focus on every click.
