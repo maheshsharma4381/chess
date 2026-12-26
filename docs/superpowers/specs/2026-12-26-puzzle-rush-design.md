@@ -3,7 +3,7 @@
 Date: 2026-12-26. The owner asked for "student ke liye kuch interesting, taki woh bore nahi ho aur maza aaye", then said "u decide the best, apni samajh se shuru karo". Every choice below is the builder's call, made on the owner's behalf.
 
 ## Why
-Everything in the app today is a task with a reward: lessons, the day's plan, badges. Nothing is played just for the thrill of it. A short race against the clock gives a reason to open the app, works for a child of 7 and for an expert, and needs no new data: the 14,000 Lichess puzzles (CC0) are already shipped.
+Everything in the app today is a task with a reward: lessons, the day's plan, badges. Nothing is played just for the thrill of it. A short race against the clock gives a reason to open the app, works for a child of 7 and for an expert, and needs no new data: the 4,000 Lichess puzzles (CC0, 10 themes) are already shipped.
 
 ## What the learner gets
 - **Entry:** a card at the top of the Puzzles tab: "तेज़ पहेली", "3 मिनट, 3 गलतियाँ। जितनी हो सकें हल कीजिए।", the learner's record, and one main button "शुरू करें".
