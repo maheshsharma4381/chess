@@ -50,6 +50,15 @@ describe('addCard', () => {
     expect(c.students).toHaveLength(MAX_STUDENTS);
   });
 
+  it('refuses a card dated in the future, so a wrong phone clock cannot freeze a student', () => {
+    const c = emptyClass('hi');
+    expect(addCard(c, card({ d: NOW + 2 }), 'A', NOW)).toBe('future');
+    expect(c.students).toHaveLength(0);
+    addCard(c, card({ d: NOW }), 'A', NOW);
+    expect(addCard(c, card({ d: NOW + 30 }), undefined, NOW)).toBe('future');
+    expect(addCard(c, card({ d: NOW + 1 }), undefined, NOW)).toBe('added');
+  });
+
   it('cleanName trims and cuts to 20', () => {
     expect(cleanName('<b>Very long name</b> extra')).toBe('<b>Very long name</b');
     expect(cleanName('  Meera ')).toBe('Meera');
@@ -97,6 +106,7 @@ describe('classSummary', () => {
 });
 
 it('suggest: two lessons of the weakest part, then the weakness lesson, no duplicates', () => {
+  expect(suggest(card({ parts: [80, null, null], weak: 'constructor' as never, weakN: 1 }))).toEqual([]);
   expect(suggest(card({ parts: [80, 70, 40], done: withDone([]), weak: 'losesOpposition', weakN: 2 }))).toEqual(['opposition', 'lucena']);
   expect(suggest(card({ parts: [80, 70, 40], done: withDone(['opposition']), weak: 'allowsFork', weakN: 1 }))).toEqual(['lucena', 'queenmate', 'fork']);
   expect(suggest(card({ parts: [80, null, null], weak: 'hangs', weakN: 1 }))).toEqual([]);

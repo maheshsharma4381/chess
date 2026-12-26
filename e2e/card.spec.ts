@@ -47,8 +47,10 @@ test('a coach opens a card link, names the student, and sees the class', async (
   await expect(coach.getByRole('heading', { name: 'मेरी कक्षा' })).toBeVisible();
   await noOverflow(coach);
 
-  // The same link again: the card is replaced, the student is not added twice.
+  // The same link again, in the open tab: the card leaves the address bar again, is replaced, and the student is not added twice.
+  await coach.evaluate(() => { document.querySelector('[role=status]')!.textContent = ''; });
   await coach.goto('/' + hash);
+  await expect.poll(() => coach.evaluate(() => location.hash)).toBe('#class');
   await expect(coach.getByRole('status')).toContainText('का नया कार्ड जुड़ गया');
   await expect(rows).toHaveCount(1);
 

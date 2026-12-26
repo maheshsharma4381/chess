@@ -59,6 +59,14 @@ describe('buildCard', () => {
     expect(c.weakN).toBe(2);
   });
 
+  it('stays valid for extreme but real states', () => {
+    const s = state();
+    s.rating = { value: 100, games: 1500, history: [] };
+    s.puzzles.rating = 400;
+    s.log[D] = { lessons: 999, games: 999, fixed: 999, moves: 1 };
+    expect(validCard(buildCard(s, ID, D))).not.toBeNull();
+  });
+
   it('makes ids of 8 safe characters', () => {
     for (let i = 0; i < 20; i++) expect(newCardId()).toMatch(/^[A-Za-z0-9_-]{8}$/);
   });
@@ -79,9 +87,10 @@ describe('encode and decode', () => {
     expect(decodeCard('1.' + b64('not json'))).toBeNull();
     expect(decodeCard('')).toBeNull();
     const bad: Record<string, unknown>[] = [
-      { v: 2 }, { id: 'short' }, { id: 'has space' }, { d: -1 }, { d: 1.5 }, { act: 8 }, { les: -1 }, { gam: 1000 }, { fix: 2.5 },
-      { gn: 1000 }, { pz: 99 }, { pz: 3501 }, { gr: 50 }, { parts: [1, 2] }, { parts: [101, null, null] }, { parts: [1.5, null, null] },
-      { weak: 'notAFact' }, { weak: 'hangs', weakN: 0 }, { weak: 'hangs' }, { done: '***' }, { done: 'A'.repeat(65) }
+      { v: 2 }, { id: 'short' }, { id: 'has space' }, { d: -1 }, { d: 1.5 }, { act: 8 }, { les: -1 }, { gam: 10000 }, { fix: 2.5 },
+      { gn: 100000 }, { pz: 99 }, { pz: 3501 }, { gr: 50 }, { parts: [1, 2] }, { parts: [101, null, null] }, { parts: [1.5, null, null] },
+      { weak: 'notAFact' }, { weak: 'constructor', weakN: 1 }, { weak: 'toString', weakN: 1 }, { weak: '__proto__', weakN: 1 },
+      { weak: 'hangs', weakN: 0 }, { weak: 'hangs' }, { done: '***' }, { done: 'A'.repeat(65) }
     ];
     for (const over of bad) {
       const c = { ...good(), ...over };

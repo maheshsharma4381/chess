@@ -13,10 +13,12 @@ export interface ClassData { lang: Lang; students: Student[] }
 export const emptyClass = (lang: Lang): ClassData => ({ lang, students: [] });
 export const cleanName = (x: string): string => x.trim().slice(0, NAME_LEN).trim();
 
-export type AddResult = 'new' | 'added' | 'replaced' | 'old' | 'full';
+/** 'future': dated after tomorrow (a wrong phone clock or a made-up link); it would make every real card look old. */
+export type AddResult = 'new' | 'added' | 'replaced' | 'old' | 'full' | 'future';
 
 /** Adds the card to the class (mutates it). An unknown student needs a name: without one, nothing is saved and 'new' comes back. */
 export function addCard(c: ClassData, card: Card, name?: string, now = 0): AddResult {
+  if (card.d > now + 1) return 'future';
   const st = c.students.find(x => x.id === card.id);
   if (!st) {
     const n = cleanName(name ?? '');
@@ -77,7 +79,7 @@ export function suggest(card: Card): string[] {
   const done = doneSet(card), out: string[] = [];
   const part = weakestPart(card.parts);
   if (part) out.push(...lessonsIn(part).filter(id => !done.has(id)).slice(0, 2));
-  const w = card.weak && FACT_LESSON[card.weak];
+  const w = card.weak && Object.hasOwn(FACT_LESSON, card.weak) ? FACT_LESSON[card.weak] : undefined;
   if (w && !done.has(w) && !out.includes(w)) out.push(w);
   return out.slice(0, 3);
 }

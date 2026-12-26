@@ -67,10 +67,10 @@ export function validCard(x: unknown): Card | null {
   if (!x || typeof x !== 'object') return null;
   const o = x as Record<string, unknown>;
   if (o.v !== 1 || typeof o.id !== 'string' || !ID.test(o.id)) return null;
-  if (!int(o.d, 0, 200000) || !int(o.act, 0, 7) || !int(o.les, 0, 999) || !int(o.gam, 0, 999) || !int(o.fix, 0, 999) || !int(o.gn, 0, 999)) return null;
+  if (!int(o.d, 0, 200000) || !int(o.act, 0, 7) || !int(o.les, 0, 9999) || !int(o.gam, 0, 9999) || !int(o.fix, 0, 9999) || !int(o.gn, 0, 99999)) return null;
   if (!int(o.pz, 100, 3500) || (o.gr !== undefined && !int(o.gr, 100, 3500))) return null;
   if (!Array.isArray(o.parts) || o.parts.length !== 3 || !o.parts.every(p => p === null || int(p, 0, 100))) return null;
-  if (o.weak !== undefined && (typeof o.weak !== 'string' || !(o.weak in PRIORITY) || !int(o.weakN, 1, 99))) return null;
+  if (o.weak !== undefined && (typeof o.weak !== 'string' || !Object.hasOwn(PRIORITY, o.weak) || !int(o.weakN, 1, 99))) return null;
   if (o.weak === undefined && o.weakN !== undefined) return null;
   if (typeof o.done !== 'string' || o.done.length > 64 || !B64.test(o.done)) return null;
   try { fromB64(o.done); } catch { return null; }

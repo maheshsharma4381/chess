@@ -37,6 +37,8 @@ export function ClassApp({ store, appLang, hash, onLeave }: { store: Store; appL
 
   const commit = useCallback(async (next: ClassData, msg?: string) => {
     setData(next);
+    // Cleared first, so the same message twice is shown and announced again.
+    setToast('');
     try {
       await store.saveClass(next);
       if (!saved.current) { saved.current = true; void navigator.storage?.persist?.().catch(() => false); }
@@ -46,11 +48,14 @@ export function ClassApp({ store, appLang, hash, onLeave }: { store: Store; appL
 
   // A card from a link: read it once, take it out of the address bar, then add it.
   useEffect(() => {
-    if (hash.kind !== 'card' || data === undefined) return;
+    // Once the address is back to the class, the same link may be opened again and counts again.
+    if (hash.kind !== 'card') { seen.current = ''; return; }
+    if (data === undefined) return;
+    // Always out of the address bar, even when the same link is opened again in this tab.
     const raw = location.hash;
-    if (seen.current === raw) return;
+    if (raw.startsWith('#card=')) location.replace('#class');
+    if (seen.current === raw || !raw.startsWith('#card=')) return;
     seen.current = raw;
-    location.replace('#class');
     if (!hash.card) { setToast(tr('ui.klass.bad')); return; }
     if (data === null) { setToast(tr('ui.klass.loadFail')); return; }
     const next = copy(data), r = addCard(next, hash.card, undefined, now);
@@ -58,6 +63,7 @@ export function ClassApp({ store, appLang, hash, onLeave }: { store: Store; appL
     if (r === 'new') { setPending(hash.card); setToast(''); }
     else if (r === 'old') setToast(tr('ui.klass.old'));
     else if (r === 'full') setToast(tr('ui.klass.full'));
+    else if (r === 'future') setToast(tr('ui.klass.bad'));
     else void commit(next, tr('ui.klass.added', { name }));
   }, [hash, data, now, tr, commit]);
 
@@ -69,6 +75,7 @@ export function ClassApp({ store, appLang, hash, onLeave }: { store: Store; appL
     const next = copy(data), r = addCard(next, pending, n, now);
     setPending(null);
     if (r === 'full') setToast(tr('ui.klass.full'));
+    else if (r === 'future') setToast(tr('ui.klass.bad'));
     else void commit(next, tr('ui.klass.added', { name: n }));
   };
 
