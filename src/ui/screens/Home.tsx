@@ -65,7 +65,7 @@ export function Home() {
               <li key={i}>
                 <button data-st={st} aria-current={st === 'now' ? 'step' : undefined} onClick={() => run(x)}
                   aria-busy={x.kind === 'practice' && x.via === 'theme' && busy === x.theme} disabled={!!busy}>
-                  <span className="mark" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
+                  <span className="pmark" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
                   <span className="txt">
                     <strong>{title(x)}</strong>
                     <small>{x.done ? tr('ui.plan.doneTag') : tr('ui.plan.min', { m: x.minutes })}</small>

@@ -291,9 +291,9 @@ label { font-weight: 600 }
 .plan button { width: 100%; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px; min-height: 64px; font-weight: 400; background: #2a1d16; border: 2px solid #4a3a2e; border-radius: 14px }
 .plan button[data-st=now] { border-color: var(--gold) }
 .plan button[data-st=done] { opacity: .75 }
-.plan .mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #7d6552; font-weight: 700; font-size: 15px }
-.plan [data-st=now] .mark { border-color: var(--gold); color: var(--gold) }
-.plan [data-st=done] .mark { background: #2f9e6e; border-color: #2f9e6e; color: #fff }
+.plan .pmark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #7d6552; color: var(--ink); font-weight: 700; font-size: 15px }
+.plan [data-st=now] .pmark { border-color: var(--gold); color: var(--gold) }
+.plan [data-st=done] .pmark { background: #2f9e6e; border-color: #2f9e6e; color: #fff }
 .plan .txt { display: grid } .plan strong { font-weight: 600 } .plan small { color: var(--soft); font-size: 14px }
 .plan [role=alert] { margin: 6px 4px 0; color: var(--talk); font-size: 15px }
 .main.wide { width: 100%; min-height: 56px; font-size: 18px }
