@@ -135,6 +135,9 @@ export class Session {
   private piece(type: string) { return pieceWord(type, this.lang); }
   private sync() { this.fen = this.g.fen(); }
   private get friend() { return this.opts.mode === 'friend'; }
+  get isFriend() { return this.friend; }
+  get turn(): Color { return this.g.turn(); }
+  get over() { return this.g.isGameOver(); }
   /** Which side is at the bottom of the board. */
   get view(): Color { return this.friend && !this.opts.flip ? 'w' : this.side; }
   private mark(m: Move) {

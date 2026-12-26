@@ -15,6 +15,7 @@
     "fixed10": { "name": "Mistake fixer", "how": "Fix 10 of your mistakes." }
   },
   "ui": {
+    "coach": {"yourMove": "Your move", "thinking": "Thinking…", "whiteMove": "White to move", "blackMove": "Black to move", "speak": "Speak", "type": "Type", "face": "Coach"},
     "review": "Game review",
     "pastGames": "Past games",
     "noGames": "No finished games yet. Play one and it will show here.",
