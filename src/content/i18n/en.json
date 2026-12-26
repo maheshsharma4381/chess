@@ -12,7 +12,9 @@
     "puzzles10": { "name": "Puzzle fan", "how": "Solve 10 puzzles." },
     "puzzles100": { "name": "Puzzle master", "how": "Solve 100 puzzles." },
     "streak7": { "name": "Seven-day streak", "how": "Practise 7 days in a row." },
-    "fixed10": { "name": "Mistake fixer", "how": "Fix 10 of your mistakes." }
+    "fixed10": { "name": "Mistake fixer", "how": "Fix 10 of your mistakes." },
+    "rush10": { "name": "Quick thinker", "how": "Solve 10 puzzles in one Puzzle Rush." },
+    "rush20": { "name": "Lightning", "how": "Solve 20 puzzles in one Puzzle Rush." }
   },
   "ui": {
     "coach": {"yourMove": "Your move", "thinking": "Thinking…", "whiteMove": "White to move", "blackMove": "Black to move", "speak": "Speak", "type": "Type", "face": "Coach"},

@@ -14,7 +14,7 @@ export const fresh = (): AppState => ({
   wood: 'green', set: 'matte', look: 1, done: {}, slips: [], log: {}, skill: {}, game: null, games: [],
   puzzles: { rating: 800, solved: 0, tried: 0, seen: [] },
   rating: { value: 400, games: 0, history: [] }, xp: 0, badges: {}, wins: [0, 0, 0, 0],
-  board3d: true, sounds: true, noHelp: false, tips: []
+  board3d: true, sounds: true, noHelp: false, tips: [], rush: { best: 0, runs: 0 }
 });
 
 /** Rebuild a state from anything saved earlier, keeping defaults for missing fields. */
@@ -24,7 +24,7 @@ export function restore(saved: unknown): AppState {
   const s = { ...(saved as Partial<AppState>) };
   // Profiles from before the matte set still on the old untouched default look move to the new one, once.
   if (s.look === undefined && s.set === 'chessnut' && s.wood === 'walnut') { s.set = 'matte'; s.wood = 'green'; }
-  return { ...base, ...s, puzzles: { ...base.puzzles, ...(s.puzzles || {}) }, rating: { ...base.rating, ...(s.rating || {}) } };
+  return { ...base, ...s, puzzles: { ...base.puzzles, ...(s.puzzles || {}) }, rating: { ...base.rating, ...(s.rating || {}) }, rush: { ...base.rush, ...(s.rush || {}) } };
 }
 
 export const order = (s: AppState): string[] => {

@@ -120,4 +120,6 @@ export interface AppState extends Settings {
   wins: number[];
   /** One-time tips already seen, e.g. 'speak'. */
   tips: string[];
+  /** Puzzle Rush: the most puzzles solved in one run, and how many runs. */
+  rush: { best: number; runs: number };
 }

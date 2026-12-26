@@ -78,7 +78,7 @@ export function AvatarPicker({ value, onPick }: { value: Look; onPick(a: Look): 
 
 const BADGE_PIECE: Record<string, string> = {
   firstLesson: 'wp', basics: 'wn', opening: 'wb', middlegame: 'wr', endgame: 'wk', firstWin: 'wq', beatMedium: 'bn',
-  beatHard: 'br', beatFull: 'bk', puzzles10: 'bb', puzzles100: 'bq', streak7: 'bp', fixed10: 'wn'
+  beatHard: 'br', beatFull: 'bk', puzzles10: 'bb', puzzles100: 'bq', streak7: 'bp', fixed10: 'wn', rush10: 'wb', rush20: 'bn'
 };
 
 /** A medal drawn for this app, with a piece on it; dimmed until it is earned. */

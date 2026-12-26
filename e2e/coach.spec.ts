@@ -191,7 +191,7 @@ test('profile fits in about two screens and hides what is empty', async ({ page 
   await expect(page.getByRole('heading', { name: 'इस हफ़्ते' })).toBeVisible();
   await expect(page.locator('.badges li').first()).toBeHidden();
   await openRow(page, 'सारे बैज');
-  await expect(page.locator('.badges li')).toHaveCount(13);
+  await expect(page.locator('.badges li')).toHaveCount(15);
   await expect(page.locator('.badges li').first()).toBeVisible();
   await openRow(page, 'मम्मी');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
