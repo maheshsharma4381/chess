@@ -16,10 +16,10 @@ test('a mate in 1 puzzle: the opponent moves, the learner mates, the level goes 
 
   await tab(page, 'पहेली').click();
   // A theme that is not available shows a clear message
-  await page.getByRole('button', { name: 'फोर्क' }).click();
+  await page.getByRole('button', { name: 'फोर्क', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
 
-  await page.getByRole('button', { name: 'एक चाल में मात' }).click();
+  await page.getByRole('button', { name: 'एक चाल में मात', exact: true }).click();
   await piece(page, 'a6', 'bp'); // the opponent's move from the puzzle
   await move(page, 'h5', 'f7');
   await expect(page.locator('h1')).toHaveText('पहेली हल हो गई', { timeout: 15_000 });
@@ -61,7 +61,7 @@ test('a puzzle file that arrives after the child has left the tab does not open 
   await page.keyboard.press('Escape');
 
   await tab(page, 'पहेली').click();
-  await page.getByRole('button', { name: 'फोर्क' }).click();
+  await page.getByRole('button', { name: 'फोर्क', exact: true }).click();
   await tab(page, 'सीखो').click();
   await onTab(page, 'सीखो');
   const arrived = page.waitForResponse('**/puzzles/fork.json');
