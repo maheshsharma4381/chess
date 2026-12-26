@@ -259,7 +259,9 @@ export function App({ platform }: { platform: Platform }) {
 
   // A screen with nothing to show (a reload, or a typed address) is the home screen.
   const empty = (hash === 'board' && !session.active) || (hash === 'result' && !result) || (hash === 'review' && !(reviewId && gameById(s, reviewId)));
-  const route: Route = !loaded ? 'home' : !s.ready ? 'welcome' : empty ? 'home' : hash;
+  // Before set-up only the welcome shows, and the board for its placement test.
+  const testing = hash === 'board' && session.active && session.opts.mode === 'test';
+  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : 'welcome') : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;

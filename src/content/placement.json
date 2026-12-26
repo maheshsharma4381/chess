@@ -1,0 +1,62 @@
+[
+ [
+  "0acZr",
+  "r2qkbnr/p1pbpp1p/1p1P2p1/8/2B1P3/1Q3P1P/PP3P2/RNB1K2R b KQkq - 0 10",
+  [
+   "c7d6",
+   "c4f7"
+  ],
+  699,
+  "mateIn1"
+ ],
+ [
+  "0wHqq",
+  "r3k2r/pppbqpQp/1b6/1B1p4/3Pn3/8/PP3PPP/RNB2RK1 b kq - 0 12",
+  [
+   "d7b5",
+   "g7h8"
+  ],
+  897,
+  "hangingPiece"
+ ],
+ [
+  "02TQx",
+  "6k1/5pp1/7p/2N5/2R1N3/5nPK/5P1P/6r1 w - - 9 39",
+  [
+   "h3g4",
+   "f3e5"
+  ],
+  1100,
+  "fork"
+ ],
+ [
+  "0zGDV",
+  "2k4r/ppp1Qp1p/6b1/4P3/8/2P2N1P/P4qP1/K2R4 b - - 1 22",
+  [
+   "f2c2",
+   "e7d7"
+  ],
+  1246,
+  "backRankMate"
+ ],
+ [
+  "009BH",
+  "3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51",
+  [
+   "g8h8",
+   "e6h6"
+  ],
+  1400,
+  "pin"
+ ],
+ [
+  "08DmD",
+  "8/6pp/8/4p3/1Pk3PP/3p4/3K1P2/8 b - - 0 44",
+  [
+   "h7h6",
+   "b4b5"
+  ],
+  1600,
+  "pawnEndgame"
+ ]
+]

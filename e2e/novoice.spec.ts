@@ -12,6 +12,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('.lead')).toContainText('computer program');
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'I know my level', exact: true }).click();
   await page.locator('.opts button').nth(1).click();
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start the first lesson', exact: true }).click();

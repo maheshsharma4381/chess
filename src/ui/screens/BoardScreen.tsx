@@ -264,6 +264,8 @@ export function BoardScreen() {
         </button>
         <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
         <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
+        {/* The placement test: "not sure" passes a position on, counted as wrong (spec 2026-12-27, section 7). */}
+        {session.opts.mode === 'test' && <button disabled={session.busy} onClick={() => { stopTools(); session.skip(); }}>{tr('ui.dunno')}</button>}
         {tip && <button className="tip" onClick={tipSeen}>{tr('ui.tipSpeak')}</button>}
         <button className="mic" aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
           {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}

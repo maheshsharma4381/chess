@@ -24,7 +24,7 @@ async function clear(page: Page, a: string, b: string) {
   expect(apart, `${a} clear of ${b}`).toBe(true);
 }
 
-test('first open: two steps to the lesson board, hello spoken once', async ({ page }) => {
+test('first open: the level path to the lesson board, hello spoken once', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
@@ -34,6 +34,7 @@ test('first open: two steps to the lesson board, hello spoken once', async ({ pa
   await start.click();
   const hellos = async () => (await said(page)).filter(x => /कंप्यूटर प्रोग्राम/.test(x)).length;
   await expect.poll(hellos).toBe(1);
+  await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   const first = page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true });
   await expect(first).toBeDisabled();
   await page.locator('.opts button').first().click();

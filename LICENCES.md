@@ -24,6 +24,7 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | @capacitor-community/speech-recognition | Phone's own speech recogniser on Android | MIT | https://github.com/capacitor-community/speech-recognition |
 | Lichess chess-openings (`src/content/openings.json`) | Opening names and moves | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | Lichess puzzle database (`public/puzzles/*.json`) | Puzzles, 400 per theme | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Lichess puzzle database, six of the puzzles above (`src/content/placement.json`, built by `scripts/build-placement.ts`) | Placement test positions | CC0 1.0 | https://database.lichess.org/#puzzles |
 
 Development only (not shipped): Vite, Vitest, Playwright, TypeScript, fake-indexeddb, Capacitor CLI (MIT / Apache 2.0).
 

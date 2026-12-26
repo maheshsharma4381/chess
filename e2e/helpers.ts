@@ -91,9 +91,10 @@ export function watchErrors(page: Page): string[] {
   return errs;
 }
 
-/** First open in two steps: Start, a level card (0 beginner .. 3 expert), then the first lesson. */
+/** First open by the "I know my level" path: Start, that link, a level card (0 beginner .. 3 expert), then the first lesson. */
 export async function onboard(page: Page, level = 0) {
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   await page.locator('.opts button').nth(level).click();
   await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
 }

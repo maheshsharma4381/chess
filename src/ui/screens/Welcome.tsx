@@ -3,9 +3,12 @@ import { LANGS, type Lang } from '../../core/types.ts';
 import { today } from '../../core/srs.ts';
 import { classFor } from '../../core/klass.ts';
 import { START_RATING } from '../../core/rating.ts';
+import { PLACEMENT, placementFrom } from '../../core/placement.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachFace } from '../CoachFace.tsx';
+
+const STAGES = ['basics', 'opening', 'middlegame', 'endgame'];
 
 export const LANG_NAME: Record<Lang, string> = { hi: 'हिंदी', en: 'English' };
 
@@ -24,8 +27,10 @@ export function useTestVoice() {
 }
 
 export function Welcome() {
-  const { s, lang, tr, update, start, voice, me, profiles, editProfile, cancelAdd } = useApp();
-  const [step, setStep] = useState(0);
+  const { s, lang, tr, update, start, voice, me, profiles, editProfile, cancelAdd, result } = useApp();
+  // The placement test's result comes back here; leaving the test comes back to the choice.
+  const tested = result?.kind === 'test' ? result.right : null;
+  const [step, setStep] = useState<0 | 'choice' | 'level' | 'placed'>(tested ? 'placed' : s.greeted ? 'choice' : 0);
   const [pick, setPick] = useState<number | null>(null);
   const levels = raw<{ t: string; n: string }[]>(lang, 'ui.levels');
   const why = raw<string[]>(lang, 'ui.wlc.why');
@@ -33,22 +38,31 @@ export function Welcome() {
     // A tap is a user gesture, so the browser lets the coach speak here (PRD 13: it says it is a computer program).
     voice.stop(); void voice.speak(t(lang, 'coach.hello'), { lang, rate: s.rate }).catch(() => {});
     update(x => { x.greeted = true; });
-    setStep(1);
+    setStep('choice');
+  };
+  /** A fun name, set up, and the first class's learn step, so finishing that lesson moves the class on. */
+  const firstClass = (set: (x: typeof s) => void) => {
+    const used = profiles.list.map(p => p.name), free = raw<string[]>(lang, 'ui.funNames').filter(n => !used.includes(n));
+    editProfile(me.id, free[Math.floor(Math.random() * free.length)] ?? me.name, me.avatar);
+    let id = '';
+    update(x => { set(x); x.ready = true; delete x.cls; id = classFor(x, today()).id; });
+    start({ mode: 'learn', id, cls: 'learn' });
   };
   const begin = () => {
     if (pick === null) return;
     const i = pick, expert = i === 3;
-    const used = profiles.list.map(p => p.name), free = raw<string[]>(lang, 'ui.funNames').filter(n => !used.includes(n));
-    editProfile(me.id, free[Math.floor(Math.random() * free.length)] ?? me.name, me.avatar);
-    let id = '';
-    update(x => {
+    firstClass(x => {
       x.start = i; x.level = Math.min(i, 3); x.talk = expert ? 'less' : 'normal'; x.noHelp = expert;
       if (!x.rating.games) x.rating.value = START_RATING[i]!;
-      // The first lesson is the first class's learn step, so finishing it moves that class on.
-      x.ready = true; delete x.cls; id = classFor(x, today()).id;
     });
-    start({ mode: 'learn', id, cls: 'learn' });
   };
+  const placed = tested && placementFrom(tested);
+  // The test sets where to start; "no help" is left for the learner to turn on in Play.
+  const fromTest = () => placed && firstClass(x => {
+    x.start = placed.start; x.level = placed.level; x.talk = placed.talk;
+    if (!x.puzzles.tried) x.puzzles.rating = placed.pz;
+    if (!x.rating.games) x.rating.value = START_RATING[placed.level]!;
+  });
   const cancel = cancelAdd && <button type="button" className="plain" onClick={() => void cancelAdd()}>{tr('ui.cancelAdd')}</button>;
   return (
     <main id="main" className="page wlc">
@@ -66,9 +80,35 @@ export function Welcome() {
           {cancel}
         </div>
       </>}
-      {step === 1 && <>
+      {step === 'choice' && <>
         <div className="wlc-top">
           <button className="plain" onClick={() => setStep(0)} aria-label={tr('ui.back')}>←</button>
+          <span className="dots" aria-hidden="true"><i /><i className="on" /></span>
+        </div>
+        <div className="say">
+          <CoachFace state="" label={tr('ui.coach.face')} />
+          <p className="bubble">{tr('ui.wlc.testQ')}</p>
+        </div>
+        <div className="wlc-end">
+          <button className="main" onClick={() => start({ mode: 'test', test: PLACEMENT })}>{tr('ui.wlc.testGo')}</button>
+          <button className="plain" onClick={() => setStep('level')}>{tr('ui.wlc.know')}</button>
+          {cancel}
+        </div>
+      </>}
+      {step === 'placed' && placed && <>
+        <div className="say">
+          <CoachFace state="" label={tr('ui.coach.face')} />
+          <h1 className="bubble">{tr('ui.wlc.placed', { stage: tr('ui.stages.' + STAGES[placed.start]) })}</h1>
+        </div>
+        <p className="lead">{tr('ui.wlc.placedN', { n: tested.filter(Boolean).length })}</p>
+        <div className="wlc-end">
+          <button className="main" onClick={fromTest}>{tr('ui.wlc.firstClass')}</button>
+          <button className="plain" onClick={() => setStep('level')}>{tr('ui.wlc.know')}</button>
+        </div>
+      </>}
+      {step === 'level' && <>
+        <div className="wlc-top">
+          <button className="plain" onClick={() => setStep('choice')} aria-label={tr('ui.back')}>←</button>
           <span className="dots" aria-hidden="true"><i /><i className="on" /></span>
         </div>
         <div className="say">
