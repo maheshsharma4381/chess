@@ -139,7 +139,7 @@
     "few": "Not enough moves yet",
     "rep": "Send a report to parents",
     "repN": "This is the full text that will be sent.",
-    "card": {"msg": "♞ My Chess Coach card for this week\n{act} days · {les} lessons · {gam} games · {fix} mistakes fixed\n{weakLine}Puzzle rating {pz}\n\nOpen to add me to your class:\n{link}", "weakLine": "Weakest part: {part}\n"},
+    "card": {"msg": "♞ My Chess Coach card for this week\n{act} days · {les} lessons · {gam} games · {fix} mistakes fixed\n{weakLine}Puzzle rating {pz}\n\nOpen to add me to your class:\n{link}", "weakLine": "Weakest part: {part}\n", "title": "Send to your coach", "head": "This week's card", "weakPart": "Weakest part", "lessons": "Lessons", "weakRow": "Repeated mistake (in {n} games):", "private": "The card holds no name, phone number, age or voice."},
     "copy": "Copy",
     "copied": "Copied",
     "wa": "Send on WhatsApp",

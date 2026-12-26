@@ -6,6 +6,7 @@ import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
+import { CoachCard } from './CoachCard.tsx';
 import { Avatar, AvatarPicker, BadgeIcon, Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
@@ -192,6 +193,7 @@ export function Profile() {
       {s.puzzles.tried > 0 && <Fold title={tr('ui.puzzleRating')}><strong className="big">{s.puzzles.rating}</strong></Fold>}
       <Fold title={tr('ui.skill')}><Skills /></Fold>
       <Fold title={tr('ui.rep')}><ParentReport /></Fold>
+      <Fold title={tr('ui.card.title')}><CoachCard /></Fold>
       <Fold title={tr('ui.profiles')}>
         <ul className="list people">
           {profiles.list.map(p => (

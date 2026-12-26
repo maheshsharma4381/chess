@@ -92,7 +92,7 @@ dd { margin: 0; font: 700 44px/1 "Baloo 2", sans-serif }
 .bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 52px; gap: 12px; align-items: center }
 .bar div { background: #4a2e1e; border-radius: 5px; height: 18px; overflow: hidden } .bar b { display: block; height: 100%; background: var(--gold) }
 .bar em { font-style: normal; color: var(--soft); grid-column: 2/4 }
-.rep { background: #33211690; color: var(--ink) !important; padding: 14px 16px; border-radius: 8px; white-space: pre-wrap }
+.rep { background: #33211690; color: var(--ink) !important; padding: 14px 16px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere }
 .set { display: grid; gap: 10px; justify-items: start; padding: 18px 0; border-top: 1px solid #5a3a28 } .set h2 { font-size: 20px }
 .look { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; width: 100% }
 .look button { flex-direction: column; gap: 8px; padding: 10px 6px; justify-content: center; font-size: 15px }
@@ -370,3 +370,10 @@ label { font-weight: 600 }
 .week3.four { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .week3.four dd { order: -1 }
 @media (max-width: 700px) { .week3.four { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* Coach card (Profile → Send to your coach) */
+.ccard { background: #2c1b12; border: 1px solid #43291a; border-radius: 14px; padding: 14px; display: grid; gap: 10px }
+.ccard-who { display: flex; gap: 12px; align-items: center } .ccard-who strong { display: block; font-size: 18px } .ccard-who small { color: var(--soft) }
+.ccard-rows { margin: 0; display: grid; grid-template-columns: 1fr; border-radius: 0; overflow: visible }
+.ccard-rows div, .ccard-rows div:nth-child(n) { display: flex; flex-direction: row; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed #43291a; background: none; color: var(--ink) }
+.ccard-rows dt { color: var(--soft) } .ccard-rows dd { margin: 0; font: 600 17px/1.4 Mukta, sans-serif; text-align: right }
+.ccard-weak { margin: 0; line-height: 1.5 } .ccard-weak b { color: var(--gold) }
