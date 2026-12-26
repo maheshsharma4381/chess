@@ -145,15 +145,32 @@ Home -> Lesson -> Result -> next lesson, or play it from memory
 Port text from `T` in `prototype/site/app.js`. All text lives in one language file per language.
 
 ### 6.1 First open
-Three steps: language, level (new / knows the moves / plays often), how to talk to the coach with a "Hear the voice" button. Level sets the first stage (basics / opening / middlegame) and coach strength.
+Two steps, ending on the first lesson. Design: `docs/superpowers/specs/2026-12-26-coach-led-flow-design.md`.
+1. **Welcome:** the coach's face, what it does, three promise rows that say only what the code does, and a हिंदी | English switch. Tapping "शुरू करें" makes the coach say it is a computer program (PRD 13); without a voice the same words are on the screen.
+2. **Level:** new / knows the moves / plays often / plays well. Nothing is chosen at first, and "पहला सबक शुरू करें" waits for a choice. The level sets the first stage, the coach strength, how much the coach talks and the starting rating.
+
+No name is asked: a fun name and an avatar are given, and can be changed on Profile. The voice test is in Settings; the board shows a one-time tip for Speak.
 Accept: finished in under 30 seconds with no typing.
 
 ### 6.2 Home
-Today's lesson with its board and one main button; Play the coach (or Continue your game); My mistakes with a count; the learning path as four rows of board squares, one square per lesson, with stars. Puzzles and Openings appear as two more entries from Phase 3.
+Today's plan, built by `todayPlan` from the learner's own data:
+- **Coach line:** only a computed fact. The weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the plan is done, or that it is ready with its minutes.
+- **Three steps,** each with "about N minutes" and a done / now / later mark:
+  - the next lesson (left out when all are done)
+  - practice: My mistakes when due, else a puzzle on the theme of the reviewed weakness, else today's puzzle
+  - a game with the coach: "10 moves", or "continue your game" when one is saved
+- **One main button,** "अगला: {step}". A puzzle that cannot load passes it on to the next step. When all are done it offers another game, or resumes the saved one.
+- **Learning path line** to the Learn tab.
+
+The rating is on Profile, not on Home.
+Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and My mistakes.
 Accept: one main button per screen; every lesson can be opened, none is locked.
 
 ### 6.3 Board (the heart of the product)
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
+- In a lesson, a lesson bar above the board: the title, a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
+- The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
+- A one-time tip above Speak ("कुछ भी पूछना हो तो यहाँ दबाइए") shows on the first board visit of a profile. Tapping it, tapping Speak or the first move puts it away for good.
 - Speak or Space starts listening; a tap outside the board does nothing.
 - The edge of the board shows state: red = listening, gold = speaking, dim pulse = thinking.
 - Move by drag or by tap-tap. Legal squares show dots. Pawns promote to a queen; other pieces by voice.
@@ -190,7 +207,16 @@ Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, 
 Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.
 
 ### 6.8 Progress
-Days played, lessons, games, mistakes fixed for the last 7 days; share of good moves in opening, middlegame, endgame (shown only after 5 moves in that part); a report to copy or send on WhatsApp. The report text is shown in full before sending.
+Profile is short, on one page. At the top: the avatar, the name, the level with its points bar, and the change button. Then "इस हफ़्ते" (days, lessons, games) and the next badge to earn. Below are rows, closed until opened; a row with nothing in it is hidden:
+- all badges
+- past games
+- game rating
+- puzzle rating
+- which part is how strong
+- the report for parents
+- the profiles on this phone
+
+Settings is last. The parents' report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
 
 ### 6.9 Settings
 Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
