@@ -69,11 +69,11 @@ export function webListener(): Listener {
   return {
     async available() { return true; },
     listen(o) {
-      return new Promise(ok => {
+      return new Promise((ok, no) => {
         const r = new Ctor();
         cur = r;
         r.lang = LOCALE[o.lang] || o.lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
-        let heard = '', interim = '', quiet: ReturnType<typeof setTimeout> | undefined;
+        let heard = '', interim = '', refused = false, quiet: ReturnType<typeof setTimeout> | undefined;
         const end = () => { clearTimeout(quiet); clearTimeout(total); try { r.stop(); } catch { /* already stopped */ } };
         const later = () => { clearTimeout(quiet); quiet = setTimeout(end, SILENCE_MS); };
         const total = setTimeout(end, MAX_LISTEN_MS);
@@ -85,8 +85,10 @@ export function webListener(): Listener {
           }
           later();
         };
-        r.onerror = () => end();
-        r.onend = () => { clearTimeout(quiet); clearTimeout(total); if (cur === r) cur = null; ok((heard + ' ' + interim).replace(/\s+/g, ' ').trim()); };
+        r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') refused = true; end(); };
+        r.onend = () => { clearTimeout(quiet); clearTimeout(total); if (cur === r) cur = null;
+          if (refused) no(new Error('microphone not allowed')); else ok((heard + ' ' + interim).replace(/\s+/g, ' ').trim());
+        };
         quiet = setTimeout(end, SILENCE_MS + 3500);
         try { r.start(); } catch { ok(''); }
       });

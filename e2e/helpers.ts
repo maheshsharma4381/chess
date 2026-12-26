@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
 /** A fake voice and microphone, so tests can hear what the coach says and "speak" to it. */
-export async function fakeVoice(page: Page) {
-  await page.addInitScript(() => {
+export async function fakeVoice(page: Page, { refuse = false } = {}) {
+  await page.addInitScript(refuse => {
     const w = window as unknown as Record<string, unknown>;
-    w.said = [] as string[]; w.nextHeard = '';
+    w.said = [] as string[]; w.nextHeard = ''; w.listens = 0;
     const voices = [{ name: 'Test Hindi', lang: 'hi-IN', localService: true, default: true, voiceURI: 'hi' }, { name: 'Test English', lang: 'en-IN', localService: true, default: false, voiceURI: 'en' }];
     class U { text: string; onend?: () => void; constructor(t: string) { this.text = t; } }
     w.SpeechSynthesisUtterance = U;
@@ -17,8 +17,11 @@ export async function fakeVoice(page: Page) {
       }
     });
     class Rec {
-      onresult: ((e: unknown) => void) | null = null; onend: (() => void) | null = null; onerror = null;
+      onresult: ((e: unknown) => void) | null = null; onend: (() => void) | null = null; onerror: ((e: { error: string }) => void) | null = null;
       start() {
+        (w.listens as number)++;
+        // A refused microphone: the browser reports not-allowed, then ends.
+        if (refuse) { setTimeout(() => { this.onerror?.({ error: 'not-allowed' }); this.onend?.(); }, 20); return; }
         setTimeout(() => {
           const t = w.nextHeard as string;
           if (t) this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: t } }] });
@@ -28,7 +31,7 @@ export async function fakeVoice(page: Page) {
       stop() {} abort() {}
     }
     w.SpeechRecognition = Rec;
-  });
+  }, refuse);
 }
 
 /** No voice and no microphone at all: captions and a text box must take over (PRD 6.3). */

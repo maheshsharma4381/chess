@@ -69,15 +69,15 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
 
   await follows(page, 'h2', 'h7');
 
-  // The tip of a standing piece on the far rank pokes out above the board: a tap there is not "outside"
+  // A tap on the tip of a far-rank piece, above the board, does not open the microphone
   const far = (await page.locator('#board [data-s=e8]').boundingBox())!;
   await page.mouse.click(far.x + far.width / 2, far.y - 3);
-  await expect(page.locator('#tools')).toBeHidden();
+  await expect(page.locator('#game')).not.toHaveAttribute('data-s', 'hear');
 
   // Drop outside the board: the knight stays, and the mic does not open
   await drag(page, 'g1', { x: 5, y: 600 });
   await piece(page, 'g1', 'wn');
-  await expect(page.locator('#tools')).toBeHidden();
+  await expect(page.locator('#game')).not.toHaveAttribute('data-s', 'hear');
 
   await drag(page, 'e2', 'e4');
   await piece(page, 'e4', 'wp');

@@ -859,3 +859,32 @@ describe('a try from a review: graded only when the mistake is due', () => {
     expect(x.results).toHaveLength(1);
   });
 });
+
+describe('the words under the board (PRD 6.3)', () => {
+  test('a new game starts with nothing left over from the last screen', async () => {
+    const { s, said } = setup();
+    await s.begin({ mode: 'learn', id: 'rook' });
+    expect(s.caption).not.toBe('');
+    const n = said.length;
+    await s.begin({ mode: 'friend' });
+    expect(['', ...said.slice(n)]).toContain(s.caption);
+  });
+
+  test('a move clears the words about the position before it', async () => {
+    const { s, said } = setup();
+    await s.begin({ mode: 'friend' });
+    await s.say('पुरानी बात।');
+    const n = said.length;
+    await s.play('e2', 'e4');
+    expect(['', ...said.slice(n)]).toContain(s.caption);
+  });
+
+  test("the player's own question never shows as the coach's words", async () => {
+    const { s } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'free' });
+    const asked = s.hear('what is the threat');
+    expect(s.caption).not.toBe('what is the threat');
+    await asked;
+    expect(s.caption).not.toBe('what is the threat');
+  });
+});

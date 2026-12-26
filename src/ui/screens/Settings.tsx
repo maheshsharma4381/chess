@@ -53,7 +53,6 @@ export function Settings() {
         {seg("rate", [0.8, 1, 1.2], raw(lang, 'ui.rates'), tr('ui.rate'))}
         <button onClick={test}>{tr('ui.hear')}</button>
       </Row>
-      <Row title={tr('ui.cap')} id="s-cap">{seg("captions", [false, true], yes, tr('ui.cap'))}</Row>
       <Row title={tr('ui.adapt')} id="s-adapt" note={tr('ui.adaptN')}>{seg("adapt", [false, true], yes, tr('ui.adapt'))}</Row>
       <Row title={tr('ui.wood')} id="s-wood">{swatch('wood', WOODS, v => tr('ui.woods.' + v))}</Row>
       <Row title={tr('ui.sets')} id="s-sets">{swatch('set', SETS, v => tr('ui.setn.' + v))}</Row>

@@ -15,9 +15,8 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start' }).click();
 
-  // The coach's words appear as a caption under the board
+  // The coach's words appear under the board
   await piece(page, 'e2', 'wp');
-  await expect(page.locator('#cap')).not.toHaveClass(/quiet/);
   await expect(page.locator('#cap')).toContainText(/chess coach/i, { timeout: 15_000 });
   await noOverflow(page);
 
@@ -31,10 +30,9 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await piece(page, 'e4', 'wp');
   await expect(page.locator('#board [data-s=e4]')).toHaveAttribute('aria-label', /e4, white pawn/);
 
-  // Touch outside: a text box, then a typed question
-  await page.mouse.click(4, 30);
+  // With no microphone the Speak button reads Type and opens a text box, then a typed question
+  await page.locator('#tools').getByRole('button', { name: 'Type', exact: true }).click();
   await expect(page.locator('#txt')).toBeVisible();
-  await expect(page.locator('#tools')).toBeVisible();
   await page.locator('#txt').fill('what is the threat');
   await page.keyboard.press('Enter');
   await expect(page.locator('#txt')).toBeHidden();
@@ -42,7 +40,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
 
   // In the box, Escape only closes it; the box gives up focus, so the next Escape goes back to the tab the lesson
   // was opened from: Home
-  await page.mouse.click(4, 30);
+  await page.locator('#tools').getByRole('button', { name: 'Type', exact: true }).click();
   await expect(page.locator('#txt')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#txt')).toBeHidden();

@@ -19,9 +19,9 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect.poll(() => lastSaid(page)).toContain('नमस्ते');
   await page.getByRole('button', { name: /शुरू/ }).click();
 
-  // Board screen shows only the board; the rook lesson
+  // Board screen: the board, the coach under it and its buttons; the rook lesson
   await piece(page, 'a1', 'wr');
-  await expect(page.locator('#tools')).toBeHidden();
+  await expect(page.locator('#tools')).toBeVisible();
   await expect(page.locator('nav.tabs')).toHaveCount(0);
   await expect.poll(async () => (await said(page)).join(' ')).toContain('ये रूक है');
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
@@ -94,9 +94,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await page.getByRole('button', { name: /गेम जारी रखो/ }).click();
   await piece(page, 'e4', 'wp');
 
-  // Touch outside the board: listening shows the tools
-  await page.mouse.click(6, 380);
-  await expect(page.locator('#tools')).toBeVisible();
+  // Home is always there, one tap
   await page.locator('#tools').getByRole('button', { name: 'वापस: होम', exact: true }).click();
   await expect(page.getByRole('button', { name: /गेम जारी रखो/ })).toBeVisible();
 
