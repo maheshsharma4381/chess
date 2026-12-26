@@ -4,7 +4,7 @@
   --bg: #21140d; --room: #16100d; --light: #e2c08f; --dark: #8d5a3a; --ink: #f6e9d6; --soft: #cdb79c;
   --gold: #f2b41a; --deep: #21140d; --hear: #ff5a4d; --talk: #ffd9a0; --pad: max(16px, calc(50vw - 540px));
 }
-[data-wood=blue] { --light: #d6dee8; --dark: #54779c } [data-wood=green] { --light: #e8ead2; --dark: #5f8a58 }
+[data-wood=blue] { --light: #d6dee8; --dark: #54779c } [data-wood=green] { --light: #eeeed6; --dark: #6e9452 }
 [data-wood=walnut] { --light: #e2c08f; --dark: #8d5a3a } [data-wood=dark] { --light: #b98a5e; --dark: #5b3422 }
 [data-wood=marble] { --light: #eceae6; --dark: #8f9296 } [data-wood=purple] { --light: #e6def0; --dark: #8468a8 }
 [data-wood=pink] { --light: #fbe3e4; --dark: #c9788a } [data-wood=night] { --light: #8a97a8; --dark: #3f4b5c }
@@ -113,6 +113,8 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 /* Board screen (PRD 6.3): only the board */
 #game { display: grid; place-items: center; height: 100dvh; padding: 56px 20px 76px }
 #stage { position: relative; width: min(100vw - 40px, 100dvh - 132px, 900px); aspect-ratio: 1 }
+/* Whole pixels per square, so thin piece outlines look the same on every square. Older browsers keep the line above. */
+#stage { width: round(down, min(100vw - 40px, 100dvh - 132px, 900px), 8px) }
 #plane { position: absolute; inset: 0 }
 #board { position: absolute; inset: 0; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 6px; overflow: hidden }
 #ring { position: absolute; inset: -9px; border-radius: 13px; border: 4px solid transparent; pointer-events: none; transition: border-color .25s }

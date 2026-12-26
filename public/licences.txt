@@ -1,6 +1,7 @@
 Stockfish.js 19 (GPLv3), source: https://github.com/nmrugg/stockfish.js
 chess.js 1.4.0 (BSD-2-Clause), Jeff Hlywa: https://github.com/jhlywa/chess.js
 Chess pieces (from https://github.com/lichess-org/lila/tree/master/public/piece):
+  Matte: king, queen and bishop from MPChess by Maxime Chupin, GPLv3+; knight head from Classic (cburnett); pawn, rook and look drawn for this app
   Classic (cburnett): Colin M.L. Burnett, GPLv2+
   Chessnut: Alexis Luengas, Apache 2.0
   Fantasy, Celtic, Spatial: Maurizio Monge, MIT

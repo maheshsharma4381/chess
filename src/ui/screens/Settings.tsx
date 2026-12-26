@@ -6,7 +6,7 @@ import { Page, Seg } from '../bits.tsx';
 import { LangButtons, useTestVoice } from './Welcome.tsx';
 
 const WOODS: Wood[] = ['walnut', 'blue', 'green', 'dark', 'marble', 'purple', 'pink', 'night'];
-const SETS: PieceSet[] = ['chessnut', 'fantasy', 'celtic', 'spatial', 'rhosgfx', 'cburnett'];
+const SETS: PieceSet[] = ['matte', 'chessnut', 'fantasy', 'celtic', 'spatial', 'rhosgfx', 'cburnett'];
 
 function Row({ title, id, note, children }: { title: string; id: string; note?: string; children: ReactNode }) {
   return <section className="set" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}{note && <p>{note}</p>}</section>;

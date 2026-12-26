@@ -75,7 +75,7 @@ export interface GameRecord {
 export interface GameRating { value: number; games: number; history: { d: number; r: number }[] }
 
 export type Wood = 'walnut' | 'blue' | 'green' | 'dark' | 'marble' | 'purple' | 'pink' | 'night';
-export type PieceSet = 'chessnut' | 'fantasy' | 'celtic' | 'spatial' | 'rhosgfx' | 'cburnett';
+export type PieceSet = 'matte' | 'chessnut' | 'fantasy' | 'celtic' | 'spatial' | 'rhosgfx' | 'cburnett';
 
 export interface Settings {
   lang: Lang;
@@ -88,6 +88,8 @@ export interface Settings {
   adapt: boolean;
   wood: Wood;
   set: PieceSet;
+  /** Version of the default board look; a profile saved before 1 still had Chessnut on walnut as its default. */
+  look: number;
   board3d: boolean;
   sounds: boolean;
   /** Play without help. */

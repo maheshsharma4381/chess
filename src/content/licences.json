@@ -2,6 +2,7 @@
   ["Stockfish.js 19 lite", "GPLv3", "https://github.com/nmrugg/stockfish.js"],
   ["chess.js", "BSD-2-Clause", "https://github.com/jhlywa/chess.js"],
   ["React, React DOM", "MIT", "https://github.com/facebook/react"],
+  ["Matte pieces: MPChess (Maxime Chupin) and a Cburnett knight head", "GPLv3+ and GPLv2+", "https://github.com/lichess-org/lila/tree/master/public/piece/mpchess"],
   ["Chessnut pieces, Alexis Luengas", "Apache 2.0", "https://github.com/lichess-org/lila/tree/master/public/piece/chessnut"],
   ["Fantasy, Celtic, Spatial pieces, Maurizio Monge", "MIT", "https://github.com/lichess-org/lila/tree/master/public/piece"],
   ["RhosGFX pieces", "CC0 1.0", "https://github.com/lichess-org/lila/tree/master/public/piece/rhosgfx"],
