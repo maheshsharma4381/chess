@@ -489,3 +489,4 @@ ul.cards { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-t
 .pcard.big p { margin: 0; font-size: 17px; line-height: 1.5 }
 .pcard.big.boss p { color: #e3e8f0 }
 .pcard.big .main { margin-top: 6px; min-width: 9em }
+#lessonbar.gamebar h2::first-letter { text-transform: uppercase }

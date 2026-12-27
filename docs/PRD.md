@@ -175,6 +175,7 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 - In a lesson, a lesson bar above the board: the title ("{idea} · {step}" in a class step), a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
 - The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
 - In a Puzzle Rush (6.6), a rush bar in the lesson bar's place: time left, score, and three hearts for the mistakes left. Hint and Take back are hidden during a run.
+- In a game from खेल का मैदान (6.6a), a game bar in the lesson bar's place: the game's name and level, its count (moves, time or score) and its stars; a boss bar is dark. In timed games Hint and Take back are hidden.
 - A one-time tip above Speak ("कुछ भी पूछना हो तो यहाँ दबाइए") shows on the first board visit of a profile. Tapping it, tapping Speak or the first move puts it away for good.
 - Speak or Space starts listening; a tap outside the board does nothing.
 - The edge of the board shows state: red = listening, gold = speaking, dim pulse = thinking.
@@ -185,6 +186,8 @@ Accept: works at 360 px width; every square is reachable by keyboard and has a s
 
 ### 6.4 Result
 After a class step the main button is "आगे: {next step}" and the second is "क्लास पर वापस". Lesson: stars (3 = no slips, 2 = one or two, 1 = more), the key idea in one or two sentences, next step. Game: win, loss or draw, the rating change, new badges and the buttons. A finished coach or friend game has a large "गेम रिव्यू" / "Game review" button (6.5a); the review does not start by itself. It replaces the earlier six small mistake boards.
+
+A game from खेल का मैदान (6.6a): large amber stars (none on a lost boss), a line with the count, the XP gained, new badges, and a "नया पत्ता" card when a card was just earned. The main button is "अगला स्तर" when a next level has just opened, otherwise "फिर से"; the second is "खेल का मैदान". Confetti when a level or round first reaches 3 stars or on a boss's first win, never under reduced motion. A lesson result also shows "नया पत्ता" the first time the lesson is finished.
 
 ### 6.5 Mistake notebook (गलती की कॉपी)
 The first row on Me. Every saved mistake with a mini board (the move played in coral, the better move in teal), "आपने: … · बेहतर: …", and when it comes back ("आज", or "{n} दिन में फिर" with "{box}/5 सही"). Chips filter by part of the game. The main button "आज की {n} दोहराइए" runs the due positions one after another; the coach confirms or gives a hint. Retired mistakes are counted at the end. Spec 2026-12-27 section 8.
@@ -215,12 +218,23 @@ Themes: mate in 1, mate in 2, fork, pin, skewer, hanging piece, back rank mate, 
 - The result shows the score and the record (kept on the device); a new record gets a short confetti burst, never under reduced motion. Leaving mid-run ends it with no result.
 - Badges: 10 and 20 in one run.
 
+### 6.6a खेल का मैदान (fun games)
+Full design: `docs/superpowers/specs/2026-12-27-fun-games-design.md`. A tile on Learn opens the Games page: four short games, a boss for each stage, and "मेरे पत्ते · {n} / 48". The rules live in `src/core/fun/`; the board screen, coach strip, voice and result are the usual ones. Nothing leaves the device.
+- **तारे बटोरो / Star hunt:** one piece (rook, bishop, knight, queen), stars and rocks; collect every star in the fewest moves. 10 seeded levels per piece, par from 2 to 9; par or fewer gives 3 stars, par + 2 gives 2, more gives 1. The next level opens on any stars. Take back gives the star back. No engine.
+- **प्यादों की दौड़ / Pawn race:** pawns only, learner white. First to the last rank, or taking every enemy pawn, or leaving the other side without a move, wins. Three levels (3, 5, 8 pawns), the coach a small minimax in core, not Stockfish. One star per level won.
+- **मुफ़्त का माल / Free piece:** 60 seconds of hanging-piece puzzles rated up to 1200 whose answer is a capture, easiest first, no lives. 8 right gives 3 stars, 5 gives 2, 2 gives 1; the best is kept. 2 XP per right answer.
+- **राजा बचाओ / Save the king:** 10 seeded check positions; the coach asks one way out (move the king, block, take the checker). Another way counts as a mistake and resets. Up to 1 mistake gives 3 stars, up to 3 gives 2. Opens after the `check` lesson.
+- **Bosses (बॉस):** one per stage, opened when every lesson of the stage has stars. Basics: K+Q mate in 15 moves. Opening: a level-1 game against the coach, judged after its reply to move 10 (develop, castle, material). Middlegame: fork, pin and discovered attack puzzles rated 1000 to 1300 with no wrong move. Endgame: K+R mate in 25 moves. Hints yes, take back no, no easing. A boss is not a real game: no rating, game list, notebook entry or game XP. The first win gives 50 XP, a badge and a card; later wins give 10 XP.
+- **Day credit:** every finished level, round or boss attempt counts in the day's log, so it keeps the streak; it is not a lesson, game or puzzle.
+- **मेरे पत्ते / My cards:** 48 cards (40 lessons, 4 games, 4 bosses), worked out from the saved state, never stored. Two across at 360 px. An earned card opens large; a locked card says how to earn it and reads as "बंद, {how}".
+Accept: works at 360 px; every control reachable by keyboard with a label; an old profile with no games record loads unchanged.
+
 ### 6.7 Openings explorer (Phase 3)
 Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.
 
 ### 6.8 Progress
 Profile is short, on one page. At the top: the avatar, the name, the level with its points bar, and the change button. Then "इस हफ़्ते" (days, lessons, games) and the next badge to earn. Below are rows, closed until opened; a row with nothing in it is hidden:
-- all badges
+- all badges, including the four boss badges (6.6a)
 - past games
 - game rating
 - puzzle rating
