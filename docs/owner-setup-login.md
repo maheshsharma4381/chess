@@ -1,7 +1,9 @@
 # Login chalu karne ke liye aapke kaam (owner setup)
 
 Database, security rules aur "account mitaiye" function pehle se "chess" project mein lag chuke hain.
-Ab ye 5 kaam bache hain. Inme se 1, 3 aur 4 mein ek secret (password jaisi cheez) aata hai: use sirf Supabase mein khud paste kariye, chat mein mat bhejiye.
+Ab ye 5 kaam bache hain. Inme se 1 aur 4 mein ek secret (password jaisi cheez) aata hai: use sirf Supabase mein khud paste kariye, chat mein mat bhejiye.
+
+**Abhi ki sthiti (28 Dec 2026):** step 2 ho gaya hai, aur Email OTP Length 6 kar di gayi hai. Step 3 ke templates Supabase tabhi badalne deta hai jab custom SMTP (step 4) laga ho, isliye pehle step 4 kariye, phir step 3. Step 5 us GitHub account se hoga jiske paas repo ki Settings hain.
 
 Aapka project: **chess** (vms300406's Org), project ref `qmfcfxejneqoafiagqsm`.
 Project ka address: `https://qmfcfxejneqoafiagqsm.supabase.co`
@@ -27,7 +29,7 @@ Project ka address: `https://qmfcfxejneqoafiagqsm.supabase.co`
    - **Enable** on kariye
    - Client ID aur Client secret paste kariye → **Save**.
 
-## 2. Login ke baad wapas kahan aana hai (Redirect URLs)
+## 2. Login ke baad wapas kahan aana hai (Redirect URLs) — ho gaya
 
 Supabase → **Authentication → URL Configuration**
 - **Site URL:** `https://maheshsharma4381.github.io/chess/`
@@ -36,11 +38,13 @@ Supabase → **Authentication → URL Configuration**
   - `app.chesscoach.coach://login` (Android app ke liye)
 - **Save**.
 
-(Ye kaam aap kahenge to main bhi Chrome se kar sakta hoon; isme koi secret nahi hai.)
+(Ye 28 Dec 2026 ko laga diya gaya.)
 
 ## 3. Email par 6 ankon ka code (link nahi)
 
 App email par **code** maangta hai, link nahi. Isliye email ka text badalna hai.
+
+Dhyan dein: Supabase templates tabhi badalne deta hai jab step 4 (custom SMTP) laga ho. Usse pehle email mein sirf link jaata hai, code nahi, aur email se login nahi hoga.
 
 Supabase → **Authentication → Emails → Templates**. Do templates badalne hain: **Magic Link** aur **Confirm signup**.
 Dono mein:
@@ -54,7 +58,7 @@ Dono mein:
 <p>Your login code: <strong>{{ .Token }}</strong></p>
 ```
 
-**Save** dabaiye. Phir **Authentication → Sign In / Providers → Email** mein dekhiye ki **Email OTP Length** `6` ho.
+**Save** dabaiye. **Authentication → Sign In / Providers → Email** mein **Email OTP Length** `6` hona chahiye (ye 28 Dec 2026 ko 8 se 6 kar diya gaya; app 6 ank hi leta hai).
 
 ## 4. Sabko email jaaye (Brevo, muft)
 
