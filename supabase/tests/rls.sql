@@ -16,6 +16,11 @@ begin
   if to_regprocedure('public.coach_of(text)') is not null or to_regprocedure('public.owns_profile(text)') is not null then
     raise exception 'FAIL: the policy helpers are still callable through the API';
   end if;
+  -- Live data is refused from a profile in no class. Realtime keeps no message partitions until live is first used and
+  -- they cannot be made here, so the policy is read instead of tried; coach_of itself is tried below.
+  select count(*) into n from pg_policies where schemaname = 'realtime' and policyname = 'live: owner sends'
+    and with_check like '%private.coach_of(%) IS NOT NULL%';
+  if n <> 1 then raise exception 'FAIL: live data is taken from a profile in no class'; end if;
 
   insert into auth.users (id, aud, role, email) values
     (a, 'authenticated', 'authenticated', a || '@rls.test'),
@@ -147,9 +152,6 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', a::text, true);
   perform public.join_class(kcode, pa);
-  -- In the class: A's phone may put live data on its own channel.
-  perform set_config('realtime.topic', 'live:' || pa, true);
-  insert into realtime.messages (topic, extension, event, payload, private) values ('live:' || pa, 'presence', 'track', '{}', true);
 
   -- The coach: reads the summary and the member list, never the saved state; gives homework to A only and nudges A.
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
@@ -209,12 +211,6 @@ begin
   select count(*) into n from public.class_of_profile(pa);
   if n <> 1 then raise exception 'FAIL: class_of_profile'; end if;
   delete from public.members where profile_id = pa;
-  -- Out of the class: the server refuses A's live data, whatever the phone still thinks.
-  begin
-    insert into realtime.messages (topic, extension, event, payload, private) values ('live:' || pa, 'presence', 'track', '{}', true);
-    raise exception 'FAIL: live data is taken from a profile in no class';
-  exception when insufficient_privilege then null;
-  end;
 
   -- After A left, the coach reads nothing of A's.
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
