@@ -1,0 +1,6 @@
+# Settings the Supabase CLI reads when deploying from this folder (the project is "chess", ref qmfcfxejneqoafiagqsm).
+
+[functions.delete-account]
+# Off on purpose: the project signs user tokens with an ECC key, which the legacy gateway check cannot verify.
+# The function checks the caller's token itself (auth.getUser) before deleting anything.
+verify_jwt = false

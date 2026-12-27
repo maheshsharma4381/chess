@@ -2,6 +2,7 @@
 // Deletes the calling user. Every table's owner column references auth.users with ON DELETE CASCADE, so profiles,
 // classes, memberships, stats, homework, progress, nudges and consents go with it. The service key lives only in
 // Supabase's function secrets (SUPABASE_SERVICE_ROLE_KEY is set there by Supabase itself).
+// Deployed with verify_jwt off (supabase/config.toml): it verifies the caller's token itself, below.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const cors = {
