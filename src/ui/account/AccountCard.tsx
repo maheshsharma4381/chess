@@ -7,24 +7,25 @@ import { useCloud } from './useCloud.ts';
 export const maskEmail = (e: string) => { const at = e.indexOf('@'); return at < 1 ? '•••' : `${e[0]}•••${e.slice(at)}`; };
 
 export function AccountCard() {
-  const { tr, lang, go } = useApp();
-  const { cloud, account, saveState, savedAt, note, setNote, logout, deleteAll } = useCloud();
+  const { tr, lang, go, me, profiles } = useApp();
+  const { cloud, account, saveState, savedAt, note, setNote, linkCurrent, logout, deleteAll } = useCloud();
   const [ask, setAsk] = useState<null | 'logout' | 'delete'>(null);
   const [busy, setBusy] = useState(false);
   if (!cloud) return null;
-  const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(tr(done)); } catch { /* stays as it was; the card still shows the account */ } finally { setBusy(false); } };
+  const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(done ? tr(done) : ''); } catch { /* stays as it was; the card still shows the account */ } finally { setBusy(false); } };
   const status = note && <p className="acct-note" role="status">{note}</p>;
   if (!account) return (
     <section className="card acct" aria-labelledby="acct-h">
       <h2 id="acct-h">{tr('ui.account.title')}</h2>
       {status}
       <p>{tr('ui.account.cardN')}</p>
+      {!profiles.list.some(p => p.owner) && <p>{tr('ui.account.before')}</p>}
       <button className="main" onClick={() => go('login')}>{tr('ui.account.login')}</button>
     </section>
   );
   const when = savedAt && new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(savedAt);
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const saved = saveState === 'later' || offline ? <p className="acct-later">{tr('ui.account.later')}</p>
+  const saved = me.owner !== account.id ? null : saveState === 'later' || offline ? <p className="acct-later">{tr('ui.account.later')}</p>
     : saveState === 'saved' ? <p className="acct-ok">{when ? tr('ui.account.saved', { when }) : tr('ui.account.savedNow')}</p> : null;
   return (
     <section className="card acct" aria-labelledby="acct-h">
@@ -32,6 +33,11 @@ export function AccountCard() {
       {status}
       <p className="acct-mail">{maskEmail(account.email)}</p>
       {saved}
+      {!me.owner && <div className="acct-ask">
+        <p>{tr('ui.account.saveToo')}</p>
+        <button className="main" disabled={busy} onClick={() => void run(linkCurrent, '')}>{tr('ui.account.saveDo')}</button>
+      </div>}
+      {me.owner && me.owner !== account.id && <p className="acct-later">{tr('ui.account.otherOwner')}</p>}
       {ask === 'logout' && <div className="acct-ask" role="alertdialog" aria-labelledby="acct-q">
         <p id="acct-q">{tr('ui.account.logoutQ')}</p>
         <div className="row">

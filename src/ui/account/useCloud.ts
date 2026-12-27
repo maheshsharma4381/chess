@@ -25,12 +25,14 @@ export interface CloudApi {
   setNote(s: string): void;
   /** Right after a login: accept the terms, then link, remove and download profiles as planLogin says. */
   afterLogin(pick: Pick): Promise<void>;
+  /** Link the open profile to the account and save it online: only when the adult asks. */
+  linkCurrent(): Promise<void>;
   logout(keep: boolean): Promise<void>;
   deleteAll(): Promise<void>;
 }
 
 const nothing = async () => {};
-export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, logout: nothing, deleteAll: nothing });
+export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, linkCurrent: nothing, logout: nothing, deleteAll: nothing });
 export const useCloud = () => useContext(CloudCtx);
 
 export interface CloudDeps {
@@ -125,6 +127,17 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     await syncer.now();
   }, [cloud, syncer]);
 
+  const linkCurrent = useCallback(async () => {
+    const a = cloud?.account();
+    if (!a || !syncer) return;
+    const { store, profileId } = dep.current, was = await store.profiles();
+    const p = { ...was, list: was.list.map(x => x.id === profileId.current && !x.owner ? { ...x, owner: a.id } : x) };
+    await store.saveProfiles(p);
+    list.current = p;
+    dep.current.setProfiles(p);
+    await syncer.now();
+  }, [cloud, syncer]);
+
   const logout = useCallback(async (keep: boolean) => {
     const a = cloud?.account();
     if (!cloud) return;
@@ -156,6 +169,6 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   }, [cloud, syncer]);
 
   const touch = useCallback(() => { syncer?.touch(); }, [syncer]);
-  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, logout, deleteAll };
+  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, linkCurrent, logout, deleteAll };
   return { api, touch };
 }

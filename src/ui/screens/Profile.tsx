@@ -8,6 +8,7 @@ import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts
 import { useApp } from '../ctx.tsx';
 import { CoachCard } from './CoachCard.tsx';
 import { AccountCard } from '../account/AccountCard.tsx';
+import { useCloud } from '../account/useCloud.ts';
 import { Avatar, AvatarPicker, BadgeIcon, Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
@@ -70,6 +71,15 @@ function ParentReport() {
 /** Name, picture and delete for the current profile. */
 function Edit({ done }: { done(): void }) {
   const { tr, me, editProfile, deleteProfile } = useApp();
+  const { cloud, account } = useCloud();
+  // A profile saved with this account can go from the phone only, or online too (spec 2026-12-27 login and coach).
+  const linked = !!cloud && !!account && me.owner === account.id;
+  const [failed, setFailed] = useState(false);
+  const online = async () => {
+    setFailed(false);
+    try { await cloud!.deleteProfile(me.id); } catch { setFailed(true); return; }
+    await deleteProfile(me.id);
+  };
   const [name, setName] = useState(me.name);
   const [avatar, setAvatar] = useState<Look>(me.avatar);
   const [asking, setAsking] = useState(false);
@@ -81,8 +91,11 @@ function Edit({ done }: { done(): void }) {
       <AvatarPicker value={avatar} onPick={setAvatar} />
       <button className="main">{tr('ui.saveName')}</button>
       {asking && <p role="alert">{tr('ui.delQ', { name: me.name })}</p>}
+      {asking && linked && <p>{tr('ui.account.delWhere')}</p>}
+      {failed && <p className="err">{tr('ui.account.fail')}</p>}
       <div className="row">
-        {asking ? <><button type="button" className="red" onClick={() => void deleteProfile(me.id)}>{tr('ui.resetY')}</button><button type="button" onClick={() => setAsking(false)}>{tr('ui.no')}</button></>
+        {asking && linked ? <><button type="button" className="red" onClick={() => void deleteProfile(me.id)}>{tr('ui.account.delPhone')}</button><button type="button" className="red" onClick={() => void online()}>{tr('ui.account.delOnline')}</button><button type="button" onClick={() => setAsking(false)}>{tr('ui.no')}</button></>
+        : asking ? <><button type="button" className="red" onClick={() => void deleteProfile(me.id)}>{tr('ui.resetY')}</button><button type="button" onClick={() => setAsking(false)}>{tr('ui.no')}</button></>
           : <button type="button" onClick={() => setAsking(true)}>{tr('ui.delProfile')}</button>}
       </div>
     </form>

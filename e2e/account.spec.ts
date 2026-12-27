@@ -1,6 +1,6 @@
 // Login for adults, online save, logout and delete (spec 2026-12-27 login and coach), against the pretend server.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeCloud, fakeVoice, noOverflow, onboard, state, tab, watchErrors } from './helpers.ts';
+import { fakeCloud, fakeVoice, noOverflow, onboard, openRow, state, tab, watchErrors } from './helpers.ts';
 
 /** Change the current profile's saved state, then reload so the app reads it. */
 async function patch(page: Page, xp: number) {
@@ -125,5 +125,95 @@ test('a new phone: logging in brings the progress back and drops the empty start
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await state(b)).xp).toBe(40);
   expect(await profileList(b)).toHaveLength(1);
+  await one.close(); await two.close();
+});
+
+/** The pretend server's profile rows, as the given account would see them online. */
+const onlineIds = (page: Page, owner: string) => page.evaluate(owner => {
+  const db = JSON.parse(localStorage.getItem('cloud-fake-db') ?? '{"profiles":{}}') as { profiles: Record<string, { owner: string }> };
+  return Object.entries(db.profiles).filter(([, p]) => p.owner === owner).map(([id]) => id);
+}, owner);
+const G = 'u:google@test.local';
+
+async function google(page: Page) {
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).first().click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+}
+async function logoutKeep(page: Page) {
+  await page.getByRole('button', { name: 'लॉगआउट' }).click();
+  await page.getByRole('button', { name: 'हाँ, रहने दें' }).click();
+  await expect(card(page)).toBeVisible();
+}
+async function removeCurrent(page: Page, how: 'सिर्फ़ इस फ़ोन से' | 'ऑनलाइन से भी') {
+  await page.getByRole('button', { name: 'बदलो', exact: true }).click();
+  await page.getByRole('button', { name: 'प्रोफ़ाइल मिटाओ' }).click();
+  await page.getByRole('button', { name: how }).click();
+}
+
+test('profiles are linked one by one, never to another account, and removed from the phone or online', async ({ browser }) => {
+  const one = await browser.newContext();
+  const page = await one.newPage();
+  const errs = watchErrors(page);
+  await fakeCloud(page);
+  await ready(page);
+  // Logged out with nothing linked on this phone: the card says progress can come back.
+  await expect(page.getByText('पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।')).toBeVisible();
+  await google(page);
+  const first = (await onlineIds(page, G))[0]!;
+
+  // A second profile is not saved online until the adult says so.
+  await openRow(page, 'इस फ़ोन की प्रोफ़ाइलें');
+  await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
+  await onboard(page);
+  await expect(page.locator('#board .q')).toHaveCount(64);
+  await page.keyboard.press('Escape');
+  await tab(page, 'मैं').click();
+  await expect(page.getByText('इस प्रोफ़ाइल को भी ऑनलाइन सेव करें?')).toBeVisible();
+  expect(await onlineIds(page, G)).toEqual([first]);
+  await page.getByRole('button', { name: 'सेव करें', exact: true }).click();
+  await expect(page.getByText(/^✓ ऑनलाइन सेव है/)).toBeVisible();
+  await expect(page.getByText('इस प्रोफ़ाइल को भी ऑनलाइन सेव करें?')).toHaveCount(0);
+  expect((await onlineIds(page, G)).length).toBe(2);
+  await noOverflow(page);
+
+  // Another account on this phone: the linked profiles never go to it.
+  await logoutKeep(page);
+  await expect(page.getByText('पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।')).toHaveCount(0);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('ईमेल').fill('b@test.local');
+  await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+  await page.getByLabel('कोड').fill('123456');
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByText('b•••@test.local')).toBeVisible();
+  await expect(page.getByText('ये प्रोफ़ाइल किसी दूसरे खाते से सेव है, इसलिए इस खाते में सेव नहीं होगी।')).toBeVisible();
+  await expect(page.getByText('इस प्रोफ़ाइल को भी ऑनलाइन सेव करें?')).toHaveCount(0);
+  await page.waitForTimeout(3500);
+  expect(await onlineIds(page, 'u:b@test.local')).toEqual([]);
+  await logoutKeep(page);
+  await google(page);
+
+  // The second profile goes from this phone only; the first one online too.
+  const second = (await onlineIds(page, G)).find(x => x !== first)!;
+  await removeCurrent(page, 'सिर्फ़ इस फ़ोन से');
+  await expect(page.locator('h1')).toBeVisible();
+  expect((await onlineIds(page, G)).sort()).toEqual([first, second].sort());
+  await tab(page, 'मैं').click();
+  await removeCurrent(page, 'ऑनलाइन से भी');
+  await expect.poll(() => onlineIds(page, G)).toEqual([second]);
+
+  // On a new phone only the second one comes back.
+  const two = await browser.newContext({ storageState: await one.storageState() });
+  const b = await two.newPage();
+  await fakeVoice(b);
+  await b.goto('/');
+  await b.getByRole('button', { name: 'पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।' }).click();
+  await b.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  expect((await profileList(b)).map(p => p.id)).toEqual([second]);
+  expect(errs).toEqual([]);
   await one.close(); await two.close();
 });
