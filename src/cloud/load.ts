@@ -8,7 +8,8 @@ export function loadCloud(): Promise<Cloud | null> {
   return once ??= (async () => {
     // e2e turns the fake on, the same way it fakes the voice.
     if (globalThis.localStorage?.getItem('cloud-fake') === '1') return (await import('./fake.ts')).fakeCloud();
-    if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY) return null; // the real client arrives in Task 11
+    const url = import.meta.env.VITE_SUPABASE_URL as string | undefined, key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+    if (url && key) return (await import('./supabase.ts')).supabaseCloud(url, key);
     return null;
   })().catch(() => null);
 }
