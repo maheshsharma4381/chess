@@ -1,7 +1,7 @@
 // खेल का मैदान (spec 2026-12-27 fun games, section 1): four short games, a boss per stage, and the cards.
 import { STAGES } from '../../core/lessons.ts';
 import { HEROES, STAR_LEVELS, type Hero } from '../../core/fun/stars.ts';
-import { bossOpen, gameOpen, starKey, starOpen, starTotal } from '../../core/fun/progress.ts';
+import { bossOpen, CARD_IDS, cardsOf, gameOpen, starKey, starOpen, starTotal } from '../../core/fun/progress.ts';
 import { captureStars } from '../../core/fun/capture.ts';
 import type { AppState } from '../../core/types.ts';
 import { useApp } from '../ctx.tsx';
@@ -20,7 +20,7 @@ function nextStar(s: AppState, p: Hero): number {
 }
 
 export function Games() {
-  const { s, tr } = useApp();
+  const { s, tr, go } = useApp();
   const open = useOpenFun();
   const f = s.fun, total = starTotal(s), pawnNext = Math.min(3, (f?.pawns ?? 0) + 1) as 1 | 2 | 3;
   const head = (id: string, icon: string) => <>
@@ -32,6 +32,7 @@ export function Games() {
     <Page here="games">
       <h1>{tr('ui.fun.title')}</h1>
       <p className="sub">{tr('ui.fun.sub')}</p>
+      <button className="g-cards" onClick={() => go('cards')}>{tr('ui.fun.cardsB', { n: cardsOf(s).length, total: CARD_IDS.length })}</button>
       <section className="games" aria-label={tr('ui.fun.title')}>
         <div className="game" data-game="stars">
           <div className="g-row">{head('stars', 'wn')}<span className="g-score">{tr('ui.fun.starTotal', total)}</span></div>

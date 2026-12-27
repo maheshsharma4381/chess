@@ -470,3 +470,22 @@ label { font-weight: 600 }
 .newcard i { width: 48px; height: 48px; flex: none } .newcard strong { display: block } .newcard > span { font-size: 15px; color: var(--soft) } .newcard strong { color: var(--ink) }
 .newcard .tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--amber); background: var(--amber-t); border-radius: 99px; padding: 0 8px }
 .fun-medal { font-size: 72px; line-height: 1 }
+/* मेरे पत्ते: the button on the Games page, and the cards, two across on a phone. */
+.g-cards { display: block; width: 100%; min-height: 48px; margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--amber); background: var(--amber-t); color: var(--ink); font-weight: 700; font-size: 16px }
+.cards-h span { font-size: 18px; color: var(--soft); font-weight: 600; margin-left: 6px }
+ul.cards { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+@media (min-width: 40rem) { ul.cards { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.pcard { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; height: 100%; min-height: 168px; padding: 12px 10px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); text-align: center; font: inherit }
+.pcard i { width: 52px; height: 52px }
+.pcard b { font-size: 16px; line-height: 1.3 }
+.pcard span { font-size: 13px; line-height: 1.45; color: var(--soft) }
+.pcard.game { background: var(--tint) } .pcard.boss { background: var(--ink); border-color: var(--ink); color: #fff } .pcard.boss span { color: #c9d2e0 }
+.pcard.locked { place-content: center; background: repeating-linear-gradient(135deg, var(--paper) 0 10px, #EFEAE0 10px 20px); border-style: dashed }
+.pcard.locked span { color: var(--ink); font-size: 14px }
+.pcard-veil { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(27, 42, 65, .55) }
+.pcard.big { width: min(100%, 320px); min-height: 0; height: auto; padding: 24px 20px; gap: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .25) }
+.pcard.big i { width: 96px; height: 96px }
+.pcard.big h2 { margin: 0; font-size: 24px }
+.pcard.big p { margin: 0; font-size: 17px; line-height: 1.5 }
+.pcard.big.boss p { color: #e3e8f0 }
+.pcard.big .main { margin-top: 6px; min-width: 9em }

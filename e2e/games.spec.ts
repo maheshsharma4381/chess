@@ -90,3 +90,43 @@ test.describe('reduced motion', () => {
     await expect(page.locator('.confetti')).toBeHidden();
   });
 });
+
+test('my cards: 48 places, all locked at first, each saying how to earn it', async ({ page }) => {
+  const errs = watchErrors(page);
+  await toGames(page);
+  await page.getByRole('button', { name: 'मेरे पत्ते · 0 / 48' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^मेरे पत्ते/ })).toBeVisible();
+  await expect(page.locator('ul.cards > li')).toHaveCount(48);
+  await expect(page.locator('ul.cards > li .locked')).toHaveCount(48);
+  await expect(page.getByLabel('बंद, सबक़ पूरा कीजिए: रूक', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('बंद, खेलिए: तारे बटोरो', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('बंद, बॉस जीतिए: एंडगेम', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { level: 1, name: 'खेल का मैदान' })).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test('the rook lesson earns the rook card; it opens big, and Escape closes only the big view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await fakeVoice(page);
+  await page.goto('/');
+  await onboard(page, 0);
+  await expect(page.locator('#board [data-s=a1] i.wr')).toHaveCount(1, { timeout: 20_000 });
+  for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
+  await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
+  await page.keyboard.press('Escape');
+  await tab(page, 'सीखें').click();
+  await page.getByRole('button', { name: /^खेल का मैदान/ }).click();
+  await page.getByRole('button', { name: 'मेरे पत्ते · 1 / 48' }).click();
+  await expect(page.locator('ul.cards > li .locked')).toHaveCount(47);
+  await noOverflow(page);
+  const card = page.getByRole('button', { name: /^रूक/ });
+  await card.click();
+  const big = page.getByRole('dialog', { name: 'रूक' });
+  await expect(big).toBeVisible();
+  await expect(big).toHaveAttribute('aria-modal', 'true');
+  await page.keyboard.press('Escape');
+  await expect(big).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: /^मेरे पत्ते/ })).toBeVisible();
+  await expect(card).toBeFocused();
+});
