@@ -126,3 +126,8 @@ export async function openRow(page: Page, name: string | RegExp) {
 export async function fakeCloud(page: Page) {
   await page.addInitScript(() => { localStorage.setItem('cloud-fake', '1'); });
 }
+
+/** This tab is another phone: its own profiles (IndexedDB), but the same pretend server and live channel as the other tabs. */
+export async function secondPhone(page: Page) {
+  await page.addInitScript(() => { sessionStorage.setItem('e2e-phone', '2'); });
+}

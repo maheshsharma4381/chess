@@ -90,9 +90,14 @@ const copy = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
 
 const DB = 'chess-coach', OS = 'kv';
 
+/** e2e only: a tab marked as a second phone keeps its own profiles, while sharing the pretend server with the first tab. */
+function dbName(): string {
+  try { const p = globalThis.sessionStorage?.getItem('e2e-phone'); return p ? `${DB}-${p}` : DB; } catch { return DB; }
+}
+
 function open(idb: IDBFactory): Promise<IDBDatabase> {
   return new Promise((ok, no) => {
-    const r = idb.open(DB, 1);
+    const r = idb.open(dbName(), 1);
     r.onupgradeneeded = () => { r.result.createObjectStore(OS); };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);

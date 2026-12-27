@@ -519,3 +519,6 @@ button.link.coral { color: var(--coral) }
 .k2-who input[type=text] { min-height: 48px; font-size: 18px; padding: 8px 12px; border: 2px solid var(--line-2); border-radius: 10px }
 .k2-for { font-weight: 600; color: var(--teal); margin-top: 6px } .k2-parent { color: var(--soft); margin: -6px 0 12px }
 .k2-mine { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--tint) }
+.k2-head { font-weight: 600; margin: 6px 0 10px } .k2-when { color: var(--soft) }
+.klass-row .n .dot { display: inline-block; vertical-align: middle } .klass-row .dot.off { background: var(--line-2) }
+.k2-counts { margin-top: 12px }

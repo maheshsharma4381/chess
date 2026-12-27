@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { PUBLIC_URL } from '../../core/card.ts';
 import { inviteLink, inviteText, waLink } from '../../core/invite.ts';
 import type { ClassInfo, Member } from '../../cloud/Cloud.ts';
+import { header, rowLine, weekTotals } from '../../core/classView.ts';
+import { weakestPart } from '../../core/card.ts';
+import { today } from '../../core/srs.ts';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page } from '../bits.tsx';
 import { useCloud } from './useCloud.ts';
@@ -25,9 +28,40 @@ function Invite({ k }: { k: ClassInfo }) {
   );
 }
 
+type Tr = (p: string, v?: Record<string, string | number | undefined>) => string;
+
+/** "आज खेला · 1 सबक", "3 दिन से नहीं", or the week's counts. */
+export function lineText(m: Member, d: number, week: boolean, tr: Tr): string {
+  const counts = (x: { lessons: number; games: number; puzzles: number }) => [
+    x.lessons && tr('ui.klass2.lessonsN', { n: x.lessons }), x.games && tr('ui.klass2.gamesN', { n: x.games }), x.puzzles && tr('ui.klass2.puzzlesN', { n: x.puzzles })
+  ].filter(Boolean) as string[];
+  if (week) { const w = counts(weekTotals(m)); return w.length ? w.join(' · ') : tr('ui.klass2.never'); }
+  const r = rowLine(m, d);
+  if (r.key === 'never') return tr('ui.klass2.never');
+  if (r.key === 'away') return tr('ui.klass2.away', { n: r.n });
+  return [tr('ui.klass2.todayLine'), ...counts(r)].join(' · ');
+}
+
+function Row({ m, d, week, open }: { m: Member; d: number; week: boolean; open(): void }) {
+  const { tr } = useApp();
+  const r = rowLine(m, d), part = m.summary && weakestPart(m.summary.parts);
+  return (
+    <li>
+      <button className="klass-row" onClick={open}>
+        <Avatar a={m.avatar} size={40} />
+        <span className="n"><b>{m.nickname}</b><small><i className={'dot' + (r.key === 'today' ? '' : ' off')} aria-hidden="true" /> {lineText(m, d, week, tr)}</small></span>
+        {part && <span className="chip">{tr('ui.stages.' + part)}</span>}
+        {m.summary?.rating != null && <span className="rt">{m.summary.rating}</span>}
+      </button>
+    </li>
+  );
+}
+
 export function ClassView() {
   const { tr, go } = useApp();
-  const { cloud, mine, openClassId, setOpenClassId } = useCloud();
+  const { cloud, mine, openClassId, setOpenClassId, setOpenStudentId } = useCloud();
+  const [week, setWeek] = useState(false);
+  const d = today();
   const k = mine.find(x => x.id === openClassId) ?? mine[0];
   const [members, setMembers] = useState<Member[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,10 +87,13 @@ export function ClassView() {
       {failed && <p role="alert">{tr('ui.klass2.fail')}</p>}
       {members && !members.length && <><Invite k={k} /><p className="k2-none">{tr('ui.klass2.empty')}</p></>}
       {members && !!members.length && <>
+        <p className="k2-head">{tr('ui.klass2.head', { n: header(members, d).n, k: header(members, d).today })}</p>
+        <div className="chips" role="group">
+          <button aria-pressed={!week} onClick={() => setWeek(false)}>{tr('ui.klass2.chipToday')}</button>
+          <button aria-pressed={week} onClick={() => setWeek(true)}>{tr('ui.klass2.chipWeek')}</button>
+        </div>
         <ul className="klass-list">
-          {members.map(m => (
-            <li key={m.profileId}><div className="klass-row"><Avatar a={m.avatar} size={40} /><strong>{m.nickname}</strong></div></li>
-          ))}
+          {members.map(m => <Row key={m.profileId} m={m} d={d} week={week} open={() => { setOpenStudentId(m.profileId); go('coach-student'); }} />)}
         </ul>
         <Invite k={k} />
       </>}

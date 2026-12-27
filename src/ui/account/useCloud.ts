@@ -41,10 +41,13 @@ export interface CloudApi {
   /** The class open on the coach's screen. */
   openClassId: string | null;
   setOpenClassId(id: string | null): void;
+  /** The student open on the coach's student page. */
+  openStudentId: string | null;
+  setOpenStudentId(id: string | null): void;
 }
 
 const nothing = async () => {};
-export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, linkCurrent: nothing, logout: nothing, deleteAll: nothing, klass: null, mine: [], refresh: () => {}, linkProfile: nothing, openClassId: null, setOpenClassId: () => {} });
+export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, linkCurrent: nothing, logout: nothing, deleteAll: nothing, klass: null, mine: [], refresh: () => {}, linkProfile: nothing, openClassId: null, setOpenClassId: () => {}, openStudentId: null, setOpenStudentId: () => {} });
 export const useCloud = () => useContext(CloudCtx);
 
 export interface CloudDeps {
@@ -74,6 +77,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   const [mine, setMine] = useState<ClassInfo[]>([]);
   const [bump, setBump] = useState(0);
   const [openClassId, setOpenClassId] = useState<string | null>(null);
+  const [openStudentId, setOpenStudentId] = useState<string | null>(null);
 
   useEffect(() => { let live = true; void loadCloud().then(c => { if (live) setCloud(c); }); return () => { live = false; }; }, []);
   useEffect(() => { if (!cloud) return; setAccount(cloud.account()); return cloud.onAccount(setAccount); }, [cloud]);
@@ -212,6 +216,6 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   }, [cloud, syncer]);
 
   const touch = useCallback(() => { syncer?.touch(); }, [syncer]);
-  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, linkCurrent, logout, deleteAll, klass, mine, refresh, linkProfile, openClassId, setOpenClassId };
+  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, linkCurrent, logout, deleteAll, klass, mine, refresh, linkProfile, openClassId, setOpenClassId, openStudentId, setOpenStudentId };
   return { api, touch };
 }
