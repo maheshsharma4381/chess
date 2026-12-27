@@ -51,7 +51,7 @@ export function BoardScreen() {
   const mine = (sq: string) => session.pieceAt(sq)?.color === session.side;
 
   // The rush clock redraws a few times a second while a run is on.
-  const running = !!session.rushInfo;
+  const running = !!session.rushInfo || session.gameBar?.game === 'capture';
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -184,7 +184,8 @@ export function BoardScreen() {
   const xy = (sq: string): [number, number] => { const i = all.indexOf(sq); return [(i % 8) + 0.5, Math.floor(i / 8) + 0.5]; };
   const label = (sq: string) => {
     const p = session.pieceAt(sq);
-    return sq + (p ? ', ' + tr('ui.' + (p.color === 'w' ? 'white' : 'black')) + ' ' + tr('ui.pieces.' + p.type) : '');
+    const mk = session.mark(sq);
+    return sq + (p ? ', ' + tr('ui.' + (p.color === 'w' ? 'white' : 'black')) + ' ' + tr('ui.pieces.' + p.type) : '') + (mk ? ', ' + tr('ui.fun.mark.' + mk) : '');
   };
   const state = listening ? 'hear' : session.mood === 'idle' ? '' : session.mood;
   const line = coachLine({ caption: session.caption, mood: session.mood, busy: session.busy, over: session.over, friend: session.isFriend, turn: session.turn });
@@ -197,13 +198,17 @@ export function BoardScreen() {
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
   const rush = session.rushInfo;
-  const left = rush ? Math.max(0, Math.ceil((rush.ends - now) / 1000)) : 0;
-  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const secs = (ends: number) => Math.max(0, Math.ceil((ends - now) / 1000));
+  const fmt = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+  const left = rush ? secs(rush.ends) : 0;
+  const clock = fmt(left);
+  // A game from खेल का मैदान: its bar in the lesson bar's place (PRD 6.3).
+  const bar = session.gameBar;
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
-  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : tr('ui.tabs.' + origin);
+  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state} className={[goal || rush ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
+    <div id="game" data-s={state} className={[goal || rush || bar ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       {goal && <div id="lessonbar">
         <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
@@ -220,6 +225,17 @@ export function BoardScreen() {
           {[0, 1, 2].map(i => <svg key={i} viewBox="0 0 24 24" className={i < rush.lives ? 'on' : 'off'}><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.9 1.2 5.3 3 1.4-1.8 3.1-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" /></svg>)}
         </span>
       </div>}
+      {bar && <div id="lessonbar" className={'gamebar' + (bar.game === 'boss' ? ' boss' : '')}>
+        {bar.game === 'stars' && <><h2>{tr('ui.fun.bar.stars', { piece: tr('ui.pieces.' + bar.piece), n: bar.n })}</h2>
+          <span className="gb-n">{tr('ui.fun.bar.moves', { moves: bar.moves, par: bar.par })}</span><span className="gb-star">★ {bar.got}/{bar.total}</span></>}
+        {bar.game === 'pawns' && <><h2>{tr('ui.fun.bar.pawns', { n: bar.level })}</h2><span className="gb-n">{tr('ui.fun.bar.count', { mine: bar.mine, theirs: bar.theirs })}</span></>}
+        {bar.game === 'capture' && <><h2 className="sr">{tr('ui.fun.games.capture.name')}</h2>
+          <span className={'rb-time' + (secs(bar.ends) <= 10 ? ' low' : '')} role="timer" aria-label={tr('ui.rush.time')}>{fmt(secs(bar.ends))}</span>
+          <span className="gb-n">{tr('ui.fun.bar.caught', { n: bar.score })}</span></>}
+        {bar.game === 'king' && <><h2>{tr('ui.fun.games.king.name')}</h2><span className="gb-n">{bar.i} / {bar.total}</span><span className="gb-chip">{tr('ui.fun.way.' + bar.way)}</span></>}
+        {bar.game === 'boss' && <><h2>{tr('ui.fun.bar.boss')}</h2><span className="gb-goal">{tr('ui.fun.boss.' + bar.stage)}</span>
+          <span className="gb-n">{bar.left == null ? `${bar.i} / ${bar.total}` : tr('ui.fun.bar.left', { n: bar.left })}</span></>}
+      </div>}
       <div id="stage">
         <div id="plane">
           <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
@@ -232,6 +248,7 @@ export function BoardScreen() {
                   onPointerDown={e => down(e, sq)} onFocus={() => setFocus(sq)}
                   onClick={e => { if (e.detail === 0) choose(sq); }}>
                   {p && <i className={p.color + p.type} />}
+                  {session.mark(sq) && <span className={'mk ' + session.mark(sq)} aria-hidden="true">{session.mark(sq) === 'star' ? '★' : ''}</span>}
                   {i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}
                   {i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
                 </button>

@@ -12,6 +12,7 @@ export function Learn() {
       {/* The h1 comes first: arriving on the tab focuses it, so a screen reader starts above the Openings tile. */}
       <h1 id="path-h">{tr('ui.path')}</h1>
       <button className="tile" onClick={() => go('openings')}><i className="bb" aria-hidden="true" /><span><strong>{tr('ui.openings')}</strong>{tr('ui.openingsN')}</span></button>
+      <button className="tile" onClick={() => go('games')}><i className="wn" aria-hidden="true" /><span><strong>{tr('ui.fun.title')}</strong>{tr('ui.fun.sub')}</span></button>
         <section className="path" aria-labelledby="path-h">
           {STAGES.map((st, r) => {
             const ids = lessonsIn(st);

@@ -13,6 +13,7 @@ import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
 import { Wrap } from './screens/Wrap.tsx';
+import { Games } from './screens/Games.tsx';
 import { Notebook } from './screens/Notebook.tsx';
 import { Learn } from './screens/Learn.tsx';
 import { Play } from './screens/Play.tsx';
@@ -33,7 +34,7 @@ import { ClassApp } from './coach/ClassApp.tsx';
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
 
 export interface Platform {
@@ -136,7 +137,8 @@ export function App({ platform }: { platform: Platform }) {
     if (coachRef.current) { location.hash = coachRef.current.kind === 'student' ? 'class' : 'home'; return true; }
     if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
     // Giving up on "try it yourself" also goes back to the review.
-    const to = routeRef.current === 'board' && session.opts.reviewId ? 'review' : backFrom(routeRef.current, origin.current, reviewFrom.current);
+    const board = routeRef.current === 'board';
+    const to = board && session.opts.reviewId ? 'review' : board && session.opts.from === 'games' ? 'games' : backFrom(routeRef.current, origin.current, reviewFrom.current);
     if (!to) return false;
     session.stop(); go(to); return true;
   }, [session, go]);
@@ -282,7 +284,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games }[route];
   return (
     <AppCtx.Provider value={ctx}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

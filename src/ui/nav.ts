@@ -5,11 +5,11 @@ import type { Profile } from '../data/store.ts';
 export type Tab = 'home' | 'learn' | 'play' | 'profile';
 export const TABS: Tab[] = ['home', 'learn', 'play', 'profile'];
 
-const PARENT: Partial<Record<Route, Tab>> = { openings: 'learn', puzzles: 'play', notebook: 'profile', wrap: 'home', prefs: 'profile', licences: 'profile', privacy: 'profile' };
+const PARENT: Partial<Record<Route, Tab>> = { openings: 'learn', games: 'learn', puzzles: 'play', notebook: 'profile', wrap: 'home', prefs: 'profile', licences: 'profile', privacy: 'profile' };
 /** The tab to light up; null on the board, the result, the game review and the welcome flow. */
 export const tabOf = (r: Route): Tab | null => (TABS as Route[]).includes(r) ? r as Tab : PARENT[r] ?? null;
 
-const UP: Partial<Record<Route, Route>> = { openings: 'learn', puzzles: 'play', notebook: 'profile', prefs: 'profile', licences: 'prefs', privacy: 'prefs' };
+const UP: Partial<Record<Route, Route>> = { openings: 'learn', games: 'learn', puzzles: 'play', notebook: 'profile', prefs: 'profile', licences: 'prefs', privacy: 'prefs' };
 /**
  * null means there is nowhere to go back to: leave the app. `origin` is the tab the board was opened from,
  * `from` the screen the game review was opened from.

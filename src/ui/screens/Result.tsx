@@ -5,6 +5,9 @@ import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { useOpenRush } from '../useOpenRush.ts';
 import { useClass } from '../useClass.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
+import { useOpenFun } from '../useOpenFun.ts';
+import { cardText } from '../cardText.ts';
+import { starOpen } from '../../core/fun/progress.ts';
 
 /** Pieces of the new-record confetti, scattered by a fixed pattern: where each starts, when, how long and how far it falls. */
 const CONFETTI = Array.from({ length: 16 }, (_, i) => ({ x: (i * 37) % 96, d: (i * 53) % 420, t: 1500 + ((i * 71) % 700), y: 200 + ((i * 89) % 160) }));
@@ -14,7 +17,15 @@ export function ResultScreen() {
   const { open, busy, missing } = useOpenPuzzle();
   const rush = useOpenRush();
   const cls = useClass();
+  const fun = useOpenFun();
   if (!r) return null;
+  const confetti = <div className="confetti" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ '--i': i, left: c.x + '%', '--d': c.d + 'ms', '--t': c.t + 'ms', '--y': c.y + 'px' } as React.CSSProperties} />)}</div>;
+  // A card earned just now (spec 2026-12-27 fun games, section 9).
+  const newCard = (id?: string) => {
+    if (!id) return null;
+    const c = cardText(id, tr, lang);
+    return <div className="newcard"><i className={c.piece} aria-hidden="true" /><span><span className="tag">{tr('ui.fun.newCard')}</span><strong>{c.title}</strong>{c.line}</span></div>;
+  };
   const home = <button onClick={() => go('home')}>{tr('ui.home')}</button>;
   const title = (id: string) => LESSONS[id]?.text[lang].title ?? id;
   // A finished game that was kept can be reviewed; then that is the main thing to do next.
@@ -31,6 +42,7 @@ export function ResultScreen() {
       <h1>{tr('ui.learned', { title: title(r.id) })}</h1>
       <p className="tag">{tr('ui.slips', { n: r.slips })}</p>
       <p>{r.text}</p>
+      {newCard(r.newCard)}
     </>;
     row = <div className="row">
         {rec ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id, recall: true })}>{tr('ui.recall')}</button>
@@ -56,7 +68,7 @@ export function ResultScreen() {
     board = <MiniBoard fen={r.fen} side={r.side} />;
   } else if (r.kind === 'rush') {
     body = <>
-      {r.newBest && <div className="confetti" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ '--i': i, left: c.x + '%', '--d': c.d + 'ms', '--t': c.t + 'ms', '--y': c.y + 'px' } as React.CSSProperties} />)}</div>}
+      {r.newBest && confetti}
       <h1>{tr(r.newBest ? 'ui.rush.newBest' : r.why === 'lives' ? 'ui.rush.endLives' : 'ui.rush.endTime')}</h1>
       <p className="rush-score"><strong>{r.score}</strong><span>{tr('ui.rush.solved')}</span></p>
       <p className="tag">{r.newBest ? tr('ui.rush.prev', { n: r.prev }) : tr('ui.rush.best', { n: r.best })}</p>
@@ -75,9 +87,30 @@ export function ResultScreen() {
     body = r.kind === 'set' ? <><h1>{tr('ui.cls.setDone')}</h1><p className="tag">{tr('ui.cls.setScore', { n: r.right, total: r.total })}</p></> : null;
     row = <div className="row">{home}</div>;
   } else if (r.kind === 'mini') {
-    // खेल का मैदान: filled in with the games page (plan task 7).
-    body = <Stars n={r.stars} label={tr('ui.starsLabel', { n: r.stars })} />;
-    row = <div className="row">{home}</div>;
+    // A game from खेल का मैदान: its stars, a line, the XP, a new card; then the next level or again, and back to the Games page.
+    const title = r.game === 'stars' ? tr('ui.fun.res.starsTitle', { n: r.level }) : r.game === 'pawns' ? tr(r.won ? 'ui.fun.res.pawnWin' : 'ui.fun.res.pawnLose')
+      : r.game === 'capture' ? tr('ui.fun.res.captureTitle') : r.game === 'king' ? tr('ui.fun.res.kingDone') : tr(r.won ? 'ui.fun.res.bossWin' : 'ui.fun.res.bossLose');
+    const line = r.game === 'stars' ? tr('ui.fun.res.starsLine', { moves: r.moves, par: r.par }) : r.game === 'capture' ? tr('ui.fun.res.caught', { n: r.score, best: r.best })
+      : r.game === 'pawns' ? tr('ui.fun.res.pawnsLine', { n: r.stars }) : r.game === 'boss' && !r.won ? tr('coach.fun.bossLose.' + r.why) : '';
+    const next = r.game === 'stars' && r.piece && r.level! < 10 && starOpen(s, r.piece, r.level! + 1) ? () => fun.stars(r.piece!, r.level! + 1)
+      : r.game === 'pawns' && r.won && r.level! < 3 ? () => fun.pawns((r.level! + 1) as 2 | 3) : null;
+    const again = () => r.game === 'stars' ? fun.stars(r.piece!, r.level!) : r.game === 'pawns' ? fun.pawns(r.level as 1 | 2 | 3)
+      : r.game === 'capture' ? void fun.capture() : r.game === 'king' ? fun.king() : void fun.boss(r.stage!);
+    body = <>
+      {r.party && confetti}
+      {(r.game !== 'boss' || r.won) && <Stars n={r.stars} label={tr('ui.starsLabel', { n: r.stars })} />}
+      <h1>{title}</h1>
+      {line && <p className="tag">{line}</p>}
+      {r.xp > 0 && <p className="xp">{tr('ui.fun.res.xp', { n: r.xp })}</p>}
+      {fun.missing && <p role="alert">{tr('ui.fun.offline')}</p>}
+      {newCard(r.newCard)}
+    </>;
+    row = <div className="row">
+      {next ? <button className="main" onClick={next}>{tr('ui.fun.res.next')}</button>
+        : <button className="main" onClick={again} disabled={!!fun.busy} aria-busy={!!fun.busy}>{tr('ui.fun.res.again')}</button>}
+      <button onClick={() => go('games')}>{tr('ui.fun.title')}</button>
+    </div>;
+    board = <div className="rush-medal fun-medal" aria-hidden="true">{r.game === 'boss' ? '👑' : <svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.8z" /></svg>}</div>;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
     row = <div className="row">{home}</div>;

@@ -432,3 +432,41 @@ label { font-weight: 600 }
 .nb-list .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px }
 .nb-list .tag.due { background: var(--coral-t); color: var(--coral) } .nb-list .tag.soon { background: var(--amber-t); color: var(--amber) }
 .nb-list small { color: var(--soft); font-size: 14px } .kept { font-weight: 600; color: var(--ok) }
+/* खेल का मैदान (spec 2026-12-27 fun games): rows of games, each a card with a heading and a button stretched over it. */
+.page .sub { color: var(--soft); margin: -6px 0 14px }
+.games { display: grid; gap: 10px }
+.game { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px }
+.game .g-row { display: flex; align-items: center; gap: 12px }
+.g-ico { width: 46px; height: 46px; flex: none; border-radius: 12px; background: var(--tint); display: grid; place-items: center; font-size: 26px }
+.g-ico i { width: 40px; height: 40px }
+.g-txt { min-width: 0; flex: 1 } .g-txt h2, .g-txt h3 { font-size: 18px; line-height: 1.3; margin: 0 } .g-txt span { display: block; font-size: 14px; color: var(--soft); line-height: 1.35 }
+.game .stars, .g-score, .g-lock { flex: none; margin-left: auto } .g-score { color: var(--amber); font-weight: 700; font-size: 15px; white-space: nowrap } .g-lock { font-size: 13px; color: var(--soft); max-width: 9em; text-align: right }
+.g-go { position: absolute; inset: 0; width: 100%; min-height: 0; border: 0; border-radius: 14px; background: transparent; box-shadow: none; padding: 0; cursor: pointer }
+.g-go:hover:not(:disabled) { background: rgb(15 118 110 / .06) } .g-go:disabled { cursor: default }
+.g-go:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px }
+/* Locked: the text stays full colour so it is readable (4.5:1); only the picture fades. */
+.game.locked .g-ico { opacity: .45 }
+.g-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px }
+.g-pick button { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; min-height: 64px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600 }
+.g-pick i { width: 34px; height: 34px }
+.g-h { font-size: 18px; margin: 10px 0 0 }
+.game.boss { background: var(--ink); border-color: var(--ink); color: #fff } .game.boss .g-txt span { color: #c9d2e0 } .game.boss .g-ico { background: #2c3e5c }
+.game.boss.won .g-txt span { color: var(--amber-f) }
+/* The game bar (PRD 6.3): name and level, the count, and the stars, in the lesson bar's place; a boss bar is dark. */
+#lessonbar.gamebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px }
+#lessonbar.gamebar h2 { font-size: 16px; line-height: 1.4; margin: 0; flex: 1 1 auto; min-width: 0 }
+#lessonbar.gamebar .gb-n { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+#lessonbar.gamebar .gb-star { color: var(--amber); font-weight: 700; white-space: nowrap }
+#lessonbar.gamebar .gb-chip { background: var(--tint); color: var(--teal-d); border-radius: 99px; padding: 1px 10px; font-size: 14px; font-weight: 700; white-space: nowrap }
+#lessonbar.gamebar .rb-time { font-size: 22px }
+#lessonbar.gamebar.boss { background: var(--ink); border-color: var(--ink); color: #fff } #lessonbar.gamebar.boss .gb-goal { font-size: 14px; color: #c9d2e0 }
+/* Star-hunt marks: an amber star, a grey rock. They are not pieces. */
+#board .mk { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none }
+#board .mk.star { color: var(--amber-f); font-size: calc(var(--bw) / 12); text-shadow: 0 1px 0 var(--amber) }
+#board .mk.rock { inset: 14%; border-radius: 30%; background: var(--line-2); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .18) }
+/* The result of a game: XP and a new card. */
+.hero .xp { font-weight: 700; color: var(--teal-d) }
+.newcard { display: flex; gap: 12px; align-items: center; margin: 12px 0; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--amber-f); background: linear-gradient(160deg, var(--card), var(--amber-t)) }
+.newcard i { width: 48px; height: 48px; flex: none } .newcard strong { display: block } .newcard > span { font-size: 15px; color: var(--soft) } .newcard strong { color: var(--ink) }
+.newcard .tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--amber); background: var(--amber-t); border-radius: 99px; padding: 0 8px }
+.fun-medal { font-size: 72px; line-height: 1 }

@@ -31,3 +31,4 @@ test('four tabs', () => expect(TABS).toEqual(['home', 'learn', 'play', 'profile'
 test('puzzles live under Play', () => { expect(tabOf('puzzles')).toBe('play'); expect(backFrom('puzzles', 'home')).toBe('play'); });
 test('the notebook lives under Me', () => { expect(tabOf('notebook')).toBe('profile'); expect(backFrom('notebook', 'home')).toBe('profile'); });
 test('wrap lives under Today', () => { expect(tabOf('wrap')).toBe('home'); expect(backFrom('wrap', 'home')).toBe('home'); });
+test('the games page lives under Learn', () => { expect(tabOf('games')).toBe('learn'); expect(backFrom('games', 'home')).toBe('learn'); });
