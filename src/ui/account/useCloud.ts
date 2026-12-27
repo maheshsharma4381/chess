@@ -1,0 +1,161 @@
+// The account, as the screens see it (spec 2026-12-27 login and coach, sections 3 and 4).
+// App owns the profiles and the store, so the work that changes them lives here and App passes them in.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import type { AppState } from '../../core/types.ts';
+import type { Account, Cloud } from '../../cloud/Cloud.ts';
+import { loadCloud } from '../../cloud/load.ts';
+import { makeSyncer } from '../../cloud/syncer.ts';
+import { newer, planLogin } from '../../core/sync.ts';
+import { fresh, restore } from '../../core/srs.ts';
+import { raw, t } from '../../content/i18n/index.ts';
+import { MAX_PROFILES, newProfile, type Profile, type ProfileList, type Store } from '../../data/store.ts';
+
+export type SaveState = 'saved' | 'later' | 'idle';
+/** Which profiles stay on the phone when more than four would: the choices, how many fit, and the answer. */
+export type Pick = (choices: Profile[], room: number) => Promise<string[]>;
+
+export interface CloudApi {
+  /** Null when the build has no server and no fake: every account and class screen is hidden. */
+  cloud: Cloud | null;
+  account: Account | null;
+  saveState: SaveState;
+  savedAt: number | null;
+  /** A one-time line for the account card ("✓ लॉगिन हो गया…"). */
+  note: string;
+  setNote(s: string): void;
+  /** Right after a login: accept the terms, then link, remove and download profiles as planLogin says. */
+  afterLogin(pick: Pick): Promise<void>;
+  logout(keep: boolean): Promise<void>;
+  deleteAll(): Promise<void>;
+}
+
+const nothing = async () => {};
+export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, logout: nothing, deleteAll: nothing });
+export const useCloud = () => useContext(CloudCtx);
+
+export interface CloudDeps {
+  store: Store;
+  state: MutableRefObject<AppState>;
+  profileId: MutableRefObject<string>;
+  profiles: ProfileList;
+  setProfiles(p: ProfileList): void;
+  /** Open another profile (and go home). */
+  open(p: ProfileList, x: AppState): void;
+  /** Replace the open profile's state in place. */
+  reload(x: AppState): void;
+}
+
+export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void } {
+  const dep = useRef(deps);
+  dep.current = deps;
+  // Read by the syncer between renders, and set at once when a login changes the list.
+  const list = useRef(deps.profiles);
+  list.current = deps.profiles;
+  const [cloud, setCloud] = useState<Cloud | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+
+  useEffect(() => { let live = true; void loadCloud().then(c => { if (live) setCloud(c); }); return () => { live = false; }; }, []);
+  useEffect(() => { if (!cloud) return; setAccount(cloud.account()); return cloud.onAccount(setAccount); }, [cloud]);
+
+  const syncer = useMemo(() => cloud && makeSyncer(cloud, () => ({
+    profile: list.current.list.find(p => p.id === dep.current.profileId.current) ?? { id: '', name: '', avatar: { piece: 'n', colour: 'gold' } },
+    state: dep.current.state.current,
+  }), 3000, ok => { setSaveState(ok ? 'saved' : 'later'); if (ok) setSavedAt(Date.now()); }), [cloud]);
+  useEffect(() => () => syncer?.stop(), [syncer]);
+  // Offline it waits; back online, the next save would do it, but there may be no next save soon.
+  useEffect(() => {
+    if (!syncer) return;
+    const on = () => { void syncer.now(); };
+    addEventListener('online', on);
+    return () => removeEventListener('online', on);
+  }, [syncer]);
+
+  // On open, and when the profile changes: the newer of this phone's copy and the online copy wins.
+  const current = deps.profiles.current, accountId = account?.id;
+  useEffect(() => {
+    const cur = list.current.list.find(p => p.id === current);
+    if (!cloud || !syncer || !accountId || !cur || cur.owner !== accountId) return;
+    let live = true;
+    void (async () => {
+      try {
+        const on = (await cloud.pullProfiles()).find(o => o.id === cur.id);
+        if (!live || dep.current.profileId.current !== cur.id) return;
+        if (on && newer(dep.current.state.current.updated ?? 0, on.updatedAt) === 'online') {
+          const x = restore(on.state);
+          await dep.current.store.save(cur.id, x);
+          if (!live || dep.current.profileId.current !== cur.id) return;
+          dep.current.reload(x);
+          setSaveState('saved'); setSavedAt(Date.now());
+        } else await syncer.now();
+      } catch { if (live) setSaveState('later'); }
+    })();
+    return () => { live = false; };
+  }, [cloud, syncer, accountId, current]);
+
+  const afterLogin = useCallback(async (pick: Pick) => {
+    const a = cloud?.account();
+    if (!cloud || !a || !syncer) return;
+    const { store } = dep.current;
+    await cloud.acceptTerms(raw<number>(dep.current.state.current.lang, 'ui.account.termsV'));
+    const was = await store.profiles();
+    const local = await Promise.all(was.list.map(async p => ({ p, s: await store.load(p.id) })));
+    const online = await cloud.pullProfiles();
+    const plan = planLogin(local, was.current, online, a.id);
+    const kept = was.list.filter(p => !plan.remove.includes(p.id)).map(p => p.id === plan.link ? { ...p, owner: a.id } : p);
+    const down = online.filter(o => plan.download.includes(o.id)).map(o => ({ p: { id: o.id, name: o.nickname, avatar: o.avatar, owner: a.id } as Profile, s: restore(o.state) }));
+    let keep = [...kept, ...down.map(x => x.p)].map(p => p.id);
+    if (plan.mustPick) {
+      // A profile that lives only on this phone always stays: leaving it out would lose its progress.
+      const fixed = kept.filter(p => p.owner !== a.id), room = Math.max(1, MAX_PROFILES - fixed.length);
+      const choices = [...kept.filter(p => p.owner === a.id), ...down.map(x => x.p)];
+      const chosen = (await pick(choices, room)).filter(id => choices.some(p => p.id === id)).slice(0, room);
+      keep = [...fixed.map(p => p.id), ...(chosen.length ? chosen : [choices[0]!.id])];
+    }
+    for (const x of down) if (keep.includes(x.p.id)) await store.save(x.p.id, x.s);
+    const next = [...kept, ...down.map(x => x.p)].filter(p => keep.includes(p.id));
+    const p = { current: keep.includes(was.current) ? was.current : next[0]!.id, list: next };
+    await store.saveProfiles(p);
+    list.current = p;
+    if (p.current !== was.current) dep.current.open(p, await store.load(p.current)); else dep.current.setProfiles(p);
+    // Last, so that a failure above leaves the phone as it was. Linked ones left out stay online.
+    for (const q of was.list) if (!keep.includes(q.id)) await store.remove(q.id).catch(() => {});
+    await syncer.now();
+  }, [cloud, syncer]);
+
+  const logout = useCallback(async (keep: boolean) => {
+    const a = cloud?.account();
+    if (!cloud) return;
+    syncer?.stop();
+    await cloud.signOut();
+    setSaveState('idle'); setSavedAt(null);
+    if (keep || !a) return;
+    const { store } = dep.current;
+    const was = await store.profiles(), rest = was.list.filter(p => p.owner !== a.id);
+    const list2 = rest.length ? rest : [newProfile(t(dep.current.state.current.lang, 'ui.player', { n: 1 }))];
+    const p = { current: list2.some(x => x.id === was.current) ? was.current : list2[0]!.id, list: list2 };
+    await store.saveProfiles(p);
+    list.current = p;
+    if (p.current !== was.current) dep.current.open(p, rest.length ? await store.load(p.current) : fresh()); else dep.current.setProfiles(p);
+    for (const q of was.list) if (q.owner === a.id) await store.remove(q.id).catch(() => {});
+  }, [cloud, syncer]);
+
+  const deleteAll = useCallback(async () => {
+    if (!cloud) return;
+    syncer?.stop();
+    await cloud.deleteAccount();
+    setSaveState('idle'); setSavedAt(null);
+    // The profiles stay on the phone as plain local profiles.
+    const { store } = dep.current, was = await store.profiles();
+    const p = { current: was.current, list: was.list.map(({ owner: _, ...x }) => x) };
+    await store.saveProfiles(p);
+    list.current = p;
+    dep.current.setProfiles(p);
+  }, [cloud, syncer]);
+
+  const touch = useCallback(() => { syncer?.touch(); }, [syncer]);
+  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, logout, deleteAll };
+  return { api, touch };
+}

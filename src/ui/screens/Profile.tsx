@@ -7,6 +7,7 @@ import { raw } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachCard } from './CoachCard.tsx';
+import { AccountCard } from '../account/AccountCard.tsx';
 import { Avatar, AvatarPicker, BadgeIcon, Page } from '../bits.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
@@ -165,6 +166,7 @@ export function Profile() {
         <span><strong>{tr('ui.nb.title')}</strong>{s.slips.length ? tr('ui.nb.row', { n: due(s, today()).length, total: s.slips.length }) : tr('ui.nb.rowEmpty')}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
+      <AccountCard />
       <section aria-labelledby="wk-h">
         <h2 id="wk-h">{tr('ui.thisWeek')}</h2>
         <dl className="week3">

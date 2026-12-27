@@ -137,6 +137,8 @@ export interface AppState extends Settings {
   tally?: Tally;
   /** Where each coach homework started from, by homework id: taken once, the first time it is seen. */
   hwBase?: Record<string, HwBase>;
+  /** When this profile was last changed on this phone (ms): the newer of this and the online copy wins. */
+  updated?: number;
 }
 
 export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }

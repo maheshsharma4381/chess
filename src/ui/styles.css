@@ -490,3 +490,20 @@ ul.cards { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-t
 .pcard.big.boss p { color: #e3e8f0 }
 .pcard.big .main { margin-top: 6px; min-width: 9em }
 #lessonbar.gamebar h2::first-letter { text-transform: uppercase }
+/* Account and login (spec 2026-12-27 login and coach). */
+.acct { justify-items: stretch; margin: 14px 0 } .acct > .main { justify-self: start }
+.acct-note { color: var(--ok); font-weight: 600 }
+.acct-mail { font-weight: 600; overflow-wrap: anywhere } .acct-ok { color: var(--ok) } .acct-later { color: var(--soft) }
+.acct-ask { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--room) }
+.acct-links { display: flex; flex-wrap: wrap; gap: 4px 16px }
+button.link { border: 0; padding: 8px 2px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-weight: 600 }
+button.link.coral { color: var(--coral) }
+.tick { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 14px; font-weight: 600; cursor: pointer }
+.tick input, .pick input { width: 24px; height: 24px; flex: none; margin: 2px 0 0; accent-color: var(--teal) }
+.or { text-align: center; color: var(--soft); margin: 10px 0 }
+.login-form { display: grid; gap: 8px; justify-items: start }
+.login-form input { width: 100%; min-height: 48px; font-size: 18px; padding: 8px 12px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink) }
+.err { color: var(--coral); font-weight: 600; margin-top: 10px }
+.what { margin-top: 18px } .what ul { margin: 0; padding-left: 20px; display: grid; gap: 4px }
+.pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100% }
+.pick label { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer }

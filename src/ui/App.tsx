@@ -31,11 +31,14 @@ import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
 import { coachHash, type CoachHash } from './coach/coachHash.ts';
 import { ClassApp } from './coach/ClassApp.tsx';
+import { CloudCtx, useCloudSetup } from './account/useCloud.ts';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
+// The account screens (spec 2026-12-27 login and coach): only people who log in load them.
+const Login = lazy(() => import('./account/Login.tsx').then(m => ({ default: m.Login })));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login'];
 const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
 
 export interface Platform {
@@ -77,7 +80,14 @@ export function App({ platform }: { platform: Platform }) {
   const erasedId = useRef('');
   const cancelRef = useRef<(() => Promise<void>) | null>(null);
 
-  const save = useCallback(() => { if (profileId.current) void store.save(profileId.current, state.current); }, [store]);
+  // Set below, once the account is known: saves the open profile online a few seconds later, if it is linked.
+  const touch = useRef<() => void>(() => {});
+  const save = useCallback(() => {
+    if (!profileId.current) return;
+    state.current.updated = Date.now();
+    void store.save(profileId.current, state.current);
+    touch.current();
+  }, [store]);
   const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
@@ -230,7 +240,7 @@ export function App({ platform }: { platform: Platform }) {
     void (async () => {
       try {
         const { list } = await store.profiles();
-        const p = { current: profileId.current, list: list.map(x => x.id === id ? { id, name, avatar } : x) };
+        const p = { current: profileId.current, list: list.map(x => x.id === id ? { ...x, name, avatar } : x) };
         await store.saveProfiles(p);
         setProfiles(p);
       } catch { /* not saved: keep the old name */ }
@@ -252,6 +262,10 @@ export function App({ platform }: { platform: Platform }) {
     await store.remove(id);
   }), [store, move, open]);
 
+  const reload = useCallback((x: AppState) => { replaceState(state.current, x); setVersion(v => v + 1); }, []);
+  const cloud = useCloudSetup({ store, state, profileId, profiles, setProfiles, open, reload });
+  touch.current = cloud.touch;
+
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
@@ -265,7 +279,8 @@ export function App({ platform }: { platform: Platform }) {
   const empty = (hash === 'board' && !session.active) || (hash === 'result' && !result) || (hash === 'review' && !(reviewId && gameById(s, reviewId)));
   // Before set-up only the welcome shows, and the board for its placement test.
   const testing = hash === 'board' && session.active && session.opts.mode === 'test';
-  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : 'welcome') : empty ? 'home' : hash;
+  // Login can come before set-up: on a new phone, the progress comes back instead.
+  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : hash === 'login' && cloud.api.cloud ? 'login' : 'welcome') : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;
@@ -285,11 +300,11 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login }[route];
   return (
-    <AppCtx.Provider value={ctx}>
+    <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}
       <Suspense fallback={<p className="page" aria-busy="true">{ctx.tr('ui.loading')}</p>}><Screen /></Suspense>
-    </AppCtx.Provider>
+    </CloudCtx.Provider></AppCtx.Provider>
   );
 }

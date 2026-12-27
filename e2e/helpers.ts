@@ -121,3 +121,8 @@ export async function openRow(page: Page, name: string | RegExp) {
   const d = page.locator('details', { has: page.locator('summary', { hasText: name }) });
   if (!(await d.evaluate(e => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
 }
+
+/** The pretend server (src/cloud/fake.ts) instead of none: login, classes and live data stay in this browser. */
+export async function fakeCloud(page: Page) {
+  await page.addInitScript(() => { localStorage.setItem('cloud-fake', '1'); });
+}

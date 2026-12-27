@@ -1,0 +1,129 @@
+// Login for adults, online save, logout and delete (spec 2026-12-27 login and coach), against the pretend server.
+import { test, expect, type Page } from '@playwright/test';
+import { fakeCloud, fakeVoice, noOverflow, onboard, state, tab, watchErrors } from './helpers.ts';
+
+/** Change the current profile's saved state, then reload so the app reads it. */
+async function patch(page: Page, xp: number) {
+  await page.evaluate(xp => new Promise<void>((ok, no) => {
+    const r = indexedDB.open('chess-coach', 1);
+    r.onsuccess = () => {
+      const os = r.result.transaction('kv', 'readwrite').objectStore('kv'), p = os.get('profiles');
+      p.onsuccess = () => {
+        const k = `state:${p.result.current}`, q = os.get(k);
+        q.onsuccess = () => { const w = os.put({ ...q.result, xp }, k); w.onsuccess = () => ok(); w.onerror = () => no(w.error); };
+      };
+    };
+    r.onerror = () => no(r.error);
+  }), xp);
+  await page.reload();
+}
+
+const profileList = (page: Page) => page.evaluate(() => new Promise<{ id: string; owner?: string }[]>(ok => {
+  const r = indexedDB.open('chess-coach', 1);
+  r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('profiles'); q.onsuccess = () => ok(q.result.list); };
+}));
+
+async function ready(page: Page) {
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await onboard(page);
+  await expect(page.locator('#board .q')).toHaveCount(64);
+  await page.keyboard.press('Escape');
+  await tab(page, 'मैं').click();
+}
+
+const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता (18+)' });
+
+test('no server in the build: no account card', async ({ page }) => {
+  await ready(page);
+  await expect(page.getByRole('heading', { name: 'इस हफ़्ते' })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test('log in with Google and by email code, log out, delete', async ({ page }) => {
+  const errs = watchErrors(page);
+  await fakeCloud(page);
+  await ready(page);
+  await expect(card(page)).toBeVisible();
+  await noOverflow(page);
+
+  // Both ways in wait for the 18+ tick.
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
+  await expect(page.getByText('सिर्फ़ 18 साल या उससे बड़े लोगों के लिए')).toBeVisible();
+  const googleBtn = page.getByRole('button', { name: 'Google से लॉगिन' });
+  await expect(googleBtn).toBeDisabled();
+  await page.getByLabel('ईमेल').fill('mum@test.local');
+  await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toBeDisabled();
+  await expect(page.getByText('आपकी आवाज़ कभी नहीं।')).toBeVisible();
+  await noOverflow(page);
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await googleBtn.click();
+
+  await expect(page.getByRole('heading', { name: 'खाता', exact: true })).toBeVisible();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  await expect(page.getByText('g•••@test.local')).toBeVisible();
+  await expect(page.getByText(/^✓ ऑनलाइन सेव है/)).toBeVisible();
+  expect((await profileList(page))[0]!.owner).toBe('u:google@test.local');
+  await noOverflow(page);
+
+  // Logout asks whether the profiles stay; by default they do.
+  await page.getByRole('button', { name: 'लॉगआउट' }).click();
+  await expect(page.getByText('इस फ़ोन पर प्रोफ़ाइल रहने दें?')).toBeVisible();
+  await page.getByRole('button', { name: 'हाँ, रहने दें' }).click();
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByText('लॉगआउट हो गया।')).toBeVisible();
+  expect(await profileList(page)).toHaveLength(1);
+
+  // The email code: a wrong one says so, the right one logs in.
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('ईमेल').fill('mum@test.local');
+  await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+  await expect(page.getByText('mum@test.local पर 6 अंकों का कोड भेजा है।')).toBeVisible();
+  await page.getByLabel('कोड').fill('000000');
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('कोड सही नहीं है। ईमेल फिर से देखिए।');
+  await page.getByLabel('कोड').fill('123456');
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByText('m•••@test.local')).toBeVisible();
+  // The profile is still the Google account's: it is not saved to this one.
+  expect((await profileList(page))[0]!.owner).toBe('u:google@test.local');
+
+  // Delete asks once, then the card is back and the profile is a plain local one.
+  await page.getByRole('button', { name: 'मेरा खाता और सारा डेटा मिटाइए' }).click();
+  await expect(page.getByText(/हमेशा के लिए मिट जाएँगे/)).toBeVisible();
+  await page.getByRole('button', { name: 'हाँ, सब मिटाइए' }).click();
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByText('आपका खाता मिट गया।')).toBeVisible();
+  expect((await profileList(page))[0]!.owner).toBeUndefined();
+  expect(errs).toEqual([]);
+});
+
+test('a new phone: logging in brings the progress back and drops the empty starter profile', async ({ browser }) => {
+  const one = await browser.newContext();
+  const a = await one.newPage();
+  await fakeCloud(a);
+  await ready(a);
+  await patch(a, 40);
+  await tab(a, 'मैं').click();
+  await a.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await a.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await a.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(a.getByText(/^✓ ऑनलाइन सेव है/)).toBeVisible();
+
+  // Same pretend server (its localStorage), but nothing in IndexedDB: a new phone.
+  const two = await browser.newContext({ storageState: await one.storageState() });
+  const b = await two.newPage();
+  await fakeVoice(b);
+  await b.setViewportSize({ width: 360, height: 740 });
+  await b.goto('/');
+  await b.getByRole('button', { name: 'पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।' }).click();
+  await b.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  expect((await state(b)).xp).toBe(40);
+  expect(await profileList(b)).toHaveLength(1);
+  await one.close(); await two.close();
+});

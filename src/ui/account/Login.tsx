@@ -1,0 +1,121 @@
+// Login for adults (spec 2026-12-27 login and coach, section 3). Both ways in stay off until the 18+ tick.
+import { useEffect, useRef, useState } from 'react';
+import { raw } from '../../content/i18n/index.ts';
+import type { Profile } from '../../data/store.ts';
+import { useApp } from '../ctx.tsx';
+import { Avatar, Page } from '../bits.tsx';
+import { useCloud } from './useCloud.ts';
+
+/** Set before Google's round trip, so the page it comes back to finishes the login. */
+const PENDING = 'login-pending';
+
+interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
+
+/** More than four would be on the phone: the adult picks which stay. */
+function PickProfiles({ ask }: { ask: Asking }) {
+  const { tr } = useApp();
+  const [on, setOn] = useState<string[]>(ask.choices.slice(0, ask.room).map(p => p.id));
+  const flip = (id: string) => setOn(x => x.includes(id) ? x.filter(y => y !== id) : x.length < ask.room ? [...x, id] : x);
+  return (
+    <section className="card" aria-labelledby="pick-h">
+      <h2 id="pick-h">{tr('ui.account.pickQ', { max: ask.room })}</h2>
+      <ul className="list pick">
+        {ask.choices.map(p => (
+          <li key={p.id}><label><input type="checkbox" checked={on.includes(p.id)} onChange={() => flip(p.id)} /><Avatar a={p.avatar} size={36} /><span>{p.name}</span></label></li>
+        ))}
+      </ul>
+      <p>{tr('ui.account.pickN')}</p>
+      <button className="main" disabled={!on.length} onClick={() => ask.done(on)}>{tr('ui.account.pickDo')}</button>
+    </section>
+  );
+}
+
+export function Login() {
+  const { tr, lang, go } = useApp();
+  const { cloud, account, afterLogin, setNote } = useCloud();
+  const [adult, setAdult] = useState(false);
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const codeBox = useRef<HTMLInputElement>(null);
+  // Set while a login runs here, so the account arriving mid-way does not start a second one.
+  const doing = useRef(false);
+
+  const finish = async () => {
+    sessionStorage.removeItem(PENDING);
+    await afterLogin((choices, room) => new Promise(done => setAsking({ choices, room, done: ids => { setAsking(null); done(ids); } })));
+    setNote(tr('ui.account.done'));
+    go('profile');
+  };
+  const run = async (f: () => Promise<void>, fail = 'ui.account.fail') => {
+    doing.current = true; setBusy(true); setErr('');
+    try { await f(); } catch { setErr(tr(fail)); } finally { doing.current = false; setBusy(false); }
+  };
+
+  // Back from Google's page: logged in, so finish here. Arriving logged in for no reason goes to the account.
+  useEffect(() => {
+    if (!cloud || !account || doing.current) return;
+    if (sessionStorage.getItem(PENDING)) void run(finish);
+    else go('profile');
+  }, [cloud, account]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (sent) codeBox.current?.focus(); }, [sent]);
+
+  if (!cloud) return <Page here="login"><h1>{tr('ui.account.login')}</h1><p role="alert">{tr('ui.account.fail')}</p></Page>;
+  const google = () => run(async () => {
+    sessionStorage.setItem(PENDING, '1');
+    await cloud.signInGoogle(location.href.split('#')[0] + '#login');
+    // The fake logs in at once; the real one has left the page by now.
+    if (cloud.account()) await finish();
+  });
+  const send = () => {
+    const e = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(e)) { setErr(tr('ui.account.badEmail')); return; }
+    void run(async () => { await cloud.sendCode(e); setSent(true); });
+  };
+  const verify = () => run(async () => {
+    try { await cloud.verifyCode(email.trim(), code.trim()); } catch { setErr(tr('ui.account.badCode')); return; }
+    await finish();
+  });
+  const what = raw<string[]>(lang, 'ui.account.whatList');
+  return (
+    <Page here="login">
+      <h1>{tr('ui.account.login')}</h1>
+      <p className="lead">{tr('ui.account.sub')}</p>
+      {asking ? <PickProfiles ask={asking} /> : <>
+        <label className="tick">
+          <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
+          <span>{tr('ui.account.adult')}</span>
+        </label>
+        <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
+        <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+        {!sent ? (
+          <form className="login-form" onSubmit={e => { e.preventDefault(); send(); }}>
+            <label htmlFor="login-email">{tr('ui.account.email')}</label>
+            <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+            <button disabled={!adult || busy || !email.trim()}>{tr('ui.account.sendCode')}</button>
+          </form>
+        ) : (
+          <form className="login-form" onSubmit={e => { e.preventDefault(); void verify(); }}>
+            <p>{tr('ui.account.codeSent', { email: email.trim() })}</p>
+            <label htmlFor="login-code">{tr('ui.account.code')}</label>
+            <input id="login-code" ref={codeBox} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+            <div className="row">
+              <button className="main" disabled={!adult || busy || code.length !== 6}>{tr('ui.account.verify')}</button>
+              <button type="button" className="plain" disabled={busy} onClick={() => { setSent(false); setCode(''); setErr(''); }}>{tr('ui.account.otherEmail')}</button>
+            </div>
+          </form>
+        )}
+        {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
+        {err && <p className="err" role="alert">{err}</p>}
+        <section className="card what" aria-labelledby="what-h">
+          <h2 id="what-h">{tr('ui.account.what')}</h2>
+          <ul>{what.map((x, k) => <li key={k}>{x}</li>)}</ul>
+        </section>
+      </>}
+    </Page>
+  );
+}

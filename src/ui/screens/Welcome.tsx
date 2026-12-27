@@ -7,6 +7,7 @@ import { PLACEMENT, placementFrom } from '../../core/placement.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachFace } from '../CoachFace.tsx';
+import { useCloud } from '../account/useCloud.ts';
 
 const STAGES = ['basics', 'opening', 'middlegame', 'endgame'];
 
@@ -27,7 +28,8 @@ export function useTestVoice() {
 }
 
 export function Welcome() {
-  const { s, lang, tr, update, start, voice, me, profiles, editProfile, cancelAdd, result } = useApp();
+  const { s, lang, tr, update, start, voice, me, profiles, editProfile, cancelAdd, result, go } = useApp();
+  const { cloud } = useCloud();
   // The placement test's result comes back here; leaving the test comes back to the choice.
   const tested = result?.kind === 'test' ? result.right : null;
   const [step, setStep] = useState<0 | 'choice' | 'level' | 'placed'>(tested ? 'placed' : s.greeted ? 'choice' : 0);
@@ -77,6 +79,7 @@ export function Welcome() {
         <div className="wlc-end">
           <button className="main" onClick={hello}>{tr('ui.wlc.start')}</button>
           <p className="small">{tr('ui.wlc.local')}</p>
+          {cloud && <button type="button" className="plain" onClick={() => go('login')}>{tr('ui.account.before')}</button>}
           {cancel}
         </div>
       </>}
