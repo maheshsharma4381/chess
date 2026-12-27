@@ -33,6 +33,7 @@ import { coachHash, type CoachHash } from './coach/coachHash.ts';
 import { ClassApp } from './coach/ClassApp.tsx';
 import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
 import { resumePending } from './account/pending.ts';
+import { Live } from './account/useLive.ts';
 import { Offline } from './screens/Offline.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
@@ -326,6 +327,7 @@ export function App({ platform }: { platform: Platform }) {
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}
       <Suspense fallback={<p className="page" aria-busy="true">{ctx.tr('ui.loading')}</p>}><Screen /></Suspense>
+      <Live />
     </CloudCtx.Provider></AppCtx.Provider>
   );
 }

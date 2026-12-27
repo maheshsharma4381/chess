@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { PUBLIC_URL } from '../../core/card.ts';
 import { inviteLink, inviteText, waLink } from '../../core/invite.ts';
 import type { ClassInfo, LiveState, Member } from '../../cloud/Cloud.ts';
-import { activityText } from '../../core/live.ts';
+import { activityText, busy } from '../../core/live.ts';
 import { header, rowLine, weekTotals } from '../../core/classView.ts';
 import { weakestPart } from '../../core/card.ts';
 import { today } from '../../core/srs.ts';
@@ -54,7 +54,8 @@ function Row({ m, d, week, live, open }: { m: Member; d: number; week: boolean; 
       <button className="klass-row" onClick={open}>
         <Avatar a={m.avatar} size={40} />
         <span className="n"><b>{m.nickname} {live && <span className="live-pill">{tr('ui.live.pill')}</span>}</b>
-          <small>{live ? activityText(live, tr, lang) : <><i className={'dot' + (r.key === 'today' ? '' : ' off')} aria-hidden="true" /> {lineText(m, d, week, tr)}</>}</small></span>
+          {/* In the app but off the board says little: the day's line stays, after the pill. */}
+          <small>{busy(live) ? activityText(live!, tr, lang) : <><i className={'dot' + (r.key === 'today' ? '' : ' off')} aria-hidden="true" /> {lineText(m, d, week, tr)}</>}</small></span>
         {part && <span className="chip">{tr('ui.stages.' + part)}</span>}
         {m.summary?.rating != null && <span className="rt">{m.summary.rating}</span>}
       </button>
@@ -146,7 +147,7 @@ export function ClassView() {
         <button className="main" onClick={() => { setNote(''); setGiving(true); }}>{tr('ui.homework.give')}</button>
         {view === 'hw' ? <HomeworkList hws={hws} members={members} />
           : <ul className="klass-list">
-            {members.map(m => <Row key={m.profileId} m={m} d={d} week={view === 'week'} live={live[m.profileId]} open={() => { setOpenStudentId(m.profileId); go(live[m.profileId] ? 'live' : 'coach-student'); }} />)}
+            {members.map(m => <Row key={m.profileId} m={m} d={d} week={view === 'week'} live={live[m.profileId]} open={() => { setOpenStudentId(m.profileId); go(busy(live[m.profileId]) ? 'live' : 'coach-student'); }} />)}
           </ul>}
         <Invite k={k} />
         {giving && <GiveHomework k={k} members={members} onClose={sent => { setGiving(false); if (sent) { setNote(tr('ui.homework.sent')); setBump(b => b + 1); } }} />}

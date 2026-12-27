@@ -75,6 +75,8 @@ test('make a class, invite, join by the link, leave', async ({ browser }) => {
   await coach.getByRole('button', { name: '♟ मेरी क्लास (कोच)' }).click();
   await expect(coach.getByText('1 छात्र · आज 1 ने खेला')).toBeVisible();
   await expect(coach.getByText('आज खेला · 1 सबक')).toBeVisible();
+  // The student has the app open: live, and the day's line stays beside the pill.
+  await expect(coach.locator('.klass-row .live-pill')).toHaveText('लाइव');
   await noOverflow(coach);
   await coach.locator('.klass-row').click();
   await expect(coach.getByRole('img', { name: /पिछले 7 दिन में हर दिन का काम/ })).toBeVisible();
@@ -249,10 +251,22 @@ test('live: the coach watches a coach game, sees it stop, and sees only "दो�
   await move(kabir!, 'd2', 'd4');
   await expect(coach.locator('#board [data-s=d4] i.wp')).toHaveCount(1, { timeout: 3000 });
 
-  // Off the board: not live, and no old board left on screen.
+  // Off the board but in the app: still live, saying only that, with no old board left on screen.
   await kabir!.keyboard.press('Escape');
-  await expect(coach.getByText('अभी लाइव नहीं')).toBeVisible({ timeout: 3000 });
+  await expect(coach.getByText('ऐप में हैं')).toBeVisible({ timeout: 3000 });
   await expect(coach.locator('#board')).toHaveCount(0);
+  await tab(kabir!, 'आज').click();
+  await expect(coach.getByText('ऐप में हैं')).toBeVisible();
+
+  // Out of the app (another app in front, or the phone locked): not live.
+  const shown = (on: boolean) => kabir!.evaluate(on => {
+    Object.defineProperty(document, 'visibilityState', { value: on ? 'visible' : 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+  await shown(false);
+  await expect(coach.getByText('अभी लाइव नहीं')).toBeVisible({ timeout: 3000 });
+  await shown(true);
+  await expect(coach.getByText('ऐप में हैं')).toBeVisible({ timeout: 3000 });
 
   // A game with a friend on the same phone: only that it is one.
   await tab(kabir!, 'खेलें').click();

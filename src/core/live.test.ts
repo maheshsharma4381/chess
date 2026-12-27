@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityText } from './live.ts';
+import { activityText, busy, OFF_BOARD } from './live.ts';
 import { t } from '../content/i18n/index.ts';
 import type { LiveState } from '../cloud/Cloud.ts';
 
@@ -17,5 +17,13 @@ describe('the live activity line', () => {
     const s = live('friend', { friend: true, fen: null });
     expect(activityText(s, tr, 'hi')).toBe('दोस्त से गेम');
     expect(s.fen).toBeNull();
+  });
+  it('in the app but off the board: only that, and no board', () => {
+    expect(OFF_BOARD).toEqual({ activity: 'app', fen: null, last: null, slips: 0, side: null, friend: false });
+    expect(activityText({ profileId: 'p', ...OFF_BOARD }, tr, 'hi')).toBe('ऐप में हैं');
+    expect(busy({ profileId: 'p', ...OFF_BOARD })).toBe(false);
+    expect(busy(live('game:3'))).toBe(true);
+    expect(busy(live('friend', { friend: true, fen: null }))).toBe(true);
+    expect(busy(undefined)).toBe(false);
   });
 });
