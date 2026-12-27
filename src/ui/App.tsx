@@ -32,6 +32,7 @@ import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
 import { coachHash, type CoachHash } from './coach/coachHash.ts';
 import { ClassApp } from './coach/ClassApp.tsx';
 import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
+import { resumePending } from './account/pending.ts';
 import { Offline } from './screens/Offline.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
@@ -278,6 +279,13 @@ export function App({ platform }: { platform: Platform }) {
   const reload = useCallback((x: AppState) => { replaceState(state.current, x); setVersion(v => v + 1); }, []);
   const cloud = useCloudSetup({ store, state, profileId, profiles, setProfiles, open, reload });
   touch.current = cloud.touch;
+  // A login cut short (Android closed the app during Google's page, or the internet dropped): the login screen finishes it.
+  const acct = cloud.api.account, resumed = useRef(false);
+  useEffect(() => {
+    if (!loaded || !acct || resumed.current) return;
+    resumed.current = true;
+    if (routeRef.current !== 'login' && resumePending()) go('login');
+  }, [loaded, acct, go]);
 
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);

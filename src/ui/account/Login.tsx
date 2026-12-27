@@ -7,9 +7,7 @@ import { Avatar, Page } from '../bits.tsx';
 import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
-
-/** Set before Google's round trip, so the page it comes back to finishes the login. */
-const PENDING = 'login-pending';
+import { clearPending, markPending, resumePending } from './pending.ts';
 
 interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
 
@@ -42,6 +40,8 @@ export function Login() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
+  // Logged in, but the saving after it failed (offline): only a retry is offered.
+  const [stuck, setStuck] = useState(false);
   const codeBox = useRef<HTMLInputElement>(null);
   // Set while a login runs here, so the account arriving mid-way does not start a second one.
   const doing = useRef(false);
@@ -57,8 +57,12 @@ export function Login() {
   const next = () => { const to = (sessionStorage.getItem(AFTER_LOGIN) ?? 'profile') as Route; sessionStorage.removeItem(AFTER_LOGIN); go(to); };
 
   const finish = async () => {
-    sessionStorage.removeItem(PENDING);
-    await afterLogin((choices, room) => new Promise(done => setAsking({ choices, room, done: ids => { setAsking(null); done(ids); } })));
+    try {
+      await afterLogin((choices, room) => new Promise(done => setAsking({ choices, room, done: ids => { setAsking(null); done(ids); } })));
+    } catch (e) { setAsking(null); setStuck(true); throw e; }
+    // Only now: until here a closed app or a lost connection finishes the login on the next open.
+    clearPending();
+    setStuck(false);
     setNote(tr('ui.account.done'));
     next();
   };
@@ -70,7 +74,7 @@ export function Login() {
   // Back from Google's page: logged in, so finish here. Arriving logged in for no reason goes to the account.
   useEffect(() => {
     if (!cloud || !account || doing.current) return;
-    if (sessionStorage.getItem(PENDING)) void run(finish);
+    if (resumePending()) void run(finish);
     else next();
   }, [cloud, account]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,7 +82,7 @@ export function Login() {
 
   if (!cloud) return <Page here="login"><h1>{tr('ui.account.login')}</h1><p role="alert">{tr('ui.account.fail')}</p></Page>;
   const google = () => run(async () => {
-    sessionStorage.setItem(PENDING, '1');
+    markPending();
     await cloud.signInGoogle(location.href.split('#')[0] + '#login');
     // The fake logs in at once; the real one has left the page by now.
     if (cloud.account()) await finish();
@@ -89,7 +93,8 @@ export function Login() {
     void run(async () => { await cloud.sendCode(e); setSent(true); });
   };
   const verify = () => run(async () => {
-    try { await cloud.verifyCode(email.trim(), code.trim()); } catch { setErr(tr('ui.account.badCode')); return; }
+    markPending();
+    try { await cloud.verifyCode(email.trim(), code.trim()); } catch { clearPending(); setErr(tr('ui.account.badCode')); return; }
     await finish();
   });
   const what = raw<string[]>(lang, 'ui.account.whatList');
@@ -98,7 +103,11 @@ export function Login() {
       <h1>{tr('ui.account.login')}</h1>
       <p className="lead">{tr('ui.account.sub')}</p>
       {coach && <p className="k2-for">{tr('ui.klass2.forClass', { coach })}</p>}
-      {asking ? <PickProfiles ask={asking} /> : <>
+      {asking ? <PickProfiles ask={asking} /> : account && stuck ? <>
+        {err && <p className="err" role="alert">{err}</p>}
+        <button className="main wide" disabled={busy} onClick={() => void run(finish)}>{tr('ui.account.retry')}</button>
+        {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
+      </> : <>
         <label className="tick">
           <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
           <span>{tr('ui.account.adult')}</span>

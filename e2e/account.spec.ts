@@ -271,3 +271,43 @@ test('with no internet, delete says so and keeps the account; logout still works
   await expect(page.getByRole('button', { name: 'लॉगआउट' })).toBeVisible();
   await logoutKeep(page);
 });
+
+const consents = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('cloud-fake-db') ?? '{"consents":[]}') as { consents: unknown[] }).consents.length);
+
+test('a login cut short by the internet: the error offers a retry, and the retry finishes it', async ({ page }) => {
+  await fakeCloud(page);
+  await ready(page);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  // The internet drops between Google's answer and the saving.
+  await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
+  await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(page.getByText('अभी लॉगिन नहीं हो सका। इंटरनेट देखकर फिर कोशिश कीजिए।')).toBeVisible();
+  const again = page.getByRole('button', { name: 'फिर कोशिश कीजिए' });
+  await expect(again).toBeVisible();
+  // Logged in already: the 18+ tick and the ways in are not offered again.
+  await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toHaveCount(0);
+  await page.evaluate(() => localStorage.removeItem('cloud-fake-down'));
+  await again.click();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  expect(await consents(page)).toBe(1);
+});
+
+test('a login cut short (the Android app closed during it) finishes the next time the app opens', async ({ page }) => {
+  await fakeCloud(page);
+  await ready(page);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
+  await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await expect(page.getByRole('button', { name: 'फिर कोशिश कीजिए' })).toBeVisible();
+  // A closed app keeps only what is in localStorage (the server's session is kept there too); it opens at home.
+  await page.evaluate(() => { localStorage.removeItem('cloud-fake-down'); for (const k of ['login-pending', 'after-login', 'join']) sessionStorage.removeItem(k); });
+  await page.goto('/');
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  expect(await consents(page)).toBe(1);
+  // Done once: opening the app again does not log in again.
+  await page.goto('/');
+  await expect(page.locator('nav.tabs')).toBeVisible();
+  expect(await consents(page)).toBe(1);
+});
