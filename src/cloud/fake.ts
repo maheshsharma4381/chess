@@ -1,0 +1,222 @@
+// A pretend server for unit and e2e tests (spec 2026-12-27 login and coach, section 9). It keeps the same access rules as the
+// row-level security table in section 8: a call the real server would refuse throws Error('denied').
+// The "server" is one JSON value in `store`, so two pages of one browser share it; live data goes over a BroadcastChannel.
+import type { Account, ClassInfo, Cloud, LiveState, Member } from './Cloud.ts';
+import { CODE_ALPHABET } from './Cloud.ts';
+import type { Summary } from '../core/summary.ts';
+import type { CoachHw } from '../core/homework.ts';
+import type { OnlineProfile } from '../core/sync.ts';
+import { today } from '../core/srs.ts';
+
+const DB = 'cloud-fake-db', SESSION = 'cloud-fake-session';
+export const FAKE_CODE = '123456', FAKE_GOOGLE = 'google@test.local';
+const MAX_CLASSES = 3;
+
+interface Klass { id: string; owner: string; name: string; coachName: string; code: string; created: number; archived: boolean }
+interface Db {
+  consents: { user: string; kind: string; version: number; at: number }[];
+  profiles: Record<string, Omit<OnlineProfile, 'id'>>;
+  classes: Record<string, Klass>;
+  members: Record<string, { classId: string; joined: number }>;
+  stats: Record<string, { summary: Summary; updatedAt: number }>;
+  homework: Record<string, CoachHw>;
+  progress: Record<string, { done: number; total: number }>;
+  nudges: Record<string, { hwId: string; profileId: string; at: number; seen: boolean }>;
+}
+const empty = (): Db => ({ consents: [], profiles: {}, classes: {}, members: {}, stats: {}, homework: {}, progress: {}, nudges: {} });
+
+type Msg = { t: 'live'; owner: string; profileId: string; s: LiveState | null } | { t: 'hello' };
+
+let seq = 0;
+const id = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const denied = () => new Error('denied');
+const info = (k: Klass): ClassInfo => ({ id: k.id, name: k.name, coachName: k.coachName, code: k.code });
+const hwTotal = (h: CoachHw) => h.kind === 'puzzles' ? h.count : 1;
+
+export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake'): Cloud {
+  // The session is per tab (sessionStorage) in the browser, and per fake in unit tests, which pass their own store.
+  const sess = store === globalThis.localStorage && typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+  let me: Account | null = sess ? JSON.parse(sess.getItem(SESSION) ?? 'null') as Account | null : null;
+  const listeners = new Set<(a: Account | null) => void>();
+  const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel(channel) : null;
+  const watchers = new Set<(m: Msg) => void>();
+  let mine: LiveState | null = null;
+
+  const read = (): Db => ({ ...empty(), ...JSON.parse(store.getItem(DB) ?? 'null') as Db | null });
+  const write = (db: Db) => store.setItem(DB, JSON.stringify(db));
+  function setMe(a: Account | null) {
+    me = a;
+    if (sess) { if (a) sess.setItem(SESSION, JSON.stringify(a)); else sess.removeItem(SESSION); }
+    for (const f of listeners) f(a);
+  }
+  const user = (): Account => { if (!me) throw denied(); return me; };
+  const ownProfile = (db: Db, pid: string) => { const u = user(); if (db.profiles[pid]?.owner !== u.id) throw denied(); return u; };
+  const ownClass = (db: Db, cid: string) => { const u = user(), k = db.classes[cid]; if (!k || k.owner !== u.id) throw denied(); return k; };
+  const live = (db: Db) => Object.values(db.classes).filter(k => !k.archived);
+  const hwOf = (db: Db, cid: string, pid: string) => Object.values(db.homework).filter(h => h.classId === cid && (h.profileId === null || h.profileId === pid));
+  /** Everything kept for one profile, apart from its row. */
+  function dropProfile(db: Db, pid: string) {
+    delete db.members[pid]; delete db.stats[pid];
+    for (const k of Object.keys(db.progress)) if (k.endsWith(`:${pid}`)) delete db.progress[k];
+    for (const [k, n] of Object.entries(db.nudges)) if (n.profileId === pid) delete db.nudges[k];
+  }
+  function dropClass(db: Db, cid: string) {
+    for (const [pid, m] of Object.entries(db.members)) if (m.classId === cid) delete db.members[pid];
+    for (const h of Object.values(db.homework)) if (h.classId === cid) {
+      delete db.homework[h.id];
+      for (const k of Object.keys(db.progress)) if (k.startsWith(`${h.id}:`)) delete db.progress[k];
+      for (const [k, n] of Object.entries(db.nudges)) if (n.hwId === h.id) delete db.nudges[k];
+    }
+    delete db.classes[cid];
+  }
+  function login(email: string): Account {
+    const a = { id: `u:${email.toLowerCase()}`, email: email.toLowerCase() };
+    setMe(a);
+    return a;
+  }
+
+  if (bc) bc.onmessage = (e: MessageEvent<Msg>) => {
+    if (e.data.t === 'hello') { if (mine && me) bc.postMessage({ t: 'live', owner: me.id, profileId: mine.profileId, s: mine } satisfies Msg); return; }
+    for (const w of watchers) w(e.data);
+  };
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { if (mine && me) bc?.postMessage({ t: 'live', owner: me.id, profileId: mine.profileId, s: null } satisfies Msg); });
+
+  /** Live messages a watcher may see: sent by the profile's owner, about a profile in a class this account owns. */
+  function allowed(m: Extract<Msg, { t: 'live' }>, cid?: string) {
+    const db = read(), k = db.classes[db.members[m.profileId]?.classId ?? ''];
+    return !!me && db.profiles[m.profileId]?.owner === m.owner && !!k && k.owner === me.id && (!cid || k.id === cid);
+  }
+
+  return {
+    account: () => me,
+    onAccount(f) { listeners.add(f); return () => listeners.delete(f); },
+    async signInGoogle() { login(FAKE_GOOGLE); },
+    async sendCode(email) { if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('bad email'); },
+    async verifyCode(email, code) { if (code.trim() !== FAKE_CODE) throw new Error('bad code'); return login(email); },
+    async acceptTerms(version) { const u = user(), db = read(); db.consents.push({ user: u.id, kind: 'adult_terms', version, at: Date.now() }); write(db); },
+    async signOut() { this.publishLive(null); setMe(null); },
+    async deleteAccount() {
+      const u = user(), db = read();
+      for (const [pid, p] of Object.entries(db.profiles)) if (p.owner === u.id) { dropProfile(db, pid); delete db.profiles[pid]; }
+      for (const k of Object.values(db.classes)) if (k.owner === u.id) dropClass(db, k.id);
+      db.consents = db.consents.filter(c => c.user !== u.id);
+      write(db); setMe(null);
+    },
+
+    async pullProfiles() {
+      const u = user(), db = read();
+      return Object.entries(db.profiles).filter(([, p]) => p.owner === u.id).map(([pid, p]) => ({ id: pid, ...p }));
+    },
+    async pushProfile(p) {
+      const u = user(), db = read(), old = db.profiles[p.id];
+      if (p.owner !== u.id || (old && old.owner !== u.id)) throw denied();
+      const { id: pid, ...row } = p;
+      db.profiles[pid] = row; write(db);
+    },
+    async deleteProfile(pid) { const db = read(); ownProfile(db, pid); dropProfile(db, pid); delete db.profiles[pid]; write(db); },
+    async pushSummary(pid, summary) { const db = read(); ownProfile(db, pid); db.stats[pid] = { summary, updatedAt: Date.now() }; write(db); },
+
+    async classByCode(code) {
+      const k = live(read()).find(x => x.code === code.trim().toUpperCase());
+      return k ? { name: k.name, coachName: k.coachName } : null;
+    },
+    async makeClass(name, coachName) {
+      const u = user(), db = read();
+      if (live(db).filter(k => k.owner === u.id).length >= MAX_CLASSES) throw new Error('limit');
+      const used = new Set(live(db).map(k => k.code));
+      let code = '';
+      do code = Array.from({ length: 5 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join(''); while (used.has(code));
+      const k: Klass = { id: id('class'), owner: u.id, name, coachName, code, created: Date.now(), archived: false };
+      db.classes[k.id] = k; write(db);
+      return info(k);
+    },
+    async myClasses() { const u = user(); return live(read()).filter(k => k.owner === u.id).sort((a, b) => a.created - b.created).map(info); },
+    async join(code, pid) {
+      const db = read(); ownProfile(db, pid);
+      const k = live(db).find(x => x.code === code.trim().toUpperCase());
+      if (!k) throw new Error('no class');
+      db.members[pid] = { classId: k.id, joined: Date.now() }; write(db);
+      return info(k);
+    },
+    async leave(pid) { const db = read(); ownProfile(db, pid); delete db.members[pid]; write(db); },
+    async classOf(pid) {
+      const db = read(); ownProfile(db, pid);
+      const k = db.classes[db.members[pid]?.classId ?? ''];
+      return k && !k.archived ? info(k) : null;
+    },
+    async members(cid) {
+      const db = read(); ownClass(db, cid);
+      return Object.entries(db.members).filter(([, m]) => m.classId === cid).sort((a, b) => a[1].joined - b[1].joined).map(([pid]): Member => {
+        const p = db.profiles[pid]!;
+        return {
+          profileId: pid, nickname: p.nickname, avatar: p.avatar, summary: db.stats[pid]?.summary ?? null,
+          hw: hwOf(db, cid, pid).map(h => ({ id: h.id, ...(db.progress[`${h.id}:${pid}`] ?? { done: 0, total: hwTotal(h) }) })),
+        };
+      });
+    },
+    async removeMember(cid, pid) { const db = read(); ownClass(db, cid); if (db.members[pid]?.classId !== cid) throw denied(); delete db.members[pid]; write(db); },
+
+    async giveHomework(h) {
+      const db = read(); ownClass(db, h.classId);
+      if (h.profileId !== null && db.members[h.profileId]?.classId !== h.classId) throw denied();
+      const made: CoachHw = { ...h, id: id('hw'), given: Date.now() };
+      db.homework[made.id] = made; write(db);
+      return made;
+    },
+    async homeworkFor(pid) {
+      const db = read(); ownProfile(db, pid);
+      const m = db.members[pid];
+      if (!m) return [];
+      const d = today();
+      return hwOf(db, m.classId, pid).filter(h => h.due + 7 >= d).sort((a, b) => a.given - b.given);
+    },
+    async classHomework(cid) { const db = read(); ownClass(db, cid); return Object.values(db.homework).filter(h => h.classId === cid).sort((a, b) => b.given - a.given); },
+    async pushProgress(hwId, pid, done, total) {
+      const db = read(); ownProfile(db, pid);
+      const h = db.homework[hwId];
+      if (!h || db.members[pid]?.classId !== h.classId) throw denied();
+      db.progress[`${hwId}:${pid}`] = { done, total }; write(db);
+    },
+    async nudge(hwId, pid) {
+      const db = read(), h = db.homework[hwId];
+      if (!h) throw denied();
+      ownClass(db, h.classId);
+      db.nudges[id('nudge')] = { hwId, profileId: pid, at: Date.now(), seen: false }; write(db);
+    },
+    async nudgesFor(pid) {
+      const db = read(); ownProfile(db, pid);
+      return Object.entries(db.nudges).filter(([, n]) => n.profileId === pid && !n.seen).map(([nid, n]) => ({ id: nid, hwId: n.hwId }));
+    },
+    async seeNudge(nid) {
+      const db = read(), n = db.nudges[nid];
+      if (!n) return;
+      ownProfile(db, n.profileId);
+      n.seen = true; write(db);
+    },
+
+    publishLive(s) {
+      try {
+        const pid = s?.profileId ?? mine?.profileId;
+        if (!me || !pid) { mine = null; return; }
+        if (s && read().profiles[s.profileId]?.owner !== me.id) return;
+        mine = s;
+        bc?.postMessage({ t: 'live', owner: me.id, profileId: pid, s } satisfies Msg);
+      } catch { /* play never waits for the network */ }
+    },
+    watchClass(cid, f) {
+      const now: Record<string, LiveState> = {};
+      const w = (m: Msg) => {
+        if (m.t !== 'live' || !allowed(m, cid)) return;
+        if (m.s) now[m.profileId] = m.s; else delete now[m.profileId];
+        f({ ...now });
+      };
+      watchers.add(w); bc?.postMessage({ t: 'hello' } satisfies Msg);
+      return () => { watchers.delete(w); };
+    },
+    watchStudent(pid, f) {
+      const w = (m: Msg) => { if (m.t === 'live' && m.profileId === pid && allowed(m)) f(m.s); };
+      watchers.add(w); bc?.postMessage({ t: 'hello' } satisfies Msg);
+      return () => { watchers.delete(w); };
+    },
+  };
+}

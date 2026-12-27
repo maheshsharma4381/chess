@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { fakeCloud } from './fake.ts';
+import { fresh, today } from '../core/srs.ts';
+import { buildSummary } from '../core/summary.ts';
+import type { OnlineProfile } from '../core/sync.ts';
+
+/** One "server" in memory, shared by every fake made on it, like two phones on one Supabase. */
+class Mem implements Storage {
+  private m = new Map<string, string>();
+  get length() { return this.m.size; }
+  clear() { this.m.clear(); }
+  getItem(k: string) { return this.m.get(k) ?? null; }
+  key(i: number) { return [...this.m.keys()][i] ?? null; }
+  removeItem(k: string) { this.m.delete(k); }
+  setItem(k: string, v: string) { this.m.set(k, v); }
+}
+
+const av = { piece: 'n', colour: 'gold' } as const;
+const prof = (id: string, owner: string): OnlineProfile => ({ id, owner, nickname: id, avatar: av, state: fresh(), updatedAt: 1 });
+
+async function two() {
+  const db = new Mem();
+  const coach = fakeCloud(db, 'c1'), student = fakeCloud(db, 'c2');
+  const c = await coach.verifyCode('coach@test.local', '123456');
+  const s = await student.verifyCode('mum@test.local', '123456');
+  return { db, coach, student, c, s };
+}
+
+describe('the fake cloud keeps the row-level security rules', () => {
+  it('a wrong code does not log in; the right one does', async () => {
+    const cl = fakeCloud(new Mem(), 'x');
+    await expect(cl.verifyCode('a@test.local', '000000')).rejects.toThrow();
+    expect(cl.account()).toBeNull();
+    const a = await cl.verifyCode('a@test.local', '123456');
+    expect(cl.account()).toEqual(a);
+  });
+  it("one account never sees another's profiles", async () => {
+    const { coach, student, s } = await two();
+    await student.pushProfile(prof('p1', s.id));
+    expect((await student.pullProfiles()).map(p => p.id)).toEqual(['p1']);
+    expect(await coach.pullProfiles()).toEqual([]);
+  });
+  it('a profile cannot be pushed for another account, or after logout', async () => {
+    const { coach, student, s } = await two();
+    await expect(coach.pushProfile(prof('p1', s.id))).rejects.toThrow('denied');
+    await student.pushProfile(prof('p1', s.id));
+    await student.signOut();
+    expect(student.account()).toBeNull();
+    await expect(student.pushProfile(prof('p1', s.id))).rejects.toThrow('denied');
+  });
+  it('the class code can be looked up logged out; bad and archived codes fail to join', async () => {
+    const { db, coach, student, s } = await two();
+    const k = await coach.makeClass('Sunday batch', 'Ravi Sir');
+    expect(k.code).toMatch(/^[A-HJ-NP-Z2-9]{5}$/);
+    expect(await fakeCloud(db, 'x').classByCode(k.code)).toEqual({ name: 'Sunday batch', coachName: 'Ravi Sir' });
+    expect(await fakeCloud(db, 'x').classByCode('ZZZZZ')).toBeNull();
+    await student.pushProfile(prof('p1', s.id));
+    await expect(student.join('ZZZZZ', 'p1')).rejects.toThrow();
+    const raw = JSON.parse(db.getItem('cloud-fake-db')!);
+    raw.classes[k.id].archived = true;
+    db.setItem('cloud-fake-db', JSON.stringify(raw));
+    await expect(student.join(k.code, 'p1')).rejects.toThrow();
+    expect(await student.classByCode(k.code)).toBeNull();
+  });
+  it('three classes at most', async () => {
+    const { coach } = await two();
+    for (const n of ['a', 'b', 'c']) await coach.makeClass(n, 'Ravi');
+    await expect(coach.makeClass('d', 'Ravi')).rejects.toThrow('limit');
+  });
+  it('a profile is in one class: joining another moves it', async () => {
+    const { coach, student, s } = await two();
+    const a = await coach.makeClass('a', 'Ravi'), b = await coach.makeClass('b', 'Ravi');
+    await student.pushProfile(prof('p1', s.id));
+    await student.join(a.code, 'p1');
+    await student.join(b.code, 'p1');
+    expect((await student.classOf('p1'))?.id).toBe(b.id);
+    expect(await coach.members(a.id)).toEqual([]);
+    expect((await coach.members(b.id)).map(m => m.profileId)).toEqual(['p1']);
+  });
+  it('only the class owner reads its members, and sees the summary, never the state', async () => {
+    const { coach, student, s } = await two();
+    const k = await coach.makeClass('a', 'Ravi');
+    await student.pushProfile(prof('p1', s.id));
+    await student.join(k.code, 'p1');
+    await expect(student.members(k.id)).rejects.toThrow('denied');
+    await student.pushSummary('p1', buildSummary({ ...fresh(), xp: 5 }));
+    const [m] = await coach.members(k.id);
+    expect(m!.summary?.v).toBe(1);
+    expect(m).not.toHaveProperty('state');
+    expect(JSON.stringify(m)).not.toContain('mum@test.local');
+  });
+  it('a late joiner gets open whole-class homework, not homework past its window', async () => {
+    const { coach, student, s } = await two();
+    const k = await coach.makeClass('a', 'Ravi');
+    const d = today();
+    await coach.giveHomework({ classId: k.id, profileId: null, kind: 'puzzles', target: 'fork', count: 10, due: d + 1 });
+    await coach.giveHomework({ classId: k.id, profileId: null, kind: 'lesson', target: 'rook', count: 1, due: d - 8 });
+    await student.pushProfile(prof('p1', s.id));
+    await student.join(k.code, 'p1');
+    expect((await student.homeworkFor('p1')).map(h => h.target)).toEqual(['fork']);
+  });
+  it('progress and nudges go to the right people', async () => {
+    const { coach, student, s } = await two();
+    const k = await coach.makeClass('a', 'Ravi');
+    await student.pushProfile(prof('p1', s.id));
+    await student.join(k.code, 'p1');
+    const h = await coach.giveHomework({ classId: k.id, profileId: 'p1', kind: 'puzzles', target: 'fork', count: 5, due: today() + 1 });
+    await student.pushProgress(h.id, 'p1', 2, 5);
+    expect((await coach.members(k.id))[0]!.hw).toEqual([{ id: h.id, done: 2, total: 5 }]);
+    await expect(student.nudge(h.id, 'p1')).rejects.toThrow('denied');
+    await coach.nudge(h.id, 'p1');
+    const [n] = await student.nudgesFor('p1');
+    expect(n!.hwId).toBe(h.id);
+    await student.seeNudge(n!.id);
+    expect(await student.nudgesFor('p1')).toEqual([]);
+  });
+  it('deleting the account removes its profiles and leaves it logged out', async () => {
+    const { db, student, s } = await two();
+    await student.pushProfile(prof('p1', s.id));
+    await student.deleteAccount();
+    expect(student.account()).toBeNull();
+    const again = fakeCloud(db, 'y');
+    await again.verifyCode('mum@test.local', '123456');
+    expect(await again.pullProfiles()).toEqual([]);
+  });
+});
