@@ -294,6 +294,20 @@
     "opEnd": "End"
   },
   "coach": {
+    "fun": {
+      "starStart": "Collect every star with the {piece}, in as few moves as you can. You cannot stop on a grey rock.",
+      "starHint": "The next star is towards {sq}.",
+      "starDone": "Every star collected, in {n} moves!",
+      "pawnStart": "Only pawns. The first to reach the last rank wins, and a side that cannot move loses.",
+      "pawnWin": "Your pawn got there first. You win!",
+      "pawnLose": "My pawn got through this time. Play again.",
+      "kingStart": "Your king is in check. This time, {way}.",
+      "kingAsk": "Check again. This time, {way}.",
+      "kingRight": "Right!",
+      "kingOther": "That saves it too, but this time, {way}.",
+      "kingDone": "The king was saved all ten times!",
+      "ways": { "move": "move the king", "block": "block the check", "capture": "take the checking piece" }
+    },
     "hello": "Hello, I am your chess coach, a computer program. Let's begin.",
     "computer": "I am a computer program that plays and teaches chess. I can make mistakes too.",
     "great": ["Well done, {san} was the best move.", "Excellent, {san} was the only good move here.", "Very well seen, {san} is exactly right."],

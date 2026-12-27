@@ -74,6 +74,10 @@ export function ResultScreen() {
     // A class set: how many were right on the first try. The test never comes here: the welcome flow takes its result.
     body = r.kind === 'set' ? <><h1>{tr('ui.cls.setDone')}</h1><p className="tag">{tr('ui.cls.setScore', { n: r.right, total: r.total })}</p></> : null;
     row = <div className="row">{home}</div>;
+  } else if (r.kind === 'mini') {
+    // खेल का मैदान: filled in with the games page (plan task 7).
+    body = <Stars n={r.stars} label={tr('ui.starsLabel', { n: r.stars })} />;
+    row = <div className="row">{home}</div>;
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
     row = <div className="row">{home}</div>;

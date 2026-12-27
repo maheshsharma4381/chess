@@ -9,6 +9,8 @@ import { facts } from '../core/facts.ts';
 import { explain } from '../core/explain.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { AppState, Line } from '../core/types.ts';
+import { heroTargets, starLevel, starNext } from '../core/fun/stars.ts';
+import { kingRound, wayOf } from '../core/fun/king.ts';
 
 /** Fake engine: scripted answers by FEN prefix, otherwise the first legal move at 0. */
 function fakeEngine(script: Record<string, Line[]> = {}): Engine & { calls: string[] } {
@@ -1189,5 +1191,104 @@ describe('class sets (spec 2026-12-27)', () => {
     await s.play('h2', 'h3'); await flush(); await flush();
     expect(results).toEqual([{ kind: 'test', right: [false] }]);
     expect(said.every(x => x === t('hi', 'coach.testNext'))).toBe(true);
+  });
+});
+
+describe('fun games', () => {
+  test('star hunt: follow the shortest route, three stars, a new card, no engine', async () => {
+    const { s, results, state, engine } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'stars', piece: 'n', n: 1 }, from: 'games' });
+    const L = starLevel('n', 1);
+    let at = L.from, left = [...L.stars];
+    while (left.length) {
+      const to = starNext('n', at, left, L.rocks)!;
+      await s.play(at, to); at = to; left = left.filter(x => x !== to);
+    }
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'stars', piece: 'n', level: 1, won: true, stars: 3, moves: L.par, par: L.par, newCard: 'game:stars' });
+    expect(state.fun!.stars['stars:n:1']).toBe(3);
+    expect(engine.calls.length).toBe(0);
+  });
+
+  test('star hunt: stars and rocks are marks, not pieces, and the bar counts moves', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'stars', piece: 'r', n: 4 } });
+    const L = starLevel('r', 4);
+    for (const st of L.stars) expect(s.mark(st)).toBe('star');
+    for (const r of L.rocks) { expect(s.mark(r)).toBe('rock'); expect(s.pieceAt(r)).toBeNull(); }
+    expect(s.pieceAt(L.from)).toMatchObject({ type: 'r', color: 'w' });
+    expect(s.legalTargets(L.from).map(x => x.to).sort()).toEqual(heroTargets('r', L.from, new Set(L.rocks)).sort());
+    const to = starNext('r', L.from, L.stars, L.rocks)!;
+    await s.play(L.from, to);
+    expect(s.gameBar).toMatchObject({ game: 'stars', piece: 'r', n: 4, moves: 1, par: L.par, total: L.stars.length });
+  });
+
+  test('star hunt: taking back a move onto a star puts the star back', async () => {
+    const { s } = setup();
+    // The first queen level with a star one move away.
+    const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find(k => { const l = starLevel('q', k); return l.stars.some(x => heroTargets('q', l.from, new Set(l.rocks)).includes(x)); })!;
+    await s.begin({ mode: 'mini', mini: { game: 'stars', piece: 'q', n } });
+    const L = starLevel('q', n);
+    const star = L.stars.find(x => heroTargets('q', L.from, new Set(L.rocks)).includes(x))!;
+    await s.play(L.from, star);
+    expect(s.mark(star)).toBeNull();
+    s.takeBack();
+    expect(s.mark(star)).toBe('star');
+    expect(s.gameBar).toMatchObject({ moves: 0, got: 0 });
+    expect(s.pieceAt(L.from)).toMatchObject({ type: 'q' });
+  });
+
+  test('pawn race: the coach answers with a pawn move, no engine', async () => {
+    const { s, engine } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'pawns', level: 1 } });
+    expect(s.gameBar).toEqual({ game: 'pawns', level: 1, mine: 3, theirs: 3 });
+    await s.play('d2', 'd4');
+    await flush();
+    expect(s.turn).toBe('w');
+    expect(s.fen.split(' ')[0]).not.toBe('8/2ppp3/8/8/3P4/8/2P1P3/8');
+    expect(engine.calls.length).toBe(0);
+  });
+
+  test('pawn race: promoting on the learner\'s move wins at once', async () => {
+    const { s, results, engine, state } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'pawns', level: 1 }, fen: '8/2P5/8/8/8/8/5p2/8 w - - 0 1' });
+    await s.play('c7', 'c8');
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'pawns', level: 1, won: true });
+    expect(s.fen).toMatch(/5p2/);
+    expect(engine.calls.length).toBe(0);
+    expect(state.fun!.pawns).toBe(1);
+  });
+
+  test('save the king: another way out resets the position; ten right answers end the round', async () => {
+    const { s, results, said, state } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'king', seed: 1 } });
+    const round = kingRound(1);
+    const way = (fen: string, w: string) => new Chess(fen).moves({ verbose: true }).find(m => wayOf(fen, m.lan).includes(w as never))!;
+    const other = new Chess(round[0]!.fen).moves({ verbose: true }).find(m => !wayOf(round[0]!.fen, m.lan).includes(round[0]!.way));
+    if (other) {
+      await s.play(other.from, other.to);
+      expect(s.fen).toBe(round[0]!.fen);
+      expect(said.at(-1)).toContain(t('hi', 'coach.fun.ways.' + round[0]!.way));
+    }
+    for (const [i, task] of round.entries()) {
+      expect(s.gameBar).toMatchObject({ game: 'king', i: i + 1, total: 10, way: task.way });
+      const m = way(task.fen, task.way);
+      await s.play(m.from, m.to);
+    }
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'king', won: true, stars: 3 });
+    expect(state.fun!.king).toBe(3);
+  });
+
+  test('a first finished lesson shows its new card; a second time does not', async () => {
+    const { s, results } = setup();
+    for (let k = 0; k < 2; k++) {
+      await s.begin({ mode: 'learn', id: 'rook' });
+      for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']]) await s.play(a!, b!);
+      await flush();
+    }
+    expect(results[0]).toMatchObject({ kind: 'lesson', newCard: 'lesson:rook' });
+    expect(results[1]!.kind === 'lesson' && results[1]!.newCard).toBeFalsy();
   });
 });

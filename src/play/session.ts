@@ -1,7 +1,7 @@
 // The board screen's brain: lessons, free games, friend games, "My mistakes", puzzles and Puzzle Rush. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
-import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame, StepKind } from '../core/types.ts';
+import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame, Stage, StepKind } from '../core/types.ts';
 import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/judge.ts';
 import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
 import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
@@ -14,11 +14,30 @@ import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
 import { RUSH, rushStart, rushTarget, pickRush, endRush } from '../core/rush.ts';
 import { pick, t, raw } from '../content/i18n/index.ts';
+import { heroTargets, starLevel, starNext, starScore, type Hero, type StarLevel } from '../core/fun/stars.ts';
+import { PAWN_LEVELS, pawnReply, pawnStart, pawnWinner } from '../core/fun/pawns.ts';
+import { kingRound, wayOf, type KingTask, type Way } from '../core/fun/king.ts';
+import { kingStars } from '../core/fun/capture.ts';
+import { cardsOf, fun, recordKing, recordPawns, recordStars } from '../core/fun/progress.ts';
 import type { Engine } from '../engine/engine.ts';
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
-export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend' | 'rush' | 'set' | 'test';
+export type Mode = 'learn' | 'free' | 'fix' | 'puzzle' | 'friend' | 'rush' | 'set' | 'test' | 'mini';
+/** A game from खेल का मैदान (spec 2026-12-27 fun games). */
+export type Mini =
+  | { game: 'stars'; piece: Hero; n: number }
+  | { game: 'pawns'; level: 1 | 2 | 3 }
+  | { game: 'king'; seed: number }
+  | { game: 'capture' }
+  | { game: 'boss'; stage: Stage };
+/** What the game bar shows (PRD 6.3, the bar in the lesson bar's place). */
+export type GameBar =
+  | { game: 'stars'; piece: Hero; n: number; moves: number; par: number; got: number; total: number }
+  | { game: 'pawns'; level: number; mine: number; theirs: number }
+  | { game: 'capture'; score: number; ends: number }
+  | { game: 'king'; i: number; total: number; way: Way }
+  | { game: 'boss'; stage: Stage; left: number | null; i?: number; total?: number };
 export type GoalKind = 'collect' | 'line' | 'recall' | 'best' | 'mate' | 'queen' | 'set' | 'test';
 export interface Options {
   mode: Mode;
@@ -43,11 +62,17 @@ export interface Options {
   set?: { step: 'ask' | 'practice'; list: Puzzle[] };
   /** The placement test's positions. */
   test?: Puzzle[];
+  /** A game from खेल का मैदान. */
+  mini?: Mini;
+  /** Started from the Games page: the board's exit goes back there. */
+  from?: 'games';
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string] }
 export type Outcome =
-  | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[] }
+  | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[]; newCard?: string }
+  | { kind: 'mini'; game: Mini['game']; piece?: Hero; level?: number; stage?: Stage; won: boolean; stars: number; score?: number; best?: number;
+      moves?: number; par?: number; xp: number; party?: boolean; newCard?: string; badges?: string[]; why?: string }
   | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
@@ -134,6 +159,13 @@ export class Session {
   /** The Puzzle Rush in progress: score, lives left, when the clock runs out, puzzles already shown. */
   private rs: { start: number; score: number; lives: number; ends: number; used: Set<string>; stopClock: () => void } | null = null;
   private sayId = 0;
+  /** Cards already earned when this session began, to spot a new one. */
+  private cards0: string[] = [];
+  /** A game from खेल का मैदान in progress. */
+  private fn: {
+    stars?: { level: StarLevel; at: string; left: string[]; moves: number; hist: { from: string; to: string; star: boolean }[] };
+    king?: { tasks: KingTask[]; i: number; mistakes: number; right: number };
+  } = {};
   private named = false;
   private helps = 0;
   private rated = false;
@@ -183,12 +215,17 @@ export class Session {
   }
   /** Which side is at the bottom of the board. */
   get view(): Color { return this.friend && !this.opts.flip ? 'w' : this.side; }
-  private mark(m: Move) {
+  private noteMove(m: Move) {
     this.last = [m.from, m.to];
     this.sound = { n: this.sound.n + 1, kind: /[+#]/.test(m.san) ? 'check' : m.captured ? 'capture' : 'move' };
   }
-  get canHint() { return !this.noHelpGame && !this.friend && !this.rush && this.opts.mode !== 'test'; }
-  get canUndo() { return !this.noHelpGame && !this.nothingToUndo && !this.rush && this.opts.mode !== 'set' && this.opts.mode !== 'test'; }
+  get canHint() { return !this.noHelpGame && !this.friend && !this.rush && this.opts.mode !== 'test' && this.mini !== 'capture'; }
+  get canUndo() {
+    if (this.opts.mode === 'mini') return this.mini === 'stars' ? !!this.fn.stars?.hist.length : this.mini === 'pawns' && this.g.history().length > 0;
+    return !this.noHelpGame && !this.nothingToUndo && !this.rush && this.opts.mode !== 'set' && this.opts.mode !== 'test';
+  }
+  /** Which game from खेल का मैदान is on, if any. */
+  private get mini(): Mini['game'] | undefined { return this.opts.mode === 'mini' ? this.opts.mini?.game : undefined; }
   private get rush() { return this.opts.mode === 'rush'; }
   /** For the rush bar: score, lives left and when the clock runs out (the deps' clock). Null outside a run. */
   get rushInfo(): { score: number; lives: number; ends: number } | null {
@@ -228,7 +265,7 @@ export class Session {
   // ---------- engine ----------
   private analyse(fen: string, lines: number, ms: number) { return this.d.engine.analyse(fen, { lines, ms }); }
   private prep() {
-    this.pre = this.friend || this.rush || this.opts.mode === 'test' || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
+    this.pre = this.friend || this.rush || this.opts.mode === 'test' || (this.opts.mode === 'mini' && this.mini !== 'boss') || this.g.isGameOver() || this.goal() === 'collect' ? null : this.analyse(this.g.fen(), 3, 600);
   }
 
   // ---------- start ----------
@@ -252,6 +289,8 @@ export class Session {
     this.minLevel = Math.min(o.resume?.minLevel ?? this.S.level, this.S.level);
     this.sittingMin = this.strength();
     this.active = true;
+    this.cards0 = cardsOf(this.S); this.fn = {};
+    if (o.mode === 'mini') return this.miniBegin(o);
     const fen = o.puzzle?.fen ?? o.fen ?? this.lesson?.fen;
     this.side = this.lesson?.side ?? 'w';
     this.g = fen ? this.load(fen) : new Chess();
@@ -271,7 +310,7 @@ export class Session {
       return (async () => {
         await this.wait(700); if (id !== this.run) return;
         const m = this.g.move(uciMove(o.puzzle!.moves[0]!));
-        this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1; this.sync();
+        this.side = this.g.turn() as Color; this.noteMove(m); this.pz.step = 1; this.sync();
         this.yourTurn();
         await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
       })();
@@ -311,6 +350,8 @@ export class Session {
   // ---------- the learner moves ----------
   legalTargets(from: string): { to: string; capture: boolean }[] {
     if (this.busy) return [];
+    const st = this.fn.stars;
+    if (st) return from === st.at ? heroTargets(st.level.piece, from, new Set(st.level.rocks)).map(to => ({ to, capture: false })) : [];
     const p = this.g.get(from as never);
     if (!p || p.color !== this.side) return [];
     return this.g.moves({ square: from as never, verbose: true }).map(m => ({ to: m.to, capture: !!m.captured }));
@@ -319,15 +360,18 @@ export class Session {
 
   async play(from: string, to: string, promotion = 'q'): Promise<void> {
     if (this.busy || !this.active) return;
+    if (this.opts.mode === 'mini' && this.opts.mini?.game === 'stars') return this.starMove(from, to);
     // Words about the position before this move no longer fit the board.
     this.busy = true; this.hush(); this.cancelIdle(); this.arrow = null; this.bad = []; this.caption = '';
     const id = this.run, before = this.pre, fen0 = this.g.fen(), took = this.now() - this.moveStart;
     const prevMove = this.g.history({ verbose: true }).at(-1);
     let m: Move;
     try { m = this.g.move({ from, to, promotion }); } catch { this.busy = false; this.emit(); return; }
-    this.mark(m); this.sync(); this.emit();
+    this.noteMove(m); this.sync(); this.emit();
 
     if (this.friend) return this.friendMove();
+    if (this.mini === 'pawns') return this.pawnMove(m, id);
+    if (this.mini === 'king') return this.kingMove(m, fen0, id);
     if (this.goal() === 'collect') {
       this.theirs();
       const b = this.g.fen().split(' ')[0]!, pawn = this.opts.id === 'pawn';
@@ -507,7 +551,7 @@ export class Session {
       const u = ls.length ? pickReply(ls, this.strength(), () => this.rnd()) : this.g.moves({ verbose: true })[0]?.lan;
       if (u) m = this.g.move(uciMove(u));
     }
-    if (m) { this.mark(m); this.sync(); this.emit(); }
+    if (m) { this.noteMove(m); this.sync(); this.emit(); }
     if (this.g.isGameOver()) return this.finish();
     if (bk && this.step >= bk.length && this.opts.mode === 'learn') return this.complete();
     this.yourTurn();
@@ -540,7 +584,7 @@ export class Session {
     const w = this.say(text);
     await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
     this.close();
-    this.report({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges() });
+    this.report({ kind: 'lesson', id: this.opts.id!, recall: this.opts.recall, stars, slips: this.slips, text, fen: this.g.fen(), side: this.side, badges: this.badges(), newCard: this.newCard() });
   }
 
   /** Who gave mate, if the game ended that way. */
@@ -626,7 +670,7 @@ export class Session {
     void this.line('pzRight');
     await this.wait(500); if (id !== this.run) return;
     const r = this.g.move(uciMove(p.moves[this.pz.step]!));
-    this.pz.step++; this.mark(r); this.sync();
+    this.pz.step++; this.noteMove(r); this.sync();
     this.yourTurn();
   }
 
@@ -654,7 +698,7 @@ export class Session {
     this.g = this.load(p.fen); this.side = this.g.turn() === 'w' ? 'b' : 'w'; this.busy = true; this.sync(); this.emit();
     await this.wait(600); if (id !== this.run) return;
     const m = this.g.move(uciMove(p.moves[0]!));
-    this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1; this.sync();
+    this.side = this.g.turn() as Color; this.noteMove(m); this.pz.step = 1; this.sync();
     this.yourTurn();
     if (this.opts.mode === 'test') { this.caption = t(this.lang, 'coach.rushSide', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) }); this.emit(); return; }
     await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
@@ -697,7 +741,7 @@ export class Session {
       void this.line('pzRight');
       await this.wait(500); if (id !== this.run) return;
       const r = this.g.move(uciMove(p.moves[this.pz.step]!));
-      this.pz.step++; this.mark(r); this.sync();
+      this.pz.step++; this.noteMove(r); this.sync();
       return this.yourTurn();
     }
     const w = new Chess(fen0).move(uciMove(want));
@@ -790,7 +834,7 @@ export class Session {
     const id = this.run;
     await this.wait(400); if (id !== this.run) return;
     const m = this.g.move(uciMove(p.moves[0]!));
-    this.side = this.g.turn() as Color; this.mark(m); this.pz.step = 1;
+    this.side = this.g.turn() as Color; this.noteMove(m); this.pz.step = 1;
     this.caption = t(this.lang, 'coach.rushSide', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
     this.yourTurn();
   }
@@ -819,7 +863,7 @@ export class Session {
     if (this.pz.step >= p.moves.length || this.g.isCheckmate()) { this.rushCount(true); return this.rushNext(); }
     await this.wait(300); if (id !== this.run) return;
     const reply = this.g.move(uciMove(p.moves[this.pz.step]!));
-    this.pz.step++; this.mark(reply); this.sync();
+    this.pz.step++; this.noteMove(reply); this.sync();
     this.yourTurn();
   }
 
@@ -837,11 +881,186 @@ export class Session {
     this.report({ kind: 'rush', score: r.score, best: rec.best, prev: rec.prev, newBest: rec.newBest, why, badges });
   }
 
+  // ---------- fun games (spec 2026-12-27 fun games) ----------
+  /** What the game bar shows; null outside खेल का मैदान. */
+  get gameBar(): GameBar | null {
+    const o = this.opts.mini;
+    if (this.opts.mode !== 'mini' || !o) return null;
+    if (o.game === 'stars' && this.fn.stars) {
+      const st = this.fn.stars;
+      return { game: 'stars', piece: o.piece, n: o.n, moves: st.moves, par: st.level.par, got: st.level.stars.length - st.left.length, total: st.level.stars.length };
+    }
+    if (o.game === 'pawns') {
+      const b = this.g.fen().split(' ')[0]!;
+      return { game: 'pawns', level: o.level, mine: (b.match(/P/g) || []).length, theirs: (b.match(/p/g) || []).length };
+    }
+    if (o.game === 'king' && this.fn.king) {
+      const k = this.fn.king;
+      return { game: 'king', i: Math.min(k.i + 1, k.tasks.length), total: k.tasks.length, way: k.tasks[Math.min(k.i, k.tasks.length - 1)]!.way };
+    }
+    return null;
+  }
+
+  /** A star or a rock drawn on a square in star hunt; they are not pieces. */
+  mark(sq: string): 'star' | 'rock' | null {
+    const st = this.fn.stars;
+    if (!st) return null;
+    return st.left.includes(sq) ? 'star' : st.level.rocks.includes(sq) ? 'rock' : null;
+  }
+
+  /** The first card earned since this session began, if any. */
+  private newCard(): string | undefined {
+    return cardsOf(this.S).find(c => !this.cards0.includes(c));
+  }
+
+  private miniTurn() { this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now(); this.sync(); this.emit(); }
+
+  private miniBegin(o: Options): Promise<void> {
+    const m = o.mini!;
+    this.side = 'w';
+    if (m.game === 'stars') {
+      const level = starLevel(m.piece, m.n);
+      this.fn.stars = { level, at: level.from, left: [...level.stars], moves: 0, hist: [] };
+      this.starBoard();
+      this.miniTurn();
+      return this.line('fun.starStart', { piece: this.piece(m.piece) });
+    }
+    if (m.game === 'pawns') {
+      this.g = this.load(o.fen ?? pawnStart(m.level));
+      this.miniTurn();
+      return this.line('fun.pawnStart');
+    }
+    if (m.game === 'king') {
+      this.fn.king = { tasks: kingRound(m.seed), i: 0, mistakes: 0, right: 0 };
+      this.g = this.load(this.fn.king.tasks[0]!.fen);
+      this.miniTurn();
+      return this.kingAsk('fun.kingStart');
+    }
+    this.miniTurn();
+    return Promise.resolve();
+  }
+
+  /** The board holds only the star-hunt piece; stars and rocks are marks. */
+  private starBoard() {
+    const st = this.fn.stars!, f = 'abcdefgh'.indexOf(st.at[0]!), r = Number(st.at[1]);
+    const rows = Array.from({ length: 8 }, (_, i) => (8 - i === r ? (f ? String(f) : '') + st.level.piece.toUpperCase() + (7 - f ? String(7 - f) : '') : '8'));
+    this.g = this.load(rows.join('/') + ' w - - 0 1');
+    this.sync();
+  }
+
+  private async starMove(from: string, to: string) {
+    const st = this.fn.stars!;
+    if (!this.legalTargets(from).some(x => x.to === to)) return;
+    this.busy = true; this.hush(); this.arrow = null; this.caption = '';
+    const star = st.left.includes(to);
+    st.hist.push({ from, to, star }); st.moves++; st.at = to;
+    if (star) st.left = st.left.filter(x => x !== to);
+    this.starBoard();
+    this.last = [from, to];
+    this.sound = { n: this.sound.n + 1, kind: star ? 'capture' : 'move' };
+    if (st.left.length) { this.miniTurn(); return; }
+    const o = this.opts.mini as Extract<Mini, { game: 'stars' }>, stars = starScore(st.moves, st.level.par);
+    const r = recordStars(this.S, o.piece, o.n, stars); this.d.save();
+    return this.miniEnd(t(this.lang, 'coach.fun.starDone', { n: st.moves }),
+      { kind: 'mini', game: 'stars', piece: o.piece, level: o.n, won: true, stars, moves: st.moves, par: st.level.par, xp: r.xp, party: r.party });
+  }
+
+  private starBack() {
+    const st = this.fn.stars!, h = st.hist.pop();
+    if (!h) return;
+    this.hush();
+    st.at = h.from; st.moves--;
+    if (h.star) st.left.push(h.to);
+    this.starBoard(); this.last = []; this.arrow = null;
+    this.miniTurn();
+  }
+
+  private async pawnMove(m: Move, id: number) {
+    const o = this.opts.mini as Extract<Mini, { game: 'pawns' }>;
+    if (await this.pawnOver(o.level)) return;
+    await this.wait(450); if (id !== this.run) return;
+    const L = PAWN_LEVELS[o.level - 1]!;
+    this.mood = 'think'; this.emit();
+    const u = pawnReply(this.g.fen(), L.depth, L.spread, () => this.rnd());
+    this.mood = 'idle';
+    const r = this.g.move(uciMove(u));
+    this.noteMove(r); this.sync(); this.emit();
+    if (await this.pawnOver(o.level)) return;
+    this.miniTurn();
+    void m;
+  }
+
+  /** The race is over: record it and report. */
+  private async pawnOver(level: 1 | 2 | 3): Promise<boolean> {
+    const w = pawnWinner(this.g.fen());
+    if (!w) return false;
+    const won = w === this.side, r = recordPawns(this.S, level, won); this.d.save();
+    await this.miniEnd(t(this.lang, 'coach.fun.' + (won ? 'pawnWin' : 'pawnLose')),
+      { kind: 'mini', game: 'pawns', level, won, stars: fun(this.S).pawns, xp: r.xp, party: r.party });
+    return true;
+  }
+
+  private kingAsk(key: string) {
+    const k = this.fn.king!;
+    return this.line(key, { way: t(this.lang, 'coach.fun.ways.' + k.tasks[k.i]!.way) });
+  }
+
+  private async kingMove(m: Move, fen0: string, id: number) {
+    const k = this.fn.king!, task = k.tasks[k.i]!;
+    if (!wayOf(fen0, m.lan).includes(task.way)) {
+      k.mistakes++;
+      this.g = this.load(task.fen); this.last = []; this.sync();
+      this.miniTurn();
+      return this.kingAsk('fun.kingOther');
+    }
+    k.right++; k.i++;
+    void this.line('fun.kingRight');
+    await this.wait(700); if (id !== this.run) return;
+    if (k.i < k.tasks.length) {
+      this.g = this.load(k.tasks[k.i]!.fen); this.last = [];
+      this.miniTurn();
+      return this.kingAsk('fun.kingAsk');
+    }
+    const stars = kingStars(k.mistakes), r = recordKing(this.S, stars, k.right); this.d.save();
+    return this.miniEnd(t(this.lang, 'coach.fun.kingDone'), { kind: 'mini', game: 'king', won: true, stars, xp: r.xp, party: r.party });
+  }
+
+  private async miniHint() {
+    const id = this.run;
+    let u: string | null = null;
+    if (this.fn.stars) {
+      const st = this.fn.stars, to = starNext(st.level.piece, st.at, st.left, st.level.rocks);
+      if (!to) return;
+      if (++this.hints < 2) return this.line('fun.starHint', { sq: to });
+      u = st.at + to;
+    } else if (this.fn.king) {
+      const task = this.fn.king.tasks[this.fn.king.i]!;
+      u = this.g.moves({ verbose: true }).find(m => wayOf(task.fen, m.lan).includes(task.way))?.lan ?? null;
+    } else if (this.mini === 'pawns') {
+      u = pawnReply(this.g.fen(), 3, 0, () => this.rnd());
+    }
+    if (!u || id !== this.run) return;
+    const from = u.slice(0, 2), to = u.slice(2, 4);
+    this.arrow = [from, to]; this.emit();
+    return this.line('show', { piece: this.piece(this.g.get(from as never)?.type ?? 'p'), to });
+  }
+
+  /** A game from खेल का मैदान is over: say the words, then report with any new card and badges. */
+  private async miniEnd(words: string, r: Extract<Outcome, { kind: 'mini' }>) {
+    this.busy = true; this.arrow = null; this.emit();
+    const id = this.run;
+    const w = this.say(words);
+    await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
+    this.close();
+    this.report({ ...r, newCard: this.newCard(), badges: this.badges() });
+  }
+
   // ---------- tools ----------
   async hint(): Promise<void> {
     if (this.busy || !this.active) return;
     if (!this.canHint) return this.line('helpOff');
     if (this.goal() === 'collect') return this.say(this.lesson!.text[this.lang].steps[0]!);
+    if (this.mini && this.mini !== 'boss') return this.miniHint();
     const id = this.run, bk = this.book();
     let u: string | undefined;
     if (this.opts.mode === 'puzzle' || this.opts.mode === 'set') u = this.opts.puzzle!.moves[this.pz.step];
@@ -858,6 +1077,8 @@ export class Session {
 
   takeBack(): void {
     if (!this.active || this.ended || this.rush) return;
+    if (this.opts.mode === 'mini' && !this.canUndo) return;
+    if (this.fn.stars) return this.starBack();
     if (this.noHelpGame) { void this.line('helpOff'); return; }
     // Nothing of the child's to take back in a coach game: a restart here would forget the first tries and change the coach's opening.
     if (this.nothingToUndo) return;
