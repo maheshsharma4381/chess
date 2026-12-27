@@ -257,22 +257,33 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
     },
     watchClass(cid, f) {
       const now: Record<string, LiveState> = {};
-      const stops: (() => void)[] = [];
+      const watching = new Map<string, () => void>();
       let open = true;
-      void (async () => {
+      // The member list is read again every minute: a student who joins later shows up, one who left goes.
+      const read = async () => {
         const rows = await ok(sb.rpc('class_members', { p_class: cid })) as MemberRow[] | null;
         if (!open) return;
-        for (const { profile_id: pid } of rows ?? []) {
-          stops.push(opened(topic(pid), { config: { private: true } }, ch => {
+        const ids = new Set((rows ?? []).map(r => r.profile_id));
+        for (const [pid, stop] of watching) {
+          if (ids.has(pid)) continue;
+          stop(); watching.delete(pid);
+          if (pid in now) { delete now[pid]; f({ ...now }); }
+        }
+        for (const pid of ids) {
+          if (watching.has(pid)) continue;
+          watching.set(pid, opened(topic(pid), { config: { private: true } }, ch => {
             ch.on('presence', { event: 'sync' }, () => {
+              if (!watching.has(pid)) return;
               const s = stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined);
               if (s) now[pid] = s; else delete now[pid];
               f({ ...now });
             }).subscribe();
           }));
         }
-      })().catch(() => {});
-      return () => { open = false; for (const stop of stops) stop(); };
+      };
+      void read().catch(() => {});
+      const timer = setInterval(() => { void read().catch(() => {}); }, 60_000);
+      return () => { open = false; clearInterval(timer); for (const stop of watching.values()) stop(); watching.clear(); };
     },
     watchStudent(pid, f) {
       return opened(topic(pid), { config: { private: true } }, ch => {

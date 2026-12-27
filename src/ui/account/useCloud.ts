@@ -86,7 +86,16 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   // Bumped when a save was refused because another device wrote first: read the online copy again.
   const [stale, setStale] = useState(0);
 
-  useEffect(() => { let live = true; void loadCloud().then(c => { if (live) setCloud(c); }); return () => { live = false; }; }, []);
+  // A failed load (offline on the first visit) is tried again when the internet is back, and every 30 seconds.
+  useEffect(() => {
+    let live = true;
+    const stop = () => { clearInterval(timer); removeEventListener('online', load); };
+    const load = () => { void loadCloud().then(c => { if (live) { stop(); setCloud(c); } }, () => {}); };
+    const timer = setInterval(load, 30_000);
+    addEventListener('online', load);
+    load();
+    return () => { live = false; stop(); };
+  }, []);
   useEffect(() => { if (!cloud) return; setAccount(cloud.account()); return cloud.onAccount(setAccount); }, [cloud]);
 
   /** Keep the online time this phone has now seen, without counting it as a change (no new `updated`). */

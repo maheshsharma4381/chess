@@ -160,3 +160,25 @@ test('giveHomework makes every row in one insert, so a failure leaves none', asy
     { class_id: 'c1', profile_id: 'p2', kind: 'puzzles', target: 'fork', count: 5, due_day: 20001 },
   ]);
 });
+
+test('the coach\'s class watch reads the members again every minute: a new member is watched, one who left is not', async () => {
+  vi.useFakeTimers();
+  try {
+    const { client, cloud } = stub();
+    const rows = (...ids: string[]) => ({ data: ids.map(profile_id => ({ profile_id, nickname: 'x', avatar: {}, summary: null })), error: null });
+    client.rpc.mockResolvedValueOnce(rows('p1') as never).mockResolvedValueOnce(rows('p1', 'p2') as never).mockResolvedValueOnce(rows('p2') as never);
+    const stop = cloud.watchClass('c1', () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    const topics = () => client.channel.mock.calls.map(c => (c as unknown[])[0]);
+    expect(topics()).toEqual(['live:p1']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(topics()).toEqual(['live:p1', 'live:p2']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(client.removeChannel).toHaveBeenCalledTimes(1);
+    stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.removeChannel).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(client.rpc).toHaveBeenCalledTimes(3);
+  } finally { vi.useRealTimers(); }
+});
