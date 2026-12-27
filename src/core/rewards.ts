@@ -3,7 +3,7 @@ import type { AppState } from './types.ts';
 import { streak, today } from './srs.ts';
 import { STAGES, lessonsIn } from './lessons.ts';
 
-export const XP = { star: 10, puzzle: 5, game: 10, win: 20, fixed: 5, rush: 2 };
+export const XP = { star: 10, puzzle: 5, game: 10, win: 20, fixed: 5, rush: 2, funStar: 5, pawnWin: 10, capture: 2, king: 1, boss: 50, bossAgain: 10 };
 
 /** Level L starts at 25·L·(L−1) XP; `from` and `to` are where this level and the next one start. */
 export function levelOf(xp: number): { level: number; from: number; to: number } {
@@ -27,7 +27,8 @@ const RULES: Record<string, (s: AppState, d: number) => boolean> = {
   streak7: (s, d) => streak(s, d) >= 7,
   fixed10: s => Object.values(s.log).reduce((a, l) => a + l.fixed, 0) >= 10,
   rush10: s => s.rush.best >= 10,
-  rush20: s => s.rush.best >= 20
+  rush20: s => s.rush.best >= 20,
+  ...Object.fromEntries(STAGES.map(st => ['boss_' + st, (s: AppState) => !!s.fun?.boss[st]]))
 };
 
 export const BADGE_IDS: string[] = Object.keys(RULES);

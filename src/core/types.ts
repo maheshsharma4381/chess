@@ -39,7 +39,7 @@ export interface Slip {
 }
 
 /** One day's counts. `solved` counts puzzles solved; `played` counts the learner's own moves in coach games. */
-export interface DayLog { lessons: number; games: number; fixed: number; moves: number; puzzles?: number; solved?: number; played?: number }
+export interface DayLog { lessons: number; games: number; fixed: number; moves: number; puzzles?: number; solved?: number; played?: number; fun?: number }
 
 export interface SkillCount { moves: number; slips: number }
 
@@ -130,7 +130,13 @@ export interface AppState extends Settings {
   hw?: Homework;
   /** Mistakes retired from the notebook after five right answers. */
   kept?: number;
+  /** The games of खेल का मैदान (spec 2026-12-27 fun games). */
+  fun?: FunState;
 }
+
+/** Best results in the games: star-hunt levels ("stars:n:3" -> stars), the highest pawn-race level won, the best capture score,
+ * the best save-the-king stars, and the day each boss was first won. */
+export interface FunState { stars: Record<string, number>; pawns: number; capture: number; king: number; boss: Partial<Record<Stage, number>> }
 
 /** The six steps of a class, always in this order. */
 export type StepKind = 'warm' | 'learn' | 'ask' | 'practice' | 'game' | 'wrap';

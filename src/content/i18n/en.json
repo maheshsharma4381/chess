@@ -14,7 +14,11 @@
     "streak7": { "name": "Seven-day streak", "how": "Practise 7 days in a row." },
     "fixed10": { "name": "Mistake fixer", "how": "Fix 10 of your mistakes." },
     "rush10": { "name": "Quick thinker", "how": "Solve 10 puzzles in one Puzzle Rush." },
-    "rush20": { "name": "Lightning", "how": "Solve 20 puzzles in one Puzzle Rush." }
+    "rush20": { "name": "Lightning", "how": "Solve 20 puzzles in one Puzzle Rush." },
+    "boss_basics": { "name": "Piece master", "how": "Win the basics boss in Games." },
+    "boss_opening": { "name": "Good opener", "how": "Win the opening boss in Games." },
+    "boss_middlegame": { "name": "Three strikes", "how": "Win the middlegame boss in Games." },
+    "boss_endgame": { "name": "Rook mate", "how": "Win the endgame boss in Games." }
   },
   "ideas": {
     "rook": "The rook moves in straight lines: up, down and sideways.",

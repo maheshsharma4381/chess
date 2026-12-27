@@ -58,6 +58,9 @@ export function countPuzzle(s: AppState, d = today(), solved = false): void {
   if (solved) l.solved = (l.solved || 0) + 1;
 }
 
+/** A finished game level, round or boss attempt from खेल का मैदान: it keeps the day active, and is not a lesson, game or puzzle. */
+export function countFun(s: AppState, d = today()): void { const l = day(s, d); l.fun = (l.fun || 0) + 1; }
+
 /** One of the learner's own moves in a game against the coach. */
 export function countPlayed(s: AppState, d = today()): void { const l = day(s, d); l.played = (l.played || 0) + 1; }
 
