@@ -1,7 +1,7 @@
 // The Supabase Cloud with a stub client: which table, RPC and Realtime calls each method makes (no network).
 import { expect, test, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { makeSupabaseCloud } from './supabase.ts';
+import { APP_LOGIN, finishAppLogin, makeSupabaseCloud } from './supabase.ts';
 import type { LiveState } from './Cloud.ts';
 
 const ME = { id: 'u1', email: 'a@b.co' };
@@ -81,4 +81,26 @@ test('a server error becomes an Error with its message, so "limit" reaches the s
   const { client, cloud } = stub();
   client.from.mockImplementation(() => query({ data: null, error: { message: 'limit' } }).q);
   await expect(cloud.makeClass('Tigers', 'Ravi')).rejects.toThrow('limit');
+});
+
+test('on Android, Google login opens the system browser and comes back through the app link', async () => {
+  const { client } = stub();
+  const signInWithOAuth = vi.fn(async () => ({ data: { provider: 'google', url: 'https://x.supabase.co/auth/v1/authorize?p=1' }, error: null }));
+  Object.assign(client.auth, { signInWithOAuth });
+  const openUrl = vi.fn();
+  const cloud = makeSupabaseCloud(client as unknown as SupabaseClient, null, { openUrl });
+  await cloud.signInGoogle('https://example.org/#login');
+  expect(signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: APP_LOGIN, skipBrowserRedirect: true } });
+  expect(openUrl).toHaveBeenCalledWith('https://x.supabase.co/auth/v1/authorize?p=1');
+});
+
+test('the app link with a code finishes the login; any other link is left alone', async () => {
+  const { client } = stub();
+  const exchangeCodeForSession = vi.fn(async () => ({ data: {}, error: null }));
+  Object.assign(client.auth, { exchangeCodeForSession });
+  expect(await finishAppLogin(client as unknown as SupabaseClient, 'app.chesscoach.coach://login?code=abc123')).toBe(true);
+  expect(exchangeCodeForSession).toHaveBeenCalledWith('abc123');
+  expect(await finishAppLogin(client as unknown as SupabaseClient, 'https://evil.example/login?code=x')).toBe(false);
+  expect(await finishAppLogin(client as unknown as SupabaseClient, 'app.chesscoach.coach://login?error=access_denied')).toBe(false);
+  expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
 });

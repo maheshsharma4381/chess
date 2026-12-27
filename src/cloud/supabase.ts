@@ -8,6 +8,7 @@ import type { Summary } from '../core/summary.ts';
 import type { Avatar } from '../data/store.ts';
 import type { AppState } from '../core/types.ts';
 import { today } from '../core/srs.ts';
+import { Capacitor } from '@capacitor/core';
 
 interface ClassRow { id: string; name: string; coach_name: string; code: string }
 interface HwRow { id: string; class_id: string; profile_id: string | null; kind: HwKind; target: string; count: number; due_day: number; created_at: string }
@@ -35,7 +36,21 @@ function stateOf(metas: Record<string, unknown>[] | undefined): LiveState | null
 }
 const topic = (profileId: string) => `live:${profileId}`;
 
-export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null): Cloud {
+/** Where Google sends the Android app back to (the intent filter in AndroidManifest.xml catches it). */
+export const APP_LOGIN = 'app.chesscoach.coach://login';
+/** On Android: how to open a page in the phone's browser, since Google refuses logins inside an app's web view. */
+export interface Native { openUrl(url: string): void }
+
+/** The app link Google's round trip ends on: trade its code for a session. False for any other link. */
+export async function finishAppLogin(sb: SupabaseClient, url: string): Promise<boolean> {
+  if (!url.startsWith(APP_LOGIN)) return false;
+  const code = new URL(url.replace(APP_LOGIN, 'https://app.invalid/login')).searchParams.get('code');
+  if (!code) return false;
+  await ok(sb.auth.exchangeCodeForSession(code));
+  return true;
+}
+
+export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, native?: Native): Cloud {
   let me = initial;
   const listeners = new Set<(a: Account | null) => void>();
   sb.auth.onAuthStateChange((_e, session) => {
@@ -65,7 +80,9 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null): 
     account: () => me,
     onAccount(f) { listeners.add(f); return () => listeners.delete(f); },
     async signInGoogle(returnTo) {
-      await ok(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo } }));
+      if (!native) { await ok(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnTo } })); return; }
+      const data = await ok(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_LOGIN, skipBrowserRedirect: true } })) as { url: string };
+      native.openUrl(data.url);
     },
     async sendCode(email) {
       await ok(sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } }));
@@ -235,5 +252,9 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null): 
 export async function supabaseCloud(url: string, key: string): Promise<Cloud> {
   const sb = createClient(url, key, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true } });
   const { data } = await sb.auth.getSession();
-  return makeSupabaseCloud(sb, toAccount(data.session?.user));
+  if (!Capacitor.isNativePlatform()) return makeSupabaseCloud(sb, toAccount(data.session?.user));
+  // Android: a page outside the app opens in the phone's browser, and the app link brings the code back.
+  const { App } = await import('@capacitor/app');
+  void App.addListener('appUrlOpen', ({ url }) => { void finishAppLogin(sb, url).catch(() => {}); });
+  return makeSupabaseCloud(sb, toAccount(data.session?.user), { openUrl: url => { location.href = url; } });
 }
