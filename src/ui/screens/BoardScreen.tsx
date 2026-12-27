@@ -1,5 +1,6 @@
 // The board screen (PRD 6.3): the board, and under it the coach (face and last words) and four buttons.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLive } from '../account/useLive.ts';
 import { pick } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { ArrowShape } from '../bits.tsx';
@@ -34,6 +35,8 @@ const squares = (side: 'w' | 'b') => {
 };
 
 export function BoardScreen() {
+  // The coach of the learner's class may watch (spec 2026-12-27 login and coach); nothing is sent otherwise.
+  useLive();
   const { session, s, lang, tr, back, origin, listener, micOk, tick, update } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');

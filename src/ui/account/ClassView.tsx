@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { PUBLIC_URL } from '../../core/card.ts';
 import { inviteLink, inviteText, waLink } from '../../core/invite.ts';
-import type { ClassInfo, Member } from '../../cloud/Cloud.ts';
+import type { ClassInfo, LiveState, Member } from '../../cloud/Cloud.ts';
+import { activityText } from '../../core/live.ts';
 import { header, rowLine, weekTotals } from '../../core/classView.ts';
 import { weakestPart } from '../../core/card.ts';
 import { today } from '../../core/srs.ts';
@@ -45,14 +46,15 @@ export function lineText(m: Member, d: number, week: boolean, tr: Tr): string {
   return [tr('ui.klass2.todayLine'), ...counts(r)].join(' · ');
 }
 
-function Row({ m, d, week, open }: { m: Member; d: number; week: boolean; open(): void }) {
-  const { tr } = useApp();
+function Row({ m, d, week, live, open }: { m: Member; d: number; week: boolean; live?: LiveState; open(): void }) {
+  const { tr, lang } = useApp();
   const r = rowLine(m, d), part = m.summary && weakestPart(m.summary.parts);
   return (
     <li>
       <button className="klass-row" onClick={open}>
         <Avatar a={m.avatar} size={40} />
-        <span className="n"><b>{m.nickname}</b><small><i className={'dot' + (r.key === 'today' ? '' : ' off')} aria-hidden="true" /> {lineText(m, d, week, tr)}</small></span>
+        <span className="n"><b>{m.nickname} {live && <span className="live-pill">{tr('ui.live.pill')}</span>}</b>
+          <small>{live ? activityText(live, tr, lang) : <><i className={'dot' + (r.key === 'today' ? '' : ' off')} aria-hidden="true" /> {lineText(m, d, week, tr)}</>}</small></span>
         {part && <span className="chip">{tr('ui.stages.' + part)}</span>}
         {m.summary?.rating != null && <span className="rt">{m.summary.rating}</span>}
       </button>
@@ -110,6 +112,8 @@ export function ClassView() {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [hws, setHws] = useState<CoachHw[]>([]);
   const [failed, setFailed] = useState(false);
+  const [live, setLive] = useState<Record<string, LiveState>>({});
+  useEffect(() => { if (!cloud || !k) return; setLive({}); return cloud.watchClass(k.id, setLive); }, [cloud, k]);
   useEffect(() => {
     if (!cloud || !k) return;
     let live = true;
@@ -142,7 +146,7 @@ export function ClassView() {
         <button className="main" onClick={() => { setNote(''); setGiving(true); }}>{tr('ui.homework.give')}</button>
         {view === 'hw' ? <HomeworkList hws={hws} members={members} />
           : <ul className="klass-list">
-            {members.map(m => <Row key={m.profileId} m={m} d={d} week={view === 'week'} open={() => { setOpenStudentId(m.profileId); go('coach-student'); }} />)}
+            {members.map(m => <Row key={m.profileId} m={m} d={d} week={view === 'week'} live={live[m.profileId]} open={() => { setOpenStudentId(m.profileId); go(live[m.profileId] ? 'live' : 'coach-student'); }} />)}
           </ul>}
         <Invite k={k} />
         {giving && <GiveHomework k={k} members={members} onClose={sent => { setGiving(false); if (sent) { setNote(tr('ui.homework.sent')); setBump(b => b + 1); } }} />}

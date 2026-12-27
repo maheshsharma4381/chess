@@ -535,3 +535,10 @@ button.link.coral { color: var(--coral) }
 .k2-hw { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px } .k2-hw .card { justify-items: stretch; gap: 6px }
 .k2-hw-n { font-weight: 600 } .k2-hw-who { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
 .k2-hw-who li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; flex-wrap: wrap }
+/* Live (spec 2026-12-27 login and coach, section 6). */
+.live-pill { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 10px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.6 }
+h1 .live-pill { font-size: 15px }
+.live-board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: 100%; max-width: 460px; margin: 12px 0; border-radius: 6px; overflow: hidden; border: 5px solid var(--deep); background: var(--deep) }
+.live-board span { background: var(--light); display: block } .live-board span.d { background: var(--dark) }
+.live-board span.last { box-shadow: inset 0 0 0 100px rgba(245, 184, 61, .45) } .live-board i { display: block; width: 100%; height: 100%; background-size: contain }
+.live-facts { display: grid; gap: 2px }

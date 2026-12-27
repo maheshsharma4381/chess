@@ -1474,3 +1474,29 @@ describe('tallies for coach homework', () => {
     expect(b.state.tally?.coachGames ?? 0).toBe(0);
   });
 });
+
+describe('what the coach sees live', () => {
+  test('a coach game: the move number, the board and the last move', async () => {
+    const { s } = setup();
+    expect(s.liveState()).toBeNull();
+    await s.begin({ mode: 'free' });
+    await s.play('e2', 'e4'); await flush();
+    const l = s.liveState()!;
+    expect(l.activity).toBe('game:1');
+    expect(l.fen).toMatch(/4P3/);
+    // The last move on the board: the coach's reply has come already.
+    expect(l.last).toEqual(['b8', 'c6']);
+    expect(l.friend).toBe(false);
+  });
+  test('a friend game sends no board', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'friend' });
+    await s.play('e2', 'e4'); await flush();
+    expect(s.liveState()).toEqual({ activity: 'friend', fen: null, last: null, slips: 0, side: null, friend: true });
+  });
+  test('a lesson says which', async () => {
+    const { s } = setup();
+    await s.begin({ mode: 'learn', id: 'rook' });
+    expect(s.liveState()!.activity).toBe('lesson:rook');
+  });
+});

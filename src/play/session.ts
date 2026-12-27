@@ -195,6 +195,21 @@ export class Session {
   private sync() { this.fen = this.g.fen(); }
   private get friend() { return this.opts.mode === 'friend'; }
   get isFriend() { return this.friend; }
+  /**
+   * What the coach of the learner's class may see now (spec 2026-12-27 login and coach, section 6), or null off the board.
+   * A friend game sends only that it is one: the friend did not agree to be watched.
+   */
+  liveState(): { activity: string; fen: string | null; last: [string, string] | null; slips: number; side: Color | null; friend: boolean } | null {
+    if (!this.active) return null;
+    if (this.friend) return { activity: 'friend', fen: null, last: null, slips: 0, side: null, friend: true };
+    const m = this.opts.mode;
+    const activity = m === 'free' ? `game:${Math.max(1, Math.ceil(this.g.history().length / 2))}`
+      : m === 'learn' ? `lesson:${this.opts.id ?? ''}`
+      : m === 'puzzle' || m === 'set' || m === 'rush' ? `puzzles:${this.S.log[today()]?.solved ?? 0}`
+      : m === 'mini' ? 'fun' : m === 'fix' ? 'fix' : 'play';
+    const last = this.last.length >= 2 ? [this.last[0]!, this.last[1]!] as [string, string] : null;
+    return { activity, fen: this.g.fen(), last, slips: this.slips, side: this.side, friend: false };
+  }
   get turn(): Color { return this.g.turn(); }
   get over() { return this.g.isGameOver(); }
   /** How far the learner is with the lesson's goal, for the lesson bar. Learn mode only; null otherwise. */

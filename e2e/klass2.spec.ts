@@ -1,6 +1,6 @@
 // A coach makes a class and invites by WhatsApp; a student opens the link, logs in and joins (spec 2026-12-27 login and coach).
 import { test, expect, type Page } from '@playwright/test';
-import { fakeCloud, fakeVoice, move, noOverflow, onboard, piece, secondPhone, tab, watchErrors } from './helpers.ts';
+import { fakeCloud, fakeVoice, freshGame, friendGame, move, noOverflow, onboard, piece, secondPhone, state, tab, watchErrors } from './helpers.ts';
 
 async function ready(page: Page) {
   await fakeVoice(page);
@@ -209,6 +209,41 @@ test('homework: the coach gives it, the student does it, the coach sees it and r
   await kabir!.reload();
   await tab(kabir!, 'आज').click();
   await expect(kabir!.locator('.chw')).toContainText('1/5');
+  for (const e of errs) expect(e).toEqual([]);
+  await ctx.close();
+});
+
+test('live: the coach watches a coach game, sees it stop, and sees only "दोस्त से गेम" for a friend game', async ({ browser }) => {
+  const { ctx, coach, kids: [kabir] } = await classOf(browser, ['kabir@test.local']);
+  const errs = [watchErrors(coach), watchErrors(kabir!)];
+  await tab(kabir!, 'खेलें').click();
+  await freshGame(kabir!);
+  await move(kabir!, 'e2', 'e4');
+
+  const row = coach.locator('.klass-row');
+  await expect(row.locator('.live-pill')).toHaveText('लाइव', { timeout: 5000 });
+  await expect(row).toContainText('कोच से गेम, चाल 1');
+  await row.click();
+  await expect(coach.locator('#board [data-s=e4] i.wp')).toHaveCount(1, { timeout: 3000 });
+  await expect(coach.locator('#board button, #board [tabindex="0"]')).toHaveCount(0);
+  await noOverflow(coach);
+
+  // The next move shows too, once the coach has replied (this phone's profiles are in its own database).
+  await expect.poll(async () => (await state(kabir!, 'chess-coach-2')).game?.pgn ?? '', { timeout: 20_000 }).toMatch(/1\. e4 \S+/);
+  await move(kabir!, 'd2', 'd4');
+  await expect(coach.locator('#board [data-s=d4] i.wp')).toHaveCount(1, { timeout: 3000 });
+
+  // Off the board: not live, and no old board left on screen.
+  await kabir!.keyboard.press('Escape');
+  await expect(coach.getByText('अभी लाइव नहीं')).toBeVisible({ timeout: 3000 });
+  await expect(coach.locator('#board')).toHaveCount(0);
+
+  // A game with a friend on the same phone: only that it is one.
+  await tab(kabir!, 'खेलें').click();
+  await friendGame(kabir!);
+  await move(kabir!, 'e2', 'e4');
+  await expect(coach.getByText('दोस्त से गेम', { exact: true })).toBeVisible({ timeout: 3000 });
+  await expect(coach.locator('#board')).toHaveCount(0);
   for (const e of errs) expect(e).toEqual([]);
   await ctx.close();
 });
