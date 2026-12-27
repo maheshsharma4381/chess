@@ -117,6 +117,9 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
     },
     async acceptTerms(version) {
       user();
+      // A retried login must not record the same terms twice.
+      const had = await ok(sb.from('consents').select('version').eq('kind', 'adult_terms').eq('version', version).limit(1)) as unknown[] | null;
+      if (had?.length) return;
       await ok(sb.from('consents').insert({ kind: 'adult_terms', version }));
     },
     async signOut() {

@@ -182,3 +182,22 @@ test('the coach\'s class watch reads the members again every minute: a new membe
     expect(client.rpc).toHaveBeenCalledTimes(3);
   } finally { vi.useRealTimers(); }
 });
+
+test('acceptTerms records a version only once: a retried login finds the row and adds none', async () => {
+  const { client, tables, cloud } = stub();
+  // What the select for an earlier row answers.
+  const seen: { data: unknown; error: null }[] = [{ data: [{ version: 1 }], error: null }];
+  client.from.mockImplementation(((t: string) => {
+    const calls: [string, unknown[]][] = [];
+    const b: Record<string, unknown> = {};
+    for (const m of ['select', 'insert', 'eq', 'limit']) b[m] = (...a: unknown[]) => { calls.push([m, a]); return b; };
+    b.then = (ok: (v: unknown) => unknown) => Promise.resolve(seen[0]).then(ok);
+    (tables[t] = { q: b, calls });
+    return b;
+  }) as never);
+  await cloud.acceptTerms(1);
+  expect(tables.consents!.calls.some(([m]) => m === 'insert')).toBe(false);
+  seen[0] = { data: [], error: null };
+  await cloud.acceptTerms(1);
+  expect(tables.consents!.calls.some(([m]) => m === 'insert')).toBe(true);
+});

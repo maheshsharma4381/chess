@@ -9,6 +9,7 @@ import { decide, forget, planLogin, type OnlineProfile } from '../../core/sync.t
 import { fresh, restore } from '../../core/srs.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, newProfile, type Profile, type ProfileList, type Store } from '../../data/store.ts';
+import { clearPending } from './pending.ts';
 
 export type SaveState = 'saved' | 'later' | 'idle';
 /** sessionStorage keys: the class code from an invite, and where to go once a login is done. Both survive Google's round trip. */
@@ -78,7 +79,8 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const [klass, setKlass] = useState<ClassInfo | null>(null);
+  // The class with the profile it was read for: a class read for another profile is never this one's.
+  const [klassOf, setKlassOf] = useState<{ pid: string; k: ClassInfo | null } | null>(null);
   const [mine, setMine] = useState<ClassInfo[]>([]);
   const [bump, setBump] = useState(0);
   const [openClassId, setOpenClassId] = useState<string | null>(null);
@@ -149,13 +151,17 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   // The open profile's class and the account's own classes. Offline they stay as they were.
   const curOwner = deps.profiles.list.find(p => p.id === current)?.owner;
   useEffect(() => {
-    if (!cloud || !accountId) { setKlass(null); setMine([]); return; }
+    if (!cloud || !accountId) { setKlassOf(null); setMine([]); return; }
     let live = true;
     void cloud.myClasses().then(m => { if (live) setMine(m); }, () => {});
-    if (curOwner !== accountId) setKlass(null);
-    else void cloud.classOf(current).then(k => { if (live) setKlass(k); }, () => {});
-    return () => { live = false; };
+    if (curOwner !== accountId) { setKlassOf(null); return () => { live = false; }; }
+    // Read again every minute, so a coach removing the student (or archiving the class) stops live soon.
+    const read = () => { void cloud.classOf(current).then(k => { if (live) setKlassOf({ pid: current, k }); }, () => {}); };
+    read();
+    const timer = setInterval(read, 60_000);
+    return () => { live = false; clearInterval(timer); };
   }, [cloud, accountId, current, curOwner, bump]);
+  const klass = klassOf?.pid === current ? klassOf.k : null;
   const refresh = useCallback(() => setBump(b => b + 1), []);
 
   const linkProfile = useCallback(async (id: string, name: string) => {
@@ -219,6 +225,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     if (!cloud) return;
     syncer?.stop();
     await cloud.signOut();
+    clearPending();
     setSaveState('idle'); setSavedAt(null);
     if (keep || !a) return;
     const { store } = dep.current;
@@ -236,6 +243,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     if (!cloud) return;
     syncer?.stop();
     await cloud.deleteAccount();
+    clearPending();
     setSaveState('idle'); setSavedAt(null);
     // The profiles stay on the phone as plain local profiles.
     const { store } = dep.current, was = await store.profiles();

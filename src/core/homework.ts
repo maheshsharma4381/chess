@@ -15,7 +15,7 @@ export interface CoachHw {
   /** One student, or null for the whole class. */
   profileId: string | null;
   kind: HwKind;
-  /** A lesson id, a puzzle theme, or the coach's strength for a game. */
+  /** A lesson id, a puzzle theme, or GAME_TARGET for a game with the coach. */
   target: string;
   count: number;
   /** Day number it is due. */
@@ -65,7 +65,6 @@ export function dueLabel(due: number, d: number): DueLabel {
   return { key: 'day', day: due };
 }
 
-/** On the student's Home: open homework, and finished homework until its due day; nothing a week after it was due. */
 /** Homework the app can open: a lesson it has, a puzzle theme it has, or a game with the coach. Anything else never reaches the child. */
 export function knownTarget(hw: CoachHw): boolean {
   if (hw.kind === 'lesson') return Object.hasOwn(LESSONS, hw.target);
@@ -73,6 +72,12 @@ export function knownTarget(hw: CoachHw): boolean {
   return hw.target === GAME_TARGET;
 }
 
+/** The homework a coach's reminder is about, only when the app knows it (so a reminder never shows a made-up target). */
+export function nudged(list: CoachHw[], hwId: string): CoachHw | undefined {
+  return list.find(x => x.id === hwId && knownTarget(x));
+}
+
+/** On the student's Home: open homework, and finished homework until its due day; nothing a week after it was due. */
 export function visibleToStudent(hw: CoachHw, s: AppState, d: number): boolean {
   if (!knownTarget(hw) || d > hw.due + 7) return false;
   return !hwProgress(s, hw).complete || d <= hw.due;

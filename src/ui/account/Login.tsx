@@ -7,7 +7,7 @@ import { Avatar, Page } from '../bits.tsx';
 import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
-import { clearPending, markPending, resumePending } from './pending.ts';
+import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
 
 interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
 
@@ -59,7 +59,13 @@ export function Login() {
   const finish = async () => {
     try {
       await afterLogin((choices, room) => new Promise(done => setAsking({ choices, room, done: ids => { setAsking(null); done(ids); } })));
-    } catch (e) { setAsking(null); setStuck(true); throw e; }
+    } catch (e) {
+      setAsking(null); setStuck(true);
+      // The account is in: it finishes on its next open however long the internet is gone, and only for this account.
+      const a = cloud?.account();
+      if (a) bindPending(a.id);
+      throw e;
+    }
     // Only now: until here a closed app or a lost connection finishes the login on the next open.
     clearPending();
     setStuck(false);
@@ -74,7 +80,7 @@ export function Login() {
   // Back from Google's page: logged in, so finish here. Arriving logged in for no reason goes to the account.
   useEffect(() => {
     if (!cloud || !account || doing.current) return;
-    if (resumePending()) void run(finish);
+    if (resumePending(account.id)) void run(finish);
     else next();
   }, [cloud, account]); // eslint-disable-line react-hooks/exhaustive-deps
 

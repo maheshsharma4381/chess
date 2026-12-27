@@ -1,4 +1,4 @@
--- Row-level security checks for supabase/migrations/0001_cloud.sql, 0002_save_profile.sql and 0003_minors.sql (spec 2026-12-27 login and coach, section 8).
+-- Row-level security checks for supabase/migrations/0001_cloud.sql, 0002_save_profile.sql, 0003_minors.sql and 0004_live_in_class.sql (spec 2026-12-27 login and coach, section 8).
 -- Run the whole file as one statement (Supabase MCP execute_sql, the SQL editor, or psql) after the migration.
 -- It makes throwaway users and rows, acts as each user, and always ends by raising an exception, so every row it
 -- made is rolled back. PASS is the error "RLS OK"; any other error names the rule that failed.
@@ -10,6 +10,7 @@ declare
   pa text := 'rls-a-' || replace(gen_random_uuid()::text, '-', '');
   pb text := 'rls-b-' || replace(gen_random_uuid()::text, '-', '');
   k uuid; k2 uuid; kcode text; hw_a uuid; nudge_a uuid; n int; j jsonb; ok_limit boolean := false;
+  admin text := current_user;   -- the role this file runs as, to come back to
 begin
   -- The policy helpers are not RPCs: they live outside the API's schema.
   if to_regprocedure('public.coach_of(text)') is not null or to_regprocedure('public.owns_profile(text)') is not null then
@@ -97,6 +98,19 @@ begin
     raise exception 'FAIL: the coach gave a class away';
   exception when insufficient_privilege then null;
   end;
+  -- Not even the database's own role changes a code or an owner: the trigger refuses.
+  perform set_config('role', admin, true);
+  begin
+    update public.classes set code = 'ZZZZZ' where id = k;
+    raise exception 'FAIL: a class code changed';
+  exception when others then if sqlerrm <> 'denied' then raise; end if;
+  end;
+  begin
+    update public.classes set owner = a where id = k;
+    raise exception 'FAIL: a class changed hands';
+  exception when others then if sqlerrm <> 'denied' then raise; end if;
+  end;
+  perform set_config('role', 'authenticated', true);
 
   -- Logged out: class_by_code gives only the name and the coach's name.
   perform set_config('role', 'anon', true);
@@ -133,6 +147,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', a::text, true);
   perform public.join_class(kcode, pa);
+  -- In the class: A's phone may put live data on its own channel.
+  perform set_config('realtime.topic', 'live:' || pa, true);
+  insert into realtime.messages (topic, extension, event, payload, private) values ('live:' || pa, 'presence', 'track', '{}', true);
 
   -- The coach: reads the summary and the member list, never the saved state; gives homework to A only and nudges A.
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
@@ -192,6 +209,12 @@ begin
   select count(*) into n from public.class_of_profile(pa);
   if n <> 1 then raise exception 'FAIL: class_of_profile'; end if;
   delete from public.members where profile_id = pa;
+  -- Out of the class: the server refuses A's live data, whatever the phone still thinks.
+  begin
+    insert into realtime.messages (topic, extension, event, payload, private) values ('live:' || pa, 'presence', 'track', '{}', true);
+    raise exception 'FAIL: live data is taken from a profile in no class';
+  exception when insufficient_privilege then null;
+  end;
 
   -- After A left, the coach reads nothing of A's.
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);

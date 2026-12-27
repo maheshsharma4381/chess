@@ -281,12 +281,13 @@ export function App({ platform }: { platform: Platform }) {
   const cloud = useCloudSetup({ store, state, profileId, profiles, setProfiles, open, reload });
   touch.current = cloud.touch;
   // A login cut short (Android closed the app during Google's page, or the internet dropped): the login screen finishes it.
-  const acct = cloud.api.account, resumed = useRef(false);
+  // Never in the middle of a game: it waits until the board is left.
+  const acct = cloud.api.account, resumed = useRef(false), onBoard = hash === 'board';
   useEffect(() => {
-    if (!loaded || !acct || resumed.current) return;
+    if (!loaded || !acct || resumed.current || onBoard) return;
     resumed.current = true;
-    if (routeRef.current !== 'login' && resumePending()) go('login');
-  }, [loaded, acct, go]);
+    if (routeRef.current !== 'login' && resumePending(acct.id)) go('login');
+  }, [loaded, acct, onBoard, go]);
 
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);

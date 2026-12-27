@@ -94,7 +94,11 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
     async signInGoogle() { login(FAKE_GOOGLE); },
     async sendCode(email) { if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('bad email'); },
     async verifyCode(email, code) { if (code.trim() !== FAKE_CODE) throw new Error('bad code'); return login(email); },
-    async acceptTerms(version) { const u = user(), db = read(); db.consents.push({ user: u.id, kind: 'adult_terms', version, at: Date.now() }); write(db); },
+    async acceptTerms(version) {
+      const u = user(), db = read();
+      if (db.consents.some(c => c.user === u.id && c.kind === 'adult_terms' && c.version === version)) return;
+      db.consents.push({ user: u.id, kind: 'adult_terms', version, at: Date.now() }); write(db);
+    },
     async signOut() { this.publishLive(null); setMe(null); },
     async deleteAccount() {
       const u = user(), db = read();

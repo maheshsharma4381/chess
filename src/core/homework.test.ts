@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fresh } from './srs.ts';
-import { baseline, dueDay, dueLabel, hwProgress, knownTarget, visibleToStudent, type CoachHw } from './homework.ts';
+import { baseline, dueDay, dueLabel, hwProgress, knownTarget, nudged, visibleToStudent, type CoachHw } from './homework.ts';
 
 const D = 20000; // a Friday (1970-01-01 was a Thursday)
 const hw = (over: Partial<CoachHw> = {}): CoachHw => ({ id: 'h1', classId: 'c1', profileId: null, kind: 'puzzles', target: 'fork', count: 10, due: D + 1, given: 1000, ...over });
@@ -69,5 +69,11 @@ describe('coach homework', () => {
     expect(knownTarget(hw({ kind: 'game', target: 'coach' }))).toBe(true);
     expect(knownTarget(hw({ kind: 'game', target: 'other' }))).toBe(false);
     expect(visibleToStudent(hw({ kind: 'lesson', target: 'call-me' }), fresh(), D)).toBe(false);
+  });
+  it('a reminder names only homework the app knows, never a made-up target', () => {
+    const list = [hw({ id: 'ok', kind: 'lesson', target: 'rook' }), hw({ id: 'bad', kind: 'lesson', target: 'WhatsApp-9876543210' })];
+    expect(nudged(list, 'ok')?.id).toBe('ok');
+    expect(nudged(list, 'bad')).toBeUndefined();
+    expect(nudged(list, 'gone')).toBeUndefined();
   });
 });

@@ -158,4 +158,13 @@ describe('the fake cloud keeps the row-level security rules', () => {
     await again.verifyCode('mum@test.local', '123456');
     expect(await again.pullProfiles()).toEqual([]);
   });
+  it('the terms are recorded once per version, however often a login is retried', async () => {
+    const { db, coach } = await two();
+    await coach.acceptTerms(1);
+    await coach.acceptTerms(1);
+    const all = (JSON.parse(db.getItem('cloud-fake-db')!) as { consents: { user: string; version: number }[] }).consents;
+    expect(all.filter(c => c.user === coach.account()!.id)).toHaveLength(1);
+    await coach.acceptTerms(2);
+    expect((JSON.parse(db.getItem('cloud-fake-db')!) as { consents: unknown[] }).consents).toHaveLength(2);
+  });
 });

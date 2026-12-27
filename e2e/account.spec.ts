@@ -301,8 +301,10 @@ test('a login cut short (the Android app closed during it) finishes the next tim
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(page.getByRole('button', { name: 'फिर कोशिश कीजिए' })).toBeVisible();
-  // A closed app keeps only what is in localStorage (the server's session is kept there too); it opens at home.
+  // A closed app keeps only what is in localStorage (the server's session is kept there too); it opens at home,
+  // here two hours later: a login whose account was already in waits however long it takes.
   await page.evaluate(() => { localStorage.removeItem('cloud-fake-down'); for (const k of ['login-pending', 'after-login', 'join']) sessionStorage.removeItem(k); });
+  await page.clock.install({ time: Date.now() + 2 * 3600_000 });
   await page.goto('/');
   await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect(await consents(page)).toBe(1);

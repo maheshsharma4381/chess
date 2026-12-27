@@ -2,7 +2,7 @@
 // Fetched when Home opens; progress is counted on the phone from the tallies, then sent for the coach.
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../../core/types.ts';
-import { baseline, dueLabel, hwProgress, visibleToStudent, type CoachHw } from '../../core/homework.ts';
+import { baseline, dueLabel, hwProgress, nudged, visibleToStudent, type CoachHw } from '../../core/homework.ts';
 import { LESSONS } from '../../core/lessons.ts';
 import { today } from '../../core/srs.ts';
 import { t } from '../../content/i18n/index.ts';
@@ -13,7 +13,8 @@ export interface HwItem { hw: CoachHw; done: number; total: number; complete: bo
 
 /** "फोर्क · 5 पहेलियाँ", a lesson's title, or "कोच से एक गेम". */
 export function hwWhat(h: CoachHw, lang: Lang): string {
-  if (h.kind === 'lesson') return LESSONS[h.target]?.text[lang].title ?? h.target;
+  // Never the raw target: it is the coach's typing as far as the student's phone knows.
+  if (h.kind === 'lesson') return LESSONS[h.target]?.text[lang].title ?? '';
   if (h.kind === 'puzzles') return t(lang, 'ui.homework.puzzlesWhat', { theme: t(lang, 'ui.pzThemes.' + h.target), n: h.count });
   return t(lang, 'ui.homework.gameWhat');
 }
@@ -58,7 +59,7 @@ export function useCoachHomework(): { items: HwItem[]; nudge: string; coach: str
           void cloud.pushProgress(h.id, pid, p.done, p.total).catch(() => sent.current.delete(h.id));
         }
         const [n] = await cloud.nudgesFor(pid);
-        const h = n && hws.find(x => x.id === n.hwId);
+        const h = n && nudged(hws, n.hwId);
         if (live && n) {
           if (h) setNudge(t(lang, 'ui.homework.nudged', { coach: klass.coachName, what: hwWhat(h, lang) }));
           // Shown once: marked seen as soon as it is on screen.
