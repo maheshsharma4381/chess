@@ -7,7 +7,7 @@ import type { Tab } from './nav.ts';
 import type { View } from './review/coach.ts';
 import type { Avatar, Profile, ProfileList } from '../data/store.ts';
 
-export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings' | 'review' | 'notebook' | 'wrap' | 'games' | 'cards' | 'login';
+export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings' | 'review' | 'notebook' | 'wrap' | 'games' | 'cards' | 'login' | 'class-menu' | 'join' | 'class-new' | 'coach-class';
 
 export interface Ctx {
   s: AppState;

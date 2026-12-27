@@ -31,15 +31,26 @@ import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
 import { coachHash, type CoachHash } from './coach/coachHash.ts';
 import { ClassApp } from './coach/ClassApp.tsx';
-import { CloudCtx, useCloudSetup } from './account/useCloud.ts';
+import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
+import { Offline } from './screens/Offline.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
 // The account screens (spec 2026-12-27 login and coach): only people who log in load them.
-const Login = lazy(() => import('./account/Login.tsx').then(m => ({ default: m.Login })));
+const offline = () => ({ default: Offline });
+const Login = lazy(() => import('./account/Login.tsx').then(m => ({ default: m.Login }), offline));
+const ClassMenu = lazy(() => import('./account/ClassMenu.tsx').then(m => ({ default: m.ClassMenu }), offline));
+const NewClass = lazy(() => import('./account/NewClass.tsx').then(m => ({ default: m.NewClass }), offline));
+const Join = lazy(() => import('./account/Join.tsx').then(m => ({ default: m.Join }), offline));
+const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login'];
-const readHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'home'; };
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'class-menu', 'join', 'class-new', 'coach-class'];
+const readHash = (): Route => {
+  // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
+  if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
+  const h = location.hash.slice(1) as Route;
+  return ROUTES.includes(h) ? h : 'home';
+};
 
 export interface Platform {
   engine: Engine; voice: Voice; listener: Listener; store?: Store;
@@ -280,7 +291,7 @@ export function App({ platform }: { platform: Platform }) {
   // Before set-up only the welcome shows, and the board for its placement test.
   const testing = hash === 'board' && session.active && session.opts.mode === 'test';
   // Login can come before set-up: on a new phone, the progress comes back instead.
-  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : hash === 'login' && cloud.api.cloud ? 'login' : 'welcome') : empty ? 'home' : hash;
+  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : (hash === 'login' || hash === 'join') && cloud.api.cloud ? hash : 'welcome') : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;
@@ -300,7 +311,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView }[route];
   return (
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

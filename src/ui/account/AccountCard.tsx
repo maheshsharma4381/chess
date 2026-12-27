@@ -8,8 +8,8 @@ export const maskEmail = (e: string) => { const at = e.indexOf('@'); return at <
 
 export function AccountCard() {
   const { tr, lang, go, me, profiles } = useApp();
-  const { cloud, account, saveState, savedAt, note, setNote, linkCurrent, logout, deleteAll } = useCloud();
-  const [ask, setAsk] = useState<null | 'logout' | 'delete'>(null);
+  const { cloud, account, saveState, savedAt, note, setNote, linkCurrent, logout, deleteAll, klass, mine, refresh } = useCloud();
+  const [ask, setAsk] = useState<null | 'logout' | 'delete' | 'leave'>(null);
   const [busy, setBusy] = useState(false);
   if (!cloud) return null;
   const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(done ? tr(done) : ''); } catch { /* stays as it was; the card still shows the account */ } finally { setBusy(false); } };
@@ -21,6 +21,7 @@ export function AccountCard() {
       <p>{tr('ui.account.cardN')}</p>
       {!profiles.list.some(p => p.owner) && <p>{tr('ui.account.before')}</p>}
       <button className="main" onClick={() => go('login')}>{tr('ui.account.login')}</button>
+      <div className="acct-links"><button className="link" onClick={() => go('class-menu')}>{tr('ui.klass2.menuTitle')}</button></div>
     </section>
   );
   const when = savedAt && new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(savedAt);
@@ -38,6 +39,18 @@ export function AccountCard() {
         <button className="main" disabled={busy} onClick={() => void run(linkCurrent, '')}>{tr('ui.account.saveDo')}</button>
       </div>}
       {me.owner && me.owner !== account.id && <p className="acct-later">{tr('ui.account.otherOwner')}</p>}
+      {klass && <div className="k2-mine">
+        <p>{tr('ui.klass2.inClass', { name: klass.name, coach: klass.coachName })}</p>
+        {ask !== 'leave' && <button className="link" onClick={() => setAsk('leave')}>{tr('ui.klass2.leave')}</button>}
+      </div>}
+      {ask === 'leave' && klass && <div className="acct-ask" role="alertdialog" aria-labelledby="acct-q">
+        <p id="acct-q">{tr('ui.klass2.leaveQ', { coach: klass.coachName })}</p>
+        <div className="row">
+          <button className="main" disabled={busy} onClick={() => void run(async () => { await cloud.leave(me.id); refresh(); }, 'ui.klass2.left')}>{tr('ui.klass2.leaveY')}</button>
+          <button disabled={busy} onClick={() => setAsk(null)}>{tr('ui.account.cancel')}</button>
+        </div>
+      </div>}
+      {!!mine.length && <button className="main" onClick={() => go('coach-class')}>{tr('ui.klass2.mine')}</button>}
       {ask === 'logout' && <div className="acct-ask" role="alertdialog" aria-labelledby="acct-q">
         <p id="acct-q">{tr('ui.account.logoutQ')}</p>
         <div className="row">
@@ -53,6 +66,7 @@ export function AccountCard() {
         </div>
       </div>}
       {!ask && <div className="acct-links">
+        <button className="link" onClick={() => go('class-menu')}>{tr('ui.klass2.menuTitle')}</button>
         <button className="link" onClick={() => setAsk('logout')}>{tr('ui.account.logout')}</button>
         <button className="link coral" onClick={() => setAsk('delete')}>{tr('ui.account.delete')}</button>
       </div>}

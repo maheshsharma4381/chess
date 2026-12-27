@@ -2,7 +2,7 @@
 // App owns the profiles and the store, so the work that changes them lives here and App passes them in.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { AppState } from '../../core/types.ts';
-import type { Account, Cloud } from '../../cloud/Cloud.ts';
+import type { Account, ClassInfo, Cloud } from '../../cloud/Cloud.ts';
 import { loadCloud } from '../../cloud/load.ts';
 import { makeSyncer } from '../../cloud/syncer.ts';
 import { newer, planLogin } from '../../core/sync.ts';
@@ -11,6 +11,8 @@ import { raw, t } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, newProfile, type Profile, type ProfileList, type Store } from '../../data/store.ts';
 
 export type SaveState = 'saved' | 'later' | 'idle';
+/** sessionStorage keys: the class code from an invite, and where to go once a login is done. Both survive Google's round trip. */
+export const JOIN = 'join', AFTER_LOGIN = 'after-login';
 /** Which profiles stay on the phone when more than four would: the choices, how many fit, and the answer. */
 export type Pick = (choices: Profile[], room: number) => Promise<string[]>;
 
@@ -29,10 +31,20 @@ export interface CloudApi {
   linkCurrent(): Promise<void>;
   logout(keep: boolean): Promise<void>;
   deleteAll(): Promise<void>;
+  /** The open profile's class, and the classes this account owns (spec section 5). */
+  klass: ClassInfo | null;
+  mine: ClassInfo[];
+  /** Read both again, after joining, leaving or making a class. */
+  refresh(): void;
+  /** Link one profile of this phone (not only the open one) and save it online, under the name the coach will see. */
+  linkProfile(id: string, name: string): Promise<void>;
+  /** The class open on the coach's screen. */
+  openClassId: string | null;
+  setOpenClassId(id: string | null): void;
 }
 
 const nothing = async () => {};
-export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, linkCurrent: nothing, logout: nothing, deleteAll: nothing });
+export const CloudCtx = createContext<CloudApi>({ cloud: null, account: null, saveState: 'idle', savedAt: null, note: '', setNote: () => {}, afterLogin: nothing, linkCurrent: nothing, logout: nothing, deleteAll: nothing, klass: null, mine: [], refresh: () => {}, linkProfile: nothing, openClassId: null, setOpenClassId: () => {} });
 export const useCloud = () => useContext(CloudCtx);
 
 export interface CloudDeps {
@@ -58,6 +70,10 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [note, setNote] = useState('');
+  const [klass, setKlass] = useState<ClassInfo | null>(null);
+  const [mine, setMine] = useState<ClassInfo[]>([]);
+  const [bump, setBump] = useState(0);
+  const [openClassId, setOpenClassId] = useState<string | null>(null);
 
   useEffect(() => { let live = true; void loadCloud().then(c => { if (live) setCloud(c); }); return () => { live = false; }; }, []);
   useEffect(() => { if (!cloud) return; setAccount(cloud.account()); return cloud.onAccount(setAccount); }, [cloud]);
@@ -96,6 +112,33 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     })();
     return () => { live = false; };
   }, [cloud, syncer, accountId, current]);
+
+  // The open profile's class and the account's own classes. Offline they stay as they were.
+  const curOwner = deps.profiles.list.find(p => p.id === current)?.owner;
+  useEffect(() => {
+    if (!cloud || !accountId) { setKlass(null); setMine([]); return; }
+    let live = true;
+    void cloud.myClasses().then(m => { if (live) setMine(m); }, () => {});
+    if (curOwner !== accountId) setKlass(null);
+    else void cloud.classOf(current).then(k => { if (live) setKlass(k); }, () => {});
+    return () => { live = false; };
+  }, [cloud, accountId, current, curOwner, bump]);
+  const refresh = useCallback(() => setBump(b => b + 1), []);
+
+  const linkProfile = useCallback(async (id: string, name: string) => {
+    const a = cloud?.account();
+    if (!cloud || !a || !syncer) return;
+    const { store, profileId } = dep.current, was = await store.profiles(), x = was.list.find(p => p.id === id);
+    if (!x || (x.owner && x.owner !== a.id)) throw new Error('denied');
+    const linked = { ...x, owner: a.id, name: name.trim() || x.name };
+    const p = { ...was, list: was.list.map(q => q.id === id ? linked : q) };
+    await store.saveProfiles(p);
+    list.current = p;
+    dep.current.setProfiles(p);
+    if (id === profileId.current) { await syncer.now(); return; }
+    const st = await store.load(id);
+    await cloud.pushProfile({ id, owner: a.id, nickname: linked.name, avatar: linked.avatar, state: st, updatedAt: st.updated ?? Date.now() });
+  }, [cloud, syncer]);
 
   const afterLogin = useCallback(async (pick: Pick) => {
     const a = cloud?.account();
@@ -169,6 +212,6 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   }, [cloud, syncer]);
 
   const touch = useCallback(() => { syncer?.touch(); }, [syncer]);
-  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, linkCurrent, logout, deleteAll };
+  const api: CloudApi = { cloud, account, saveState, savedAt, note, setNote, afterLogin, linkCurrent, logout, deleteAll, klass, mine, refresh, linkProfile, openClassId, setOpenClassId };
   return { api, touch };
 }

@@ -1,0 +1,81 @@
+// A coach makes a class and invites by WhatsApp; a student opens the link, logs in and joins (spec 2026-12-27 login and coach).
+import { test, expect, type Page } from '@playwright/test';
+import { fakeCloud, fakeVoice, noOverflow, onboard, tab, watchErrors } from './helpers.ts';
+
+async function ready(page: Page) {
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await onboard(page);
+  await expect(page.locator('#board .q')).toHaveCount(64);
+  await page.keyboard.press('Escape');
+  await tab(page, 'मैं').click();
+}
+const tick = (page: Page) => page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+
+test('make a class, invite, join by the link, leave', async ({ browser }) => {
+  const one = await browser.newContext();
+  const coach = await one.newPage();
+  const errs = watchErrors(coach);
+  await fakeCloud(coach);
+  await ready(coach);
+  await coach.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await tick(coach);
+  await coach.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await coach.getByRole('button', { name: 'कोच या क्लास?' }).click();
+  await expect(coach.getByText('जिसका कोच नहीं, उसे यहाँ कुछ नहीं करना।')).toBeVisible();
+  await coach.getByRole('button', { name: 'मेरी क्लास बनाइए' }).click();
+  await coach.getByLabel('क्लास का नाम').fill('शर्मा चेस अकादमी');
+  await coach.getByLabel('आपका नाम (छात्रों को दिखेगा)').fill('अमित सर');
+  await coach.getByRole('button', { name: 'बनाइए', exact: true }).click();
+  await expect(coach.getByRole('heading', { name: 'शर्मा चेस अकादमी' })).toBeVisible();
+  await expect(coach.getByText('छात्रों को बुलाइए')).toBeVisible();
+  const code = (await coach.locator('.k2-code').textContent())!.trim();
+  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{5}$/);
+  const wa = await coach.getByRole('link', { name: '🟢 WhatsApp पर बुलावा भेजें' }).getAttribute('href');
+  expect(wa).toContain('wa.me');
+  expect(decodeURIComponent(wa!)).toContain(`#join=${code}`);
+  await noOverflow(coach);
+  // The profile tab now has the coach's button.
+  await tab(coach, 'मैं').click();
+  await expect(coach.getByRole('button', { name: '♟ मेरी क्लास (कोच)' })).toBeVisible();
+
+  // The student: another phone, same pretend server.
+  const two = await browser.newContext({ storageState: await one.storageState() });
+  const kid = await two.newPage();
+  const kidErrs = watchErrors(kid);
+  await ready(kid);
+  await kid.goto(`/#join=${code}`);
+  await expect(kid.getByText('अमित सर ने आपको बुलाया है')).toBeVisible();
+  await expect(kid.getByText('शर्मा चेस अकादमी')).toBeVisible();
+  await expect(kid.getByText(/आपका ईमेल नहीं।/)).toBeVisible();
+  await noOverflow(kid);
+  await kid.getByRole('button', { name: 'लॉगिन करके जुड़िए' }).click();
+  await expect(kid.getByText('अमित सर की क्लास से जुड़ने के लिए')).toBeVisible();
+  await expect(kid.getByText('छात्र बच्चा है? माता-पिता अपने खाते से लॉगिन करें।')).toBeVisible();
+  await tick(kid);
+  await kid.getByLabel('ईमेल').fill('kabir@test.local');
+  await kid.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+  await kid.getByLabel('कोड').fill('123456');
+  await kid.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await kid.getByRole('button', { name: 'जुड़िए', exact: true }).click();
+  await expect(kid.getByText('✓ अमित सर की क्लास से जुड़ गए')).toBeVisible();
+  await expect(kid.getByText('क्लास · शर्मा चेस अकादमी · कोच: अमित सर')).toBeVisible();
+  await noOverflow(kid);
+
+  // A code that does not exist: a calm line and a way home, no login loop.
+  await kid.goto('/#join=ZZZZZ');
+  await expect(kid.getByText('ये कोड नहीं मिला। कोच से दोबारा लिंक माँगिए।')).toBeVisible();
+  await kid.getByRole('button', { name: 'ठीक है' }).click();
+  await expect(kid.locator('nav.tabs')).toBeVisible();
+
+  // Leaving takes the class card away.
+  await tab(kid, 'मैं').click();
+  await kid.getByRole('button', { name: 'क्लास छोड़िए' }).click();
+  await kid.getByRole('button', { name: 'हाँ, छोड़िए' }).click();
+  await expect(kid.getByText('क्लास छोड़ दी।')).toBeVisible();
+  await expect(kid.getByText(/^क्लास · /)).toHaveCount(0);
+  expect(errs).toEqual([]);
+  expect(kidErrs).toEqual([]);
+  await one.close(); await two.close();
+});

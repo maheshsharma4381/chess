@@ -4,7 +4,9 @@ import { raw } from '../../content/i18n/index.ts';
 import type { Profile } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page } from '../bits.tsx';
-import { useCloud } from './useCloud.ts';
+import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
+import { joinCode } from '../../core/invite.ts';
+import type { Route } from '../ctx.tsx';
 
 /** Set before Google's round trip, so the page it comes back to finishes the login. */
 const PENDING = 'login-pending';
@@ -43,12 +45,22 @@ export function Login() {
   const codeBox = useRef<HTMLInputElement>(null);
   // Set while a login runs here, so the account arriving mid-way does not start a second one.
   const doing = useRef(false);
+  // From an invite: whose class this login is for.
+  const [coach, setCoach] = useState('');
+  useEffect(() => {
+    const c = joinCode(sessionStorage.getItem(JOIN) ?? '');
+    if (!cloud || !c) return;
+    let live = true;
+    void cloud.classByCode(c).then(k => { if (live && k) setCoach(k.coachName); }, () => {});
+    return () => { live = false; };
+  }, [cloud]);
+  const next = () => { const to = (sessionStorage.getItem(AFTER_LOGIN) ?? 'profile') as Route; sessionStorage.removeItem(AFTER_LOGIN); go(to); };
 
   const finish = async () => {
     sessionStorage.removeItem(PENDING);
     await afterLogin((choices, room) => new Promise(done => setAsking({ choices, room, done: ids => { setAsking(null); done(ids); } })));
     setNote(tr('ui.account.done'));
-    go('profile');
+    next();
   };
   const run = async (f: () => Promise<void>, fail = 'ui.account.fail') => {
     doing.current = true; setBusy(true); setErr('');
@@ -59,7 +71,7 @@ export function Login() {
   useEffect(() => {
     if (!cloud || !account || doing.current) return;
     if (sessionStorage.getItem(PENDING)) void run(finish);
-    else go('profile');
+    else next();
   }, [cloud, account]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (sent) codeBox.current?.focus(); }, [sent]);
@@ -85,11 +97,13 @@ export function Login() {
     <Page here="login">
       <h1>{tr('ui.account.login')}</h1>
       <p className="lead">{tr('ui.account.sub')}</p>
+      {coach && <p className="k2-for">{tr('ui.klass2.forClass', { coach })}</p>}
       {asking ? <PickProfiles ask={asking} /> : <>
         <label className="tick">
           <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
           <span>{tr('ui.account.adult')}</span>
         </label>
+        {coach && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
         <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
         <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
         {!sent ? (
