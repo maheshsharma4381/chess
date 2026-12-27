@@ -141,7 +141,7 @@ Each game below practises one thing a lesson teaches: how a piece moves, pawn pl
   - The asked way must have at least one legal move.
   - A round asks each way at least twice.
 - **Answers:**
-  - A legal move of the asked kind is right.
+  - A legal move of the asked kind is right. The king taking the checking piece counts as both "move the king" and "capture".
   - A legal move of another kind gets the coach line "ये भी बचाता है, पर इस बार {way}।" and the position resets. This counts as one mistake.
   - Illegal moves cannot be played, as everywhere.
 - **Stars:** 0 or 1 mistakes gives 3, 2 or 3 gives 2, more gives 1. The best is kept.
@@ -161,6 +161,13 @@ One boss per stage. A boss opens when every lesson in its stage has any stars. T
 
 - **Opponent:** the coach plays through `Engine` at full strength in the two mating bosses, and at level 1 in the opening boss.
 - **Hints:** allowed. **Take back:** not allowed.
+- **A boss is its own simple path, not a coach game.**
+  - The coach does not stop on a slip and does not take moves back.
+  - There is no automatic easing (`adapt`), and "easier" or "harder" does not change the boss.
+  - Every move the learner plays counts towards the move limit.
+  - This way, the lose conditions can really happen.
+- **A boss is not a real game.** It does not change the rating, `wins[]`, the game list or Game Review, the mistake notebook, `skill`, or game XP. It gives only the boss rewards below. A K+Q mate must not count as beating the coach at full strength.
+- **When the opening boss is judged:** after the coach replies to the learner's 10th move. Material uses the usual values (1, 3, 3, 5, 9). The loss line names the first test that failed, in this order: development, then castling, then material.
 - **Game bar:** dark (ink) background, "👑 बॉस", then the goal, then the moves left. The crown is the Unicode glyph in text; no image is added.
 - **Coach:**
   - The start line says the goal and the reward ("…तो बैज मिलेगा"), not "the next stage opens".
@@ -225,6 +232,10 @@ fun?: {
 - **XP for star hunt:** 5 for each new star, counting only improvement.
 - **XP for the other games:** pawn-race win 10, free capture 2 per right answer, save the king 1 per right answer, boss as in section 6.
 - **Badges:** the four boss badges join `RULES` in `rewards.ts`.
+- **Day credit:**
+  - Every finished game level, round or boss attempt adds 1 to a new optional `fun` count in that day's `DayLog`.
+  - So a day on which a child only played games still keeps the streak and counts as an active day in "इस हफ़्ते".
+  - It does not count as a lesson, a game or a puzzle, and it does not move the daily class.
 
 ### 11. Text
 
@@ -258,3 +269,8 @@ fun?: {
 - Pawn race: a side with no legal move loses. This is a common rule in children's pawn games, and the coach says it at the start.
 - Free capture has no lives, only the clock, so it is gentler than the Puzzle Rush.
 - The mockup's "अगला स्टेज खुलेगा" line becomes "बैज मिलेगा", since stages are not locked.
+- These were settled after the builder check:
+  - Bosses do not stop on slips or take moves back, and they are not counted as real games.
+  - Games keep the streak, but they are not lessons or games.
+  - The opening boss is judged after the coach's reply to move 10.
+  - In Save the king, the king taking the checking piece counts as both "move the king" and "capture".
