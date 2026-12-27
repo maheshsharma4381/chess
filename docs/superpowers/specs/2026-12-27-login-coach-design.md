@@ -134,8 +134,11 @@ For the coach's view of children, the conversation weighed a manual daily send b
   - Login links the profile that is current at that moment.
   - Switching to another profile on the same phone while logged in shows the card "इस प्रोफ़ाइल को भी ऑनलाइन सेव करें?" with one button. Nothing is linked silently.
 - A linked profile stores its `owner` (account id) on the phone. If a different account logs in on that phone, that profile is never uploaded to it. This protects shared and second-hand phones.
-- **On a new phone, after login:**
-  - the account's online profiles come down;
+- **When the account already has profiles online** (a new phone, or the website). This is my call, from the builder check.
+  - The account's online profiles come down.
+  - The phone's current profile is linked and uploaded only if it has real progress: any lesson stars, a finished game, or XP above 0. Otherwise it is an empty starter profile, and it is removed from the phone, replaced by the downloaded ones.
+  - A phone profile with real progress stays a separate profile. It is never merged into an online one.
+  - Then:
   - if the phone would then hold more than 4, the adult picks which to keep on this phone;
   - nothing online is deleted.
 - **Sync** (as in the pro-app spec):
@@ -149,6 +152,9 @@ For the coach's view of children, the conversation weighed a manual daily send b
   - a confirm step that says it cannot be undone;
   - an Edge Function deletes the account's rows, classes, memberships, homework and the auth user;
   - the profiles on the phone stay as unlinked local profiles.
+- **Removing a linked profile on a phone** (my call) asks one question: "सिर्फ़ इस फ़ोन से" (the default) or "ऑनलाइन से भी".
+  - Phone only: the online copy and its class membership stay, and it comes back at the next login.
+  - Online too: deletes its `profiles` row, its membership, its `student_stats`, `homework_progress` and `nudges`.
 - The account card shows "पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।" on a phone with no linked profile.
 
 ### 5. Classes and invites
@@ -199,8 +205,10 @@ For the coach's view of children, the conversation weighed a manual daily send b
   - The student's app writes a small **summary row** (`student_stats`) whenever it syncs. It holds the per-day counts for the last 7 days, the ratings, the phase shares, the repeated mistake id, the last 5 games' lines, and `last_active`.
   - Row-level security lets the coach of the student's class read that row and nothing else of theirs.
   - The summary is built by a pure function from `AppState`, sharing code with the coach card.
-- **Live:**
-  - While a profile is in a class and the app is in the foreground, it joins a Supabase Realtime channel `class:{class_id}`. Presence carries the activity line.
+- **Live:** (per-student channels, my call from the builder check, so classmates never receive each other's data)
+  - While a profile is in a class and the app is in the foreground, it joins **its own** private Realtime channel `live:{profile_id}`. Presence there carries the activity line.
+  - Only the profile's owner may write to that channel, and only the owner of the profile's class may read it.
+  - The coach's class screen joins every member's channel to read presence.
   - On every move it broadcasts `{profile_id, fen, last move, activity, slips so far}`. Broadcast messages are not stored.
   - The coach's class screen listens to presence. The live screen listens to broadcasts for one student and draws the board read-only with the app's own board, with no input.
   - The live screen shows: the board, "आख़िरी चाल: …", "अब तक {n} गलती (चाल …)", the opponent, the move number, and the student's colour.
@@ -229,6 +237,9 @@ For the coach's view of children, the conversation weighed a manual daily send b
 - **The coach's "होमवर्क" chip:**
   - each homework shows "{a} पूरा · {b} चल रहा · {c} शुरू नहीं", with the students under it;
   - "याद दिलाएँ" on a student who has not started writes a `nudges` row. The student's next "आज" shows "{coach} ने याद दिलाया: {what}" once.
+- **Counting** (my call, from the builder check):
+  - Only work done after the homework was given counts. A lesson that already has stars must be finished again; a replay counts.
+  - A student who joins later gets the class's whole-class homework that is still open.
 - Homework past its due day shows as "देर से" for 7 days, then disappears from the student's "आज". The coach still sees it in the list.
 
 ### 8. Data (Supabase, project in the Mumbai region)
@@ -237,14 +248,14 @@ For the coach's view of children, the conversation weighed a manual daily send b
 |---|---|---|
 | `consents` | user_id, kind, version, accepted_at | own rows |
 | `profiles` | id (the phone's profile id), owner (auth user), nickname, avatar, state jsonb, updated_at | owner only |
-| `classes` | id, owner, name, coach_name, code unique, created_at, archived | owner writes; anyone logged in can look up one class by exact code through an RPC that returns only name, coach_name and id |
+| `classes` | id, owner, name, coach_name, code unique, created_at, archived | owner writes; **anyone, logged in or not**, can look up one class by exact code through an RPC (`class_by_code`) that returns only name and coach_name (my call: the invite card needs them before login; a code is 1 of about 33 million, and the names are not private) |
 | `members` | class_id, profile_id, joined_at | the profile's owner (join, leave); the class owner (read, remove) |
 | `student_stats` | profile_id, summary jsonb, updated_at | the profile's owner writes; the owner of the profile's class reads |
 | `homework` | id, class_id, profile_id null (whole class), kind, target, count, due_day, created_at | the class owner writes; members of the class read theirs |
 | `homework_progress` | homework_id, profile_id, done, total, updated_at | the profile's owner writes; the class owner reads |
 | `nudges` | id, homework_id, profile_id, created_at, seen | the class owner creates; the profile's owner reads and marks seen |
 
-- **Realtime:** the channel `class:{id}` is private. The authorization policy lets in only the class owner and the owners of member profiles.
+- **Realtime:** the channels `live:{profile_id}` are private. The authorization policy lets the profile's owner send, and lets the owner of the profile's class receive. Classmates get nothing.
 - **Edge Function `delete-account`:** uses the service key, which lives only in Supabase's secrets.
 - **Keys:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` come from build settings. They are safe to be public with row-level security. For Pages, they go into the CI workflow's env from GitHub repository variables.
 - **Migrations:** live as SQL files in `supabase/migrations/` in this repo, applied with the Supabase MCP tool after the owner's yes.
