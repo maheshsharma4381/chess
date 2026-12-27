@@ -32,7 +32,7 @@ const toB64 = (bin: string) => btoa(bin).replace(/\+/g, '-').replace(/\//g, '_')
 const fromB64 = (s: string): string => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4));
 
 /** The most frequent weakness of this week's finished, reviewed coach games; ties go to the newest game. */
-function weekWeakness(s: AppState, d: number): { weak: FactId; weakN: number } | null {
+export function weekWeakness(s: AppState, d: number): { weak: FactId; weakN: number } | null {
   const count = new Map<FactId, number>();
   for (const g of s.games) { // newest first
     if (g.date < d - 6 || g.date > d || g.opp === 'friend' || !g.side || !g.evals) continue;
