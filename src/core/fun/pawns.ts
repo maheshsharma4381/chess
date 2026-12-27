@@ -29,14 +29,17 @@ const load = (fen: string) => new Chess(fen, { skipValidation: true });
 const queenOnly = (ms: Move[]) => ms.filter(m => !m.promotion || m.promotion === 'q');
 
 /** Who has won: a promotion, every enemy pawn taken, or the side to move has no legal move. Null while the race is on. */
-export function pawnWinner(fen: string): 'w' | 'b' | null {
+export function pawnWinner(fen: string): 'w' | 'b' | null { return pawnEnd(fen)?.winner ?? null; }
+
+/** How a race ended: a pawn promoted, every enemy pawn was taken, or the side to move is stuck. Null while it goes on. */
+export function pawnEnd(fen: string): { winner: 'w' | 'b'; how: 'promote' | 'taken' | 'stuck' } | null {
   const board = fen.split(' ')[0]!;
-  if (/[QRBN]/.test(board)) return 'w';
-  if (/[qrbn]/.test(board)) return 'b';
-  if (!/p/.test(board)) return 'w';
-  if (!/P/.test(board)) return 'b';
+  if (/[QRBN]/.test(board)) return { winner: 'w', how: 'promote' };
+  if (/[qrbn]/.test(board)) return { winner: 'b', how: 'promote' };
+  if (!/p/.test(board)) return { winner: 'w', how: 'taken' };
+  if (!/P/.test(board)) return { winner: 'b', how: 'taken' };
   const g = load(fen);
-  if (!g.moves().length) return g.turn() === 'w' ? 'b' : 'w';
+  if (!g.moves().length) return { winner: g.turn() === 'w' ? 'b' : 'w', how: 'stuck' };
   return null;
 }
 

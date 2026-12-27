@@ -300,8 +300,8 @@
       "starHint": "The next star is towards {sq}.",
       "starDone": "Every star collected, in {n} moves!",
       "pawnStart": "Only pawns. The first to reach the last rank wins, and a side that cannot move loses.",
-      "pawnWin": "Your pawn got there first. You win!",
-      "pawnLose": "My pawn got through this time. Play again.",
+      "pawnWin": {"promote": "Your pawn got there first. You win!", "taken": "You took all my pawns. You win!", "stuck": "I have no move left. You win!"},
+      "pawnLose": {"promote": "My pawn got through this time. Play again.", "taken": "I took all your pawns. Play again.", "stuck": "You have no move left. Play again."},
       "kingStart": "Your king is in check. This time, {way}.",
       "kingAsk": "Check again. This time, {way}.",
       "kingRight": "Right!",
@@ -328,7 +328,7 @@
         "material": "Ten moves are done, but you have less material. Try again.",
         "wrong": "That move was not right. Try again."
       },
-      "bossFixed": "A boss does not get easier or harder. Do your best!"
+      "noEngine": "I can't tell that in this game. Tap Hint if you want help.", "bossFixed": "A boss does not get easier or harder. Do your best!"
     },
     "hello": "Hello, I am your chess coach, a computer program. Let's begin.",
     "computer": "I am a computer program that plays and teaches chess. I can make mistakes too.",

@@ -17,6 +17,18 @@ export const fresh = (): AppState => ({
   board3d: true, sounds: true, noHelp: false, tips: [], rush: { best: 0, runs: 0 }
 });
 
+/**
+ * Make `into` exactly `x`, in place (the Session holds the object). Object.assign alone would leave fields
+ * `x` does not have, such as another child's games record.
+ */
+export function replaceState(into: AppState, x: AppState): void {
+  for (const k of Object.keys(into)) if (!(k in x)) delete (into as unknown as Record<string, unknown>)[k];
+  Object.assign(into, x);
+}
+
+/** "Start again": a fresh state; only the coach-card id stays, so the coach's class does not get a second row. */
+export const erased = (s: AppState): AppState => s.cardId ? { ...fresh(), cardId: s.cardId } : fresh();
+
 /** Rebuild a state from anything saved earlier, keeping defaults for missing fields. */
 export function restore(saved: unknown): AppState {
   const base = fresh();

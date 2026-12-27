@@ -1260,6 +1260,56 @@ describe('fun games', () => {
     expect(state.fun!.pawns).toBe(1);
   });
 
+  test('pawn race: take back right after a win does nothing, so the win cannot be played again for more XP', async () => {
+    const { s, results, state } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'pawns', level: 1 }, fen: '8/2P5/8/8/8/8/5p2/8 w - - 0 1' });
+    await s.play('c7', 'c8');
+    const xp = state.xp;
+    expect(s.canUndo).toBe(false);
+    s.takeBack();
+    await flush();
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'pawns', won: true });
+    expect(state.xp).toBe(xp);
+  });
+
+  test('star hunt: take back after the last star does not give the star back; the result comes once', async () => {
+    const { s, results } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'stars', piece: 'n', n: 1 } });
+    const L = starLevel('n', 1);
+    let at = L.from, left = [...L.stars];
+    while (left.length) { const to = starNext('n', at, left, L.rocks)!; await s.play(at, to); at = to; left = left.filter(x => x !== to); }
+    expect(s.canUndo).toBe(false);
+    s.takeBack();
+    expect(s.mark(at)).toBeNull();
+    await flush();
+    expect(results).toHaveLength(1);
+  });
+
+  test('pawn race: the end line names how it ended (no legal move is not "my pawn got through")', async () => {
+    const { s, results, said } = setup();
+    // c2-c3 meets the black c4-pawn; the coach can only push its h-pawn, and then white has no move.
+    await s.begin({ mode: 'mini', mini: { game: 'pawns', level: 1 }, fen: '8/7p/8/8/2p5/8/2P5/8 w - - 0 1' });
+    await s.play('c2', 'c3');
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'pawns', won: false });
+    const end = said.join(' ');
+    expect(end).not.toContain(t('hi', 'coach.fun.pawnLose.promote'));
+    expect(end).toContain(t('hi', 'coach.fun.pawnLose.stuck'));
+  });
+
+  test('star hunt and pawn race: questions for the engine get a plain line; no board without kings goes to Stockfish', async () => {
+    for (const mini of [{ game: 'stars', piece: 'n', n: 1 }, { game: 'pawns', level: 1 }] as const) {
+      const { s, said, engine } = setup();
+      await s.begin({ mode: 'mini', mini });
+      for (const q of ['who is winning', 'what is he threatening', 'what if I play d4']) {
+        await s.hear(q); await flush();
+        expect(said.at(-1)).toBe(t('hi', 'coach.fun.noEngine'));
+      }
+      expect(engine.calls.length).toBe(0);
+    }
+  });
+
   test('save the king: another way out resets the position; ten right answers end the round', async () => {
     const { s, results, said, state } = setup();
     await s.begin({ mode: 'mini', mini: { game: 'king', seed: 1 } });

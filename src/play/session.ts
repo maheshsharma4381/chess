@@ -15,7 +15,7 @@ import { XP, newBadges } from '../core/rewards.ts';
 import { RUSH, rushStart, rushTarget, pickRush, endRush } from '../core/rush.ts';
 import { pick, t, raw } from '../content/i18n/index.ts';
 import { heroTargets, starLevel, starNext, starScore, type Hero, type StarLevel } from '../core/fun/stars.ts';
-import { PAWN_LEVELS, pawnReply, pawnStart, pawnWinner } from '../core/fun/pawns.ts';
+import { PAWN_LEVELS, pawnEnd, pawnReply, pawnStart } from '../core/fun/pawns.ts';
 import { kingRound, wayOf, type KingTask, type Way } from '../core/fun/king.ts';
 import { CAPTURE, captureStars, kingStars } from '../core/fun/capture.ts';
 import { cardsOf, fun, recordBoss, recordCapture, recordKing, recordPawns, recordStars } from '../core/fun/progress.ts';
@@ -222,7 +222,7 @@ export class Session {
   }
   get canHint() { return !this.noHelpGame && !this.friend && !this.rush && this.opts.mode !== 'test' && this.mini !== 'capture'; }
   get canUndo() {
-    if (this.opts.mode === 'mini') return this.mini === 'stars' ? !!this.fn.stars?.hist.length : this.mini === 'pawns' && this.g.history().length > 0;
+    if (this.opts.mode === 'mini') return !this.ended && (this.mini === 'stars' ? !!this.fn.stars?.hist.length : this.mini === 'pawns' && this.g.history().length > 0);
     return !this.noHelpGame && !this.nothingToUndo && !this.rush && this.opts.mode !== 'set' && this.opts.mode !== 'test';
   }
   /** Which game from खेल का मैदान is on, if any. */
@@ -1016,10 +1016,10 @@ export class Session {
 
   /** The race is over: record it and report. */
   private async pawnOver(level: 1 | 2 | 3): Promise<boolean> {
-    const w = pawnWinner(this.g.fen());
-    if (!w) return false;
-    const won = w === this.side, r = recordPawns(this.S, level, won); this.d.save();
-    await this.miniEnd(t(this.lang, 'coach.fun.' + (won ? 'pawnWin' : 'pawnLose')),
+    const e = pawnEnd(this.g.fen());
+    if (!e) return false;
+    const won = e.winner === this.side, r = recordPawns(this.S, level, won); this.d.save();
+    await this.miniEnd(t(this.lang, `coach.fun.${won ? 'pawnWin' : 'pawnLose'}.${e.how}`),
       { kind: 'mini', game: 'pawns', level, won, stars: fun(this.S).pawns, xp: r.xp, party: r.party });
     return true;
   }
@@ -1148,7 +1148,8 @@ export class Session {
 
   /** A game from खेल का मैदान is over: say the words, then report with any new card and badges. */
   private async miniEnd(words: string, r: Extract<Outcome, { kind: 'mini' }>) {
-    this.busy = true; this.arrow = null; this.emit();
+    // Over from here: take back must not undo a recorded result (it could be won again for more XP).
+    this.ended = true; this.busy = true; this.arrow = null; this.emit();
     const id = this.run;
     const w = this.say(words);
     await Promise.race([w, this.wait(1400)]); if (id !== this.run) return;
@@ -1209,8 +1210,11 @@ export class Session {
     // Only the coach's own words go under the board (PRD 6.3); the bubble waits for the answer.
     this.caption = ''; this.emit();
     const lessonIds = Object.keys(LESSONS);
-    const it: Intent = readIntent(text, this.busy ? undefined : this.g.fen(), lessonIds);
+    // Star hunt and pawn race have no kings: chess.js and Stockfish cannot read those boards, so no moves are read and the engine is not asked.
+    const kingless = this.mini === 'stars' || this.mini === 'pawns';
+    const it: Intent = readIntent(text, this.busy || kingless ? undefined : this.g.fen(), lessonIds);
     const L = this.lang, S = this.S;
+    if (kingless && ['why', 'plan', 'whatIf', 'threat', 'better'].includes(it.kind)) return this.line('fun.noEngine');
     const asksHelp = ['why', 'plan', 'whatIf', 'threat', 'better'].includes(it.kind) || (it.kind === 'cmd' && (it.cmd === 'hint' || (it.cmd === 'back' && !this.friend)));
     if ((this.noHelpGame || this.friend) && asksHelp) return this.line('helpOff');
     switch (it.kind) {

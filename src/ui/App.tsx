@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../core/types.ts';
-import { fresh, today } from '../core/srs.ts';
+import { erased, fresh, replaceState, today } from '../core/srs.ts';
 import { markFromResult } from '../core/klass.ts';
 import { gameById } from '../core/games.ts';
 import { t } from '../content/i18n/index.ts';
@@ -121,7 +121,7 @@ export function App({ platform }: { platform: Platform }) {
         if (!live) return;
         profileId.current = p.current;
         setProfiles(p);
-        Object.assign(state.current, x);
+        replaceState(state.current, x);
       } catch { /* storage blocked or unreadable: play without saving */ }
       if (live) { setLoaded(true); setVersion(v => v + 1); }
     })();
@@ -183,7 +183,7 @@ export function App({ platform }: { platform: Platform }) {
   const open = useCallback((p: ProfileList, x: AppState) => {
     session.stop();
     profileId.current = p.current;
-    Object.assign(state.current, x);
+    replaceState(state.current, x);
     setProfiles(p); setResult(null); setReviewId(null); setVersion(v => v + 1);
     origin.current = 'home'; go('home');
   }, [session, go]);
@@ -253,7 +253,7 @@ export function App({ platform }: { platform: Platform }) {
   }), [store, move, open]);
 
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
-  const erase = useCallback(async () => { erasedId.current = profileId.current; Object.assign(state.current, fresh()); update(); origin.current = 'home'; go('home'); }, [update, go]);
+  const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
   const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
   const pin = useCallback(() => {

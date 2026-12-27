@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import * as S from './srs.ts';
 import { LESSONS, lessonsIn, STAGES } from './lessons.ts';
+import type { AppState as S_AppState } from './types.ts';
 
 describe('lessons', () => {
   test('18 or more lessons over four stages, each with Hindi and English', () => {
@@ -154,4 +155,22 @@ test('retiring a mistake counts it as kept', () => {
   for (let i = 0; i < 5; i++) S.grade(s, '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', true, 0);
   expect(s.slips.length).toBe(0);
   expect(s.kept).toBe(1);
+});
+
+describe('replaceState (another child, or erase, must not keep the last one\'s progress)', () => {
+  test('drops optional fields the new state does not have, and keeps the same object', () => {
+    const into = { ...S.fresh(), fun: { stars: { 'n:1': 3 }, pawns: 2, capture: 9, king: 3, boss: { basics: 5 } }, hw: { kind: 'x' }, kept: 4 } as unknown as S_AppState;
+    const same = into;
+    S.replaceState(into, S.fresh());
+    expect(into).toBe(same);
+    expect('fun' in into).toBe(false);
+    expect('hw' in into).toBe(false);
+    expect('kept' in into).toBe(false);
+    expect(into).toEqual(S.fresh());
+  });
+  test('erased() starts again but keeps the coach-card id, so the coach does not see a second student', () => {
+    const s = { ...S.fresh(), xp: 90, cardId: 'abc', fun: { stars: {}, pawns: 1, capture: 0, king: 0, boss: {} } } as S_AppState;
+    expect(S.erased(s)).toEqual({ ...S.fresh(), cardId: 'abc' });
+    expect(S.erased(S.fresh())).toEqual(S.fresh());
+  });
 });

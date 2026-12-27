@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { PAWN_LEVELS, pawnReply, pawnStart, pawnWinner } from './pawns.ts';
+import { PAWN_LEVELS, pawnEnd, pawnReply, pawnStart, pawnWinner } from './pawns.ts';
 
 /** A small seeded generator for repeatable "random" picks. */
 const seeded = (seed: number) => { let a = seed; return () => ((a = (a * 16807) % 2147483647) / 2147483647); };
@@ -17,6 +17,13 @@ describe('pawn race rules', () => {
   });
   test('a side with no legal move loses', () => {
     expect(pawnWinner('8/8/8/8/8/2p5/2P5/8 w - - 0 1')).toBe('b');
+  });
+  test('pawnEnd says how the race ended, so the coach names the real reason', () => {
+    expect(pawnEnd('3Q4/8/8/8/8/8/1p6/8 b - - 0 1')).toEqual({ winner: 'w', how: 'promote' });
+    expect(pawnEnd('8/8/8/8/8/8/1p6/3q4 w - - 0 1')).toEqual({ winner: 'b', how: 'promote' });
+    expect(pawnEnd('8/8/8/8/8/8/2P5/8 b - - 0 1')).toEqual({ winner: 'w', how: 'taken' });
+    expect(pawnEnd('8/8/8/8/8/2p5/2P5/8 w - - 0 1')).toEqual({ winner: 'b', how: 'stuck' });
+    expect(pawnEnd(pawnStart(1))).toBeNull();
   });
   test('the start of a race has no winner', () => {
     expect(pawnWinner(pawnStart(3))).toBeNull();
