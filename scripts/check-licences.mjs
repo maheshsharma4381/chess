@@ -7,7 +7,7 @@ const tree = JSON.parse(execSync('npm ls --omit=dev --all --json', { encoding: '
 const seen = new Map();
 (function walk(deps) {
   for (const [name, d] of Object.entries(deps || {})) {
-    if (seen.has(name)) continue;
+    if (seen.has(name) || !d.version) continue; // no version: an optional peer that is not installed, so nothing ships
     let licence = 'UNKNOWN';
     try { const p = JSON.parse(readFileSync(join('node_modules', name, 'package.json'), 'utf8')); licence = typeof p.license === 'string' ? p.license : p.license?.type || 'UNKNOWN'; } catch {}
     seen.set(name, licence); walk(d.dependencies);

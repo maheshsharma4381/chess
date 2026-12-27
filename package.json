@@ -30,6 +30,7 @@
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.0",
     "@fontsource/mukta": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

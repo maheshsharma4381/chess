@@ -12,6 +12,7 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | Stockfish.js 19 lite, single-threaded | Engine, in a Web Worker | GPLv3 | https://github.com/nmrugg/stockfish.js |
 | chess.js | Rules, legal moves, PGN | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | React, React DOM | Interface | MIT | https://github.com/facebook/react |
+| @supabase/supabase-js 2 (with auth-js, realtime-js, postgrest-js, storage-js, functions-js, phoenix), iceberg-js, tslib | Login and online save, only for a logged-in adult who chose it; loaded only when the app is built with Supabase settings | MIT; tslib 0BSD | https://github.com/supabase/supabase-js |
 | Matte pieces (default) | Piece design: king, queen and bishop from MPChess; knight head from Cburnett; pawn, rook and the matte look drawn for this app. Built by `scripts/pieces/build-matte.mjs`, sources in `scripts/pieces/src/`. Only while the app is open source | MPChess GPLv3+, by Maxime Chupin; Cburnett GPLv2+, by Colin M.L. Burnett | https://github.com/lichess-org/lila/tree/master/public/piece/mpchess |
 | Coach face | The face under the board (`src/ui/CoachFace.tsx`), drawn for this app | Same licence as the app | This repository |
 | Chessnut pieces | Piece design | Apache 2.0, by Alexis Luengas | https://github.com/lichess-org/lila/tree/master/public/piece/chessnut |
