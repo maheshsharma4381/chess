@@ -6,6 +6,9 @@ import type { ClassInfo, Member } from '../../cloud/Cloud.ts';
 import { header, rowLine, weekTotals } from '../../core/classView.ts';
 import { weakestPart } from '../../core/card.ts';
 import { today } from '../../core/srs.ts';
+import type { CoachHw } from '../../core/homework.ts';
+import { hwDue, hwWhat } from './useCoachHomework.ts';
+import { GiveHomework } from './GiveHomework.tsx';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page } from '../bits.tsx';
 import { useCloud } from './useCloud.ts';
@@ -57,21 +60,63 @@ function Row({ m, d, week, open }: { m: Member; d: number; week: boolean; open()
   );
 }
 
+/** The coach's view of each homework: how many finished, are on it, have not started; and a reminder. */
+export function HomeworkList({ hws, members, only }: { hws: CoachHw[]; members: Member[]; only?: string }) {
+  const { tr, lang } = useApp();
+  const { cloud } = useCloud();
+  const [reminded, setReminded] = useState<string[]>([]);
+  if (!hws.length) return <p className="k2-none">{tr('ui.homework.none')}</p>;
+  const remind = async (hw: string, pid: string) => { try { await cloud!.nudge(hw, pid); setReminded(x => [...x, hw + ':' + pid]); } catch { /* the button stays */ } };
+  return (
+    <ul className="k2-hw">
+      {hws.map(h => {
+        const rows = members.filter(m => !only || m.profileId === only).flatMap(m => {
+          const p = m.hw.find(x => x.id === h.id);
+          return p ? [{ m, p, st: p.done >= p.total ? 'done' : p.done > 0 ? 'going' : 'not' } as const] : [];
+        });
+        const n = (st: string) => rows.filter(r => r.st === st).length;
+        const due = hwDue(h, lang);
+        return (
+          <li key={h.id} className="card">
+            <h3>{hwWhat(h, lang)}</h3>
+            <p className="k2-when">{'late' in due ? tr('ui.klass2.away', { n: due.late }) : tr('ui.homework.dueOn', { due: due.due })}</p>
+            {!only && <p className="k2-hw-n">{tr('ui.homework.counts', { a: n('done'), b: n('going'), c: n('not') })}</p>}
+            <ul className="k2-hw-who">
+              {rows.map(({ m, p, st }) => (
+                <li key={m.profileId}>
+                  <span>{!only && <b>{m.nickname}</b>} {st === 'done' ? tr('ui.homework.sDone') : st === 'going' ? tr('ui.homework.sGoing', { done: p.done, total: p.total }) : tr('ui.homework.sNot')}</span>
+                  {st === 'not' && (reminded.includes(h.id + ':' + m.profileId)
+                    ? <small className="acct-ok">{tr('ui.homework.reminded')}</small>
+                    : <button className="link" onClick={() => void remind(h.id, m.profileId)}>{tr('ui.homework.remind')}</button>)}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function ClassView() {
   const { tr, go } = useApp();
   const { cloud, mine, openClassId, setOpenClassId, setOpenStudentId } = useCloud();
-  const [week, setWeek] = useState(false);
+  const [view, setView] = useState<'today' | 'week' | 'hw'>('today');
+  const [giving, setGiving] = useState(false);
+  const [note, setNote] = useState('');
+  const [bump, setBump] = useState(0);
   const d = today();
   const k = mine.find(x => x.id === openClassId) ?? mine[0];
   const [members, setMembers] = useState<Member[] | null>(null);
+  const [hws, setHws] = useState<CoachHw[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!cloud || !k) return;
     let live = true;
-    setMembers(null); setFailed(false);
-    void cloud.members(k.id).then(m => { if (live) setMembers(m); }, () => { if (live) setFailed(true); });
+    setFailed(false);
+    void Promise.all([cloud.members(k.id), cloud.classHomework(k.id)]).then(([m, h]) => { if (live) { setMembers(m); setHws(h); } }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [cloud, k]);
+  }, [cloud, k, bump]);
   if (!k) return (
     <Page here="coach-class">
       <h1>{tr('ui.klass2.mine')}</h1>
@@ -82,20 +127,25 @@ export function ClassView() {
     <Page here="coach-class">
       <h1>{k.name}</h1>
       {mine.length > 1 && <div className="chips" role="group">
-        {mine.map(x => <button key={x.id} aria-pressed={x.id === k.id} onClick={() => setOpenClassId(x.id)}>{x.name}</button>)}
+        {mine.map(x => <button key={x.id} aria-pressed={x.id === k.id} onClick={() => { setMembers(null); setOpenClassId(x.id); }}>{x.name}</button>)}
       </div>}
       {failed && <p role="alert">{tr('ui.klass2.fail')}</p>}
       {members && !members.length && <><Invite k={k} /><p className="k2-none">{tr('ui.klass2.empty')}</p></>}
       {members && !!members.length && <>
         <p className="k2-head">{tr('ui.klass2.head', { n: header(members, d).n, k: header(members, d).today })}</p>
         <div className="chips" role="group">
-          <button aria-pressed={!week} onClick={() => setWeek(false)}>{tr('ui.klass2.chipToday')}</button>
-          <button aria-pressed={week} onClick={() => setWeek(true)}>{tr('ui.klass2.chipWeek')}</button>
+          <button aria-pressed={view === 'today'} onClick={() => setView('today')}>{tr('ui.klass2.chipToday')}</button>
+          <button aria-pressed={view === 'week'} onClick={() => setView('week')}>{tr('ui.klass2.chipWeek')}</button>
+          <button aria-pressed={view === 'hw'} onClick={() => setView('hw')}>{tr('ui.homework.chip')}</button>
         </div>
-        <ul className="klass-list">
-          {members.map(m => <Row key={m.profileId} m={m} d={d} week={week} open={() => { setOpenStudentId(m.profileId); go('coach-student'); }} />)}
-        </ul>
+        <p className="acct-note" role="status">{note}</p>
+        <button className="main" onClick={() => { setNote(''); setGiving(true); }}>{tr('ui.homework.give')}</button>
+        {view === 'hw' ? <HomeworkList hws={hws} members={members} />
+          : <ul className="klass-list">
+            {members.map(m => <Row key={m.profileId} m={m} d={d} week={view === 'week'} open={() => { setOpenStudentId(m.profileId); go('coach-student'); }} />)}
+          </ul>}
         <Invite k={k} />
+        {giving && <GiveHomework k={k} members={members} onClose={sent => { setGiving(false); if (sent) { setNote(tr('ui.homework.sent')); setBump(b => b + 1); } }} />}
       </>}
     </Page>
   );

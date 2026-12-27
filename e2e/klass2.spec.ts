@@ -110,3 +110,105 @@ test('make a class, invite, join by the link, leave', async ({ browser }) => {
   expect(kidErrs).toEqual([]);
   await one.close();
 });
+
+const FORK = [['fork1', '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1', 'a1a2 d1d8', 800]];
+
+/** A coach with a class, and students who joined it by the link, each on a phone of their own (one browser, one pretend server). */
+async function classOf(browser: import('@playwright/test').Browser, kids: string[]) {
+  const ctx = await browser.newContext();
+  const coach = await ctx.newPage();
+  await fakeCloud(coach);
+  await ready(coach);
+  await coach.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await tick(coach);
+  await coach.getByRole('button', { name: 'Google से लॉगिन' }).click();
+  await coach.getByRole('button', { name: 'कोच या क्लास?' }).click();
+  await coach.getByRole('button', { name: 'मेरी क्लास बनाइए' }).click();
+  await coach.getByLabel('क्लास का नाम').fill('शर्मा चेस अकादमी');
+  await coach.getByLabel('आपका नाम (छात्रों को दिखेगा)').fill('अमित सर');
+  await coach.getByRole('button', { name: 'बनाइए', exact: true }).click();
+  const code = (await coach.locator('.k2-code').textContent())!.trim();
+  const pages: Page[] = [];
+  for (const [i, email] of kids.entries()) {
+    const kid = await ctx.newPage();
+    await secondPhone(kid, String(i + 2));
+    await kid.route('**/puzzles/*.json', r => r.fulfill({ json: FORK }));
+    await ready(kid);
+    await kid.goto(`/#join=${code}`);
+    await kid.getByRole('button', { name: 'लॉगिन करके जुड़िए' }).click();
+    await tick(kid);
+    await kid.getByLabel('ईमेल').fill(email);
+    await kid.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+    await kid.getByLabel('कोड').fill('123456');
+    await kid.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+    await kid.getByRole('button', { name: 'जुड़िए', exact: true }).click();
+    await expect(kid.getByText('✓ अमित सर की क्लास से जुड़ गए')).toBeVisible();
+    pages.push(kid);
+  }
+  await tab(coach, 'मैं').click();
+  await coach.getByRole('button', { name: '♟ मेरी क्लास (कोच)' }).click();
+  return { ctx, coach, kids: pages };
+}
+
+test('homework: the coach gives it, the student does it, the coach sees it and reminds', async ({ browser }) => {
+  const { ctx, coach, kids: [kabir, riya] } = await classOf(browser, ['kabir@test.local', 'riya@test.local']);
+  const errs = [watchErrors(coach), watchErrors(kabir!), watchErrors(riya!)];
+  await coach.getByRole('button', { name: '+ होमवर्क दीजिए' }).click();
+  const sheet = coach.getByRole('dialog', { name: 'होमवर्क दीजिए' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'पहेलियाँ', exact: true }).click();
+  await sheet.getByLabel('किस तरह की पहेलियाँ').selectOption('fork');
+  await sheet.getByRole('button', { name: '5', exact: true }).click();
+  await sheet.getByRole('button', { name: 'कल', exact: true }).click();
+  await noOverflow(coach);
+  await sheet.getByRole('button', { name: 'होमवर्क भेजें' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(coach.getByText('✓ होमवर्क भेज दिया')).toBeVisible();
+
+  // The student's "आज": the coach's homework on top, then one fork puzzle solved.
+  await kabir!.reload();
+  await tab(kabir!, 'आज').click();
+  const card = kabir!.locator('.chw');
+  await expect(card).toContainText('कोच का होमवर्क');
+  await expect(card).toContainText('फोर्क · 5 पहेलियाँ');
+  await expect(card).toContainText('अमित सर ने दिया · कल तक · 0/5');
+  await noOverflow(kabir!);
+  await card.getByRole('button', { name: 'होमवर्क शुरू करें' }).click();
+  // The opponent's first move comes first.
+  await piece(kabir!, 'a2', 'br');
+  await move(kabir!, 'd1', 'd8');
+  await expect(kabir!.locator('h1')).toBeVisible();
+  await tab(kabir!, 'आज').click();
+  await expect(kabir!.locator('.chw')).toContainText('1/5');
+  await expect(kabir!.locator('.chw').getByRole('button', { name: 'जारी रखें' })).toBeVisible();
+
+  // Riya opens the app, so her homework is seen but not started.
+  await riya!.reload();
+  await tab(riya!, 'आज').click();
+  await expect(riya!.locator('.chw')).toContainText('0/5');
+
+  // The coach's homework chip: who finished, who is on it, who has not started; and a reminder.
+  await tab(coach, 'मैं').click();
+  await coach.getByRole('button', { name: '♟ मेरी क्लास (कोच)' }).click();
+  await coach.getByRole('button', { name: 'होमवर्क', exact: true }).click();
+  await expect(coach.getByText('0 पूरा · 1 चल रहा · 1 शुरू नहीं')).toBeVisible();
+  await coach.getByRole('button', { name: 'याद दिलाएँ' }).click();
+  await expect(coach.getByText('✓ याद दिलाया')).toBeVisible();
+  await noOverflow(coach);
+
+  // The reminder shows once.
+  await riya!.reload();
+  await tab(riya!, 'आज').click();
+  await expect(riya!.getByText('अमित सर ने याद दिलाया: फोर्क · 5 पहेलियाँ')).toBeVisible();
+  await riya!.reload();
+  await tab(riya!, 'आज').click();
+  await expect(riya!.locator('.chw')).toBeVisible();
+  await expect(riya!.getByText(/ने याद दिलाया/)).toHaveCount(0);
+
+  // A second fetch does not start the count again.
+  await kabir!.reload();
+  await tab(kabir!, 'आज').click();
+  await expect(kabir!.locator('.chw')).toContainText('1/5');
+  for (const e of errs) expect(e).toEqual([]);
+  await ctx.close();
+});

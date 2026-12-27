@@ -9,6 +9,9 @@ import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page } from '../bits.tsx';
 import { useCloud } from './useCloud.ts';
+import type { CoachHw } from '../../core/homework.ts';
+import { HomeworkList } from './ClassView.tsx';
+import { GiveHomework } from './GiveHomework.tsx';
 
 const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
 
@@ -19,12 +22,20 @@ export function StudentView() {
   const [m, setM] = useState<Member | null | undefined>(undefined);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [hws, setHws] = useState<CoachHw[]>([]);
+  const [giving, setGiving] = useState(false);
+  const [note, setNote] = useState('');
+  const [bump, setBump] = useState(0);
   useEffect(() => {
     if (!cloud || !k) return;
     let live = true;
-    void cloud.members(k.id).then(ms => { if (live) setM(ms.find(x => x.profileId === openStudentId) ?? null); }, () => { if (live) setFailed(true); });
+    void Promise.all([cloud.members(k.id), cloud.classHomework(k.id)]).then(([ms, h]) => {
+      if (!live) return;
+      const x = ms.find(y => y.profileId === openStudentId) ?? null;
+      setM(x); setHws(x ? h.filter(hw => x.hw.some(p => p.id === hw.id)) : []);
+    }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [cloud, k, openStudentId]);
+  }, [cloud, k, openStudentId, bump]);
   if (!k || m === null) return <Page here="coach-student"><h1>{tr('ui.klass2.mine')}</h1><p>{tr('ui.klass.notFound')}</p></Page>;
   if (!m) return <Page here="coach-student"><h1>{tr('ui.klass2.mine')}</h1>{failed ? <p role="alert">{tr('ui.klass2.fail')}</p> : <p aria-busy="true">{tr('ui.loading')}</p>}</Page>;
   const s = m.summary, d = today(), wd = raw<string[]>(lang, 'ui.wd'), levels = raw<string[]>(lang, 'ui.strs');
@@ -83,6 +94,13 @@ export function StudentView() {
           </ul>}
         </section>
       </>}
+      <section aria-labelledby="k2-hw-h">
+        <h2 id="k2-hw-h">{tr('ui.homework.chip')}</h2>
+        <HomeworkList hws={hws} members={[m]} only={m.profileId} />
+        <p className="acct-note" role="status">{note}</p>
+        <button className="main" onClick={() => { setNote(''); setGiving(true); }}>{tr('ui.homework.giveTo', { name: m.nickname })}</button>
+      </section>
+      {giving && <GiveHomework k={k} members={[m]} only={m.profileId} onClose={sent => { setGiving(false); if (sent) { setNote(tr('ui.homework.sent')); setBump(b => b + 1); } }} />}
       {failed && <p role="alert">{tr('ui.klass2.fail')}</p>}
       {asking ? <div className="acct-ask" role="alertdialog" aria-labelledby="k2-rm">
         <p id="k2-rm">{tr('ui.klass2.removeQ', { name: m.nickname })}</p>

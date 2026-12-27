@@ -128,6 +128,6 @@ export async function fakeCloud(page: Page) {
 }
 
 /** This tab is another phone: its own profiles (IndexedDB), but the same pretend server and live channel as the other tabs. */
-export async function secondPhone(page: Page) {
-  await page.addInitScript(() => { sessionStorage.setItem('e2e-phone', '2'); });
+export async function secondPhone(page: Page, n = '2') {
+  await page.addInitScript(n => { sessionStorage.setItem('e2e-phone', n); }, n);
 }

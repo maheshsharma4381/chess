@@ -9,6 +9,7 @@ import { useApp } from '../ctx.tsx';
 import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
+import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
 export function Home() {
   const { s, lang, tr, me, start, go } = useApp();
@@ -62,6 +63,8 @@ export function Home() {
         <CoachFace state="" label={tr('ui.coach.face')} />
         <p className="bubble">{said}</p>
       </div>
+      {/* The coach's homework comes before today's lesson (spec 2026-12-27 login and coach). */}
+      <HomeworkCards />
       <section className="idea" aria-labelledby="idea-h">
         <p className="kicker">{tr('ui.cls.idea')}</p>
         <h2 id="idea-h">{title}</h2>
