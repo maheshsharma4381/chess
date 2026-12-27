@@ -1,4 +1,4 @@
--- Row-level security checks for supabase/migrations/0001_cloud.sql (spec 2026-12-27 login and coach, section 8).
+-- Row-level security checks for supabase/migrations/0001_cloud.sql and 0002_save_profile.sql (spec 2026-12-27 login and coach, section 8).
 -- Run the whole file as one statement (Supabase MCP execute_sql, the SQL editor, or psql) after the migration.
 -- It makes throwaway users and rows, acts as each user, and always ends by raising an exception, so every row it
 -- made is rolled back. PASS is the error "RLS OK"; any other error names the rule that failed.
@@ -42,6 +42,24 @@ begin
     raise exception 'FAIL: B makes a profile owned by A';
   exception when insufficient_privilege then null;
   end;
+
+  -- save_profile: B cannot take A's id; A's save lands only over the copy A last saw.
+  begin
+    perform public.save_profile(pa, 'x', '{}', '{}', now(), null);
+    raise exception 'FAIL: B saves over A''s profile';
+  exception when unique_violation then null;
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  if public.save_profile(pa, 'Asha', '{}', '{"v":2}', '2030-01-01T00:00:00Z', '2001-01-01T00:00:00Z') then
+    raise exception 'FAIL: a stale save landed';
+  end if;
+  select to_jsonb(p.state) into j from public.profiles p where id = pa;
+  if j <> '{"secret":1}'::jsonb then raise exception 'FAIL: a stale save changed the row'; end if;
+  update public.profiles set updated_at = '2020-01-01T00:00:00Z' where id = pa;
+  if not public.save_profile(pa, 'Asha', '{}', '{"secret":1,"v":2}', '2030-01-01T00:00:00Z', '2020-01-01T00:00:00Z') then
+    raise exception 'FAIL: a save over the copy it saw was refused';
+  end if;
 
   -- As the coach: a class with a server-made code, and the limit of three.
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
@@ -93,6 +111,7 @@ begin
   if public.coach_of(pa) is distinct from c then raise exception 'FAIL: live: the coach may not receive'; end if;
   insert into public.homework (class_id, profile_id, kind, target, count, due_day) values (k, pa, 'puzzles', 'fork', 5, 20000) returning id into hw_a;
   insert into public.nudges (homework_id, profile_id) values (hw_a, pa) returning id into nudge_a;
+  insert into public.homework (class_id, profile_id, kind, target, count, due_day) values (k, null, 'game', 'coach', 1, 20000);
 
   -- B, a classmate: nothing of A's.
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);

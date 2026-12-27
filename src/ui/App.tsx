@@ -95,13 +95,13 @@ export function App({ platform }: { platform: Platform }) {
 
   // Set below, once the account is known: saves the open profile online a few seconds later, if it is linked.
   const touch = useRef<() => void>(() => {});
-  const save = useCallback(() => {
+  const save = useCallback((quiet = false) => {
     if (!profileId.current) return;
-    state.current.updated = Date.now();
+    if (!quiet) state.current.updated = Date.now();
     void store.save(profileId.current, state.current);
     touch.current();
   }, [store]);
-  const update = useCallback((f?: (x: AppState) => void) => { f?.(state.current); save(); setVersion(v => v + 1); }, [save]);
+  const update = useCallback((f?: (x: AppState) => void, quiet = false) => { f?.(state.current); save(quiet); setVersion(v => v + 1); }, [save]);
   const go = useCallback((r: Route) => {
     if (location.hash.slice(1) === r) { setHash(r); return; }
     // "Try it yourself" goes back over its history entry, so the browser's back needs no extra press afterwards.

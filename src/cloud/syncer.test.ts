@@ -7,13 +7,13 @@ import type { Profile } from '../data/store.ts';
 const av = { piece: 'n', colour: 'gold' } as const;
 
 function stub(account: string | null) {
-  const pushed: string[] = [], sums: string[] = [];
+  const pushed: string[] = [], sums: string[] = [], bases: (number | null)[] = [], ok = { value: true };
   const cloud = {
     account: () => account ? { id: account, email: 'a@test.local' } : null,
-    pushProfile: async (p: { id: string }) => { pushed.push(p.id); },
+    pushProfile: async (p: { id: string }, base: number | null) => { pushed.push(p.id); bases.push(base); return ok.value; },
     pushSummary: async (id: string) => { sums.push(id); },
   } as unknown as Cloud;
-  return { cloud, pushed, sums };
+  return { cloud, pushed, sums, bases, ok };
 }
 
 describe('the syncer', () => {
@@ -52,5 +52,40 @@ describe('the syncer', () => {
     const sy = makeSyncer(cloud, () => ({ profile: { id: 'p1', name: 'x', avatar: av, owner: 'A' }, state: fresh() }), 3000, ok => seen.push(ok));
     await sy.now();
     expect(seen).toEqual([false]);
+  });
+  it('nothing new since the last sync: nothing is sent', async () => {
+    const { cloud, pushed } = stub('A');
+    const sy = makeSyncer(cloud, () => ({ profile: { id: 'p1', name: 'x', avatar: av, owner: 'A' }, state: { ...fresh(), updated: 20, synced: 20 } }));
+    await sy.now();
+    expect(pushed).toEqual([]);
+  });
+  it('sends the online time it last saw as the base, and reports the new one when it lands', async () => {
+    const { cloud, bases } = stub('A');
+    const synced: [string, number][] = [];
+    const sy = makeSyncer(cloud, () => ({ profile: { id: 'p1', name: 'x', avatar: av, owner: 'A' }, state: { ...fresh(), updated: 30, synced: 20 } }),
+      3000, undefined, { synced: (id, at) => synced.push([id, at]), stale: () => {} });
+    await sy.now();
+    expect(bases).toEqual([20]);
+    expect(synced).toEqual([['p1', 30]]);
+  });
+  it('a refused save (another device wrote first) sends no summary and asks for the online copy', async () => {
+    const { cloud, sums, ok } = stub('A');
+    ok.value = false;
+    let stale = 0;
+    const sy = makeSyncer(cloud, () => ({ profile: { id: 'p1', name: 'x', avatar: av, owner: 'A' }, state: { ...fresh(), updated: 30, synced: 20 } }),
+      3000, undefined, { synced: () => {}, stale: () => { stale++; } });
+    await sy.now();
+    expect(sums).toEqual([]);
+    expect(stale).toBe(1);
+  });
+  it('stop while a save is on its way: the summary is not written after it', async () => {
+    const { cloud, sums } = stub('A');
+    let release!: () => void;
+    (cloud as { pushProfile: unknown }).pushProfile = () => new Promise<boolean>(r => { release = () => r(true); });
+    const sy = makeSyncer(cloud, () => ({ profile: { id: 'p1', name: 'x', avatar: av, owner: 'A' }, state: { ...fresh(), updated: 30 } }));
+    const going = sy.now();
+    await Promise.resolve();
+    sy.stop(); release(); await going;
+    expect(sums).toEqual([]);
   });
 });

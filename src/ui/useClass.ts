@@ -18,7 +18,8 @@ export function useClass(): { view: ClassView; run(kind: StepKind): Promise<void
   const before = JSON.stringify(s.cls);
   const view = classFor(s, d);
   const changed = JSON.stringify(s.cls) !== before;
-  useEffect(() => { if (changed) update(); });
+  // Housekeeping, not the child's doing: quiet, so it never makes this copy look newer than the online one.
+  useEffect(() => { if (changed) update(undefined, true); });
   const [busy, setBusy] = useState<StepKind | 'hw' | null>(null);
   const [note, setNote] = useState('');
   const shown = useRef(true);

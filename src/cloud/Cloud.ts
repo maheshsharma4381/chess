@@ -23,7 +23,9 @@ export interface Cloud {
   deleteAccount(): Promise<void>;
 
   pullProfiles(): Promise<OnlineProfile[]>;
-  pushProfile(p: OnlineProfile): Promise<void>;
+  /** Saves only if the online copy is still the one this device last saw (`base`, null for none): false otherwise,
+   * and nothing changes. A late or stale device can never overwrite newer progress. */
+  pushProfile(p: OnlineProfile, base: number | null): Promise<boolean>;
   deleteProfile(id: string): Promise<void>;
   pushSummary(profileId: string, s: Summary): Promise<void>;
 

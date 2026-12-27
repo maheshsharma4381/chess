@@ -49,7 +49,8 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
     if (sess) { if (a) sess.setItem(SESSION, JSON.stringify(a)); else sess.removeItem(SESSION); }
     for (const f of listeners) f(a);
   }
-  const user = (): Account => { if (!me) throw denied(); return me; };
+  // e2e's 'no internet': every call that would reach the server fails, as a real one would offline.
+  const user = (): Account => { if (store.getItem('cloud-fake-down') === '1') throw new Error('offline'); if (!me) throw denied(); return me; };
   const ownProfile = (db: Db, pid: string) => { const u = user(); if (db.profiles[pid]?.owner !== u.id) throw denied(); return u; };
   const ownClass = (db: Db, cid: string) => { const u = user(), k = db.classes[cid]; if (!k || k.owner !== u.id) throw denied(); return k; };
   const live = (db: Db) => Object.values(db.classes).filter(k => !k.archived);
@@ -107,11 +108,13 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
       const u = user(), db = read();
       return Object.entries(db.profiles).filter(([, p]) => p.owner === u.id).map(([pid, p]) => ({ id: pid, ...p }));
     },
-    async pushProfile(p) {
+    async pushProfile(p, base) {
       const u = user(), db = read(), old = db.profiles[p.id];
       if (p.owner !== u.id || (old && old.owner !== u.id)) throw denied();
+      if (old && old.updatedAt !== base) return false;
       const { id: pid, ...row } = p;
       db.profiles[pid] = row; write(db);
+      return true;
     },
     async deleteProfile(pid) { const db = read(); ownProfile(db, pid); dropProfile(db, pid); delete db.profiles[pid]; write(db); },
     async pushSummary(pid, summary) { const db = read(); ownProfile(db, pid); db.stats[pid] = { summary, updatedAt: Date.now() }; write(db); },
@@ -158,6 +161,8 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
 
     async giveHomework(h) {
       const db = read(); ownClass(db, h.classId);
+      // The same limits as the server's CHECKs (supabase/migrations/0001_cloud.sql).
+      if (h.target.length < 1 || h.target.length > 64 || h.count < 1 || h.count > 50) throw new Error('bad homework');
       if (h.profileId !== null && db.members[h.profileId]?.classId !== h.classId) throw denied();
       const made: CoachHw = { ...h, id: id('hw'), given: Date.now() };
       db.homework[made.id] = made; write(db);

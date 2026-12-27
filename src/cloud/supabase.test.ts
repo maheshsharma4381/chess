@@ -65,15 +65,21 @@ test('publishLive sends nothing new when the state did not change', async () => 
   await vi.waitFor(() => expect(ch.track).toHaveBeenCalledTimes(1));
 });
 
-test('pushProfile upserts the row with the time as an ISO date', async () => {
-  const { tables, cloud } = stub();
-  await cloud.pushProfile({ id: 'p1', owner: 'u1', nickname: 'Asha', avatar: { piece: 'n', colour: 'gold' }, state: {} as never, updatedAt: 0 });
-  expect(tables.profiles!.calls[0]).toEqual(['upsert', [{ id: 'p1', owner: 'u1', nickname: 'Asha', avatar: { piece: 'n', colour: 'gold' }, state: {}, updated_at: '1970-01-01T00:00:00.000Z' }]]);
+test('pushProfile saves through save_profile with the base it last saw, and says whether it landed', async () => {
+  const { client, cloud } = stub();
+  client.rpc.mockImplementationOnce(async () => ({ data: false, error: null }) as never);
+  const p = { id: 'p1', owner: 'u1', nickname: 'Asha', avatar: { piece: 'n', colour: 'gold' } as const, state: {} as never, updatedAt: 0 };
+  expect(await cloud.pushProfile(p, 1000)).toBe(false);
+  expect(client.rpc).toHaveBeenCalledWith('save_profile', { p_id: 'p1', p_nickname: 'Asha', p_avatar: { piece: 'n', colour: 'gold' }, p_state: {},
+    p_updated_at: '1970-01-01T00:00:00.000Z', p_base: '1970-01-01T00:00:01.000Z' });
+  client.rpc.mockImplementationOnce(async () => ({ data: true, error: null }) as never);
+  expect(await cloud.pushProfile(p, null)).toBe(true);
+  expect(client.rpc).toHaveBeenLastCalledWith('save_profile', expect.objectContaining({ p_base: null }));
 });
 
 test('pushProfile refuses a profile owned by another account, before any call', async () => {
   const { client, cloud } = stub();
-  await expect(cloud.pushProfile({ id: 'p1', owner: 'u2', nickname: 'Asha', avatar: { piece: 'n', colour: 'gold' }, state: {} as never, updatedAt: 0 })).rejects.toThrow('denied');
+  await expect(cloud.pushProfile({ id: 'p1', owner: 'u2', nickname: 'Asha', avatar: { piece: 'n', colour: 'gold' }, state: {} as never, updatedAt: 0 }, null)).rejects.toThrow('denied');
   expect(client.from).not.toHaveBeenCalled();
 });
 
@@ -103,4 +109,43 @@ test('the app link with a code finishes the login; any other link is left alone'
   expect(await finishAppLogin(client as unknown as SupabaseClient, 'https://evil.example/login?code=x')).toBe(false);
   expect(await finishAppLogin(client as unknown as SupabaseClient, 'app.chesscoach.coach://login?error=access_denied')).toBe(false);
   expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
+});
+
+test('logout forgets the session on this phone first, so it works offline too', async () => {
+  const { client, cloud } = stub();
+  client.auth.signOut.mockImplementation(async () => ({ error: { message: 'offline' } }) as never);
+  await cloud.signOut();
+  expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  expect(cloud.account()).toBeNull();
+});
+
+test('a live channel still leaving is not reused: the next watch waits until it has closed', async () => {
+  const { client, cloud } = stub();
+  let done!: () => void;
+  client.removeChannel.mockImplementation(() => new Promise(r => { done = () => r('ok'); }) as never);
+  client.rpc.mockImplementation(async () => ({ data: [{ profile_id: 'p1', nickname: 'A', avatar: {}, summary: null }], error: null }) as never);
+  const stop = cloud.watchClass('c1', () => {});
+  await vi.waitFor(() => expect(client.channel).toHaveBeenCalledTimes(1));
+  stop();
+  cloud.watchStudent('p1', () => {});
+  await new Promise(r => setTimeout(r, 20));
+  expect(client.channel).toHaveBeenCalledTimes(1);
+  done();
+  await vi.waitFor(() => expect(client.channel).toHaveBeenCalledTimes(2));
+});
+
+test("the student's channel, left and opened again at once, waits for the old one to close and then tracks", async () => {
+  const { client, ch, cloud } = stub();
+  let done!: () => void;
+  client.removeChannel.mockImplementation(() => new Promise(r => { done = () => r('ok'); }) as never);
+  cloud.publishLive(live);
+  await vi.waitFor(() => expect(ch.track).toHaveBeenCalledTimes(1));
+  cloud.publishLive(null);
+  await vi.waitFor(() => expect(client.removeChannel).toHaveBeenCalled());
+  cloud.publishLive({ ...live, slips: 1 });
+  await new Promise(r => setTimeout(r, 20));
+  expect(client.channel).toHaveBeenCalledTimes(1);
+  done();
+  await vi.waitFor(() => expect(ch.track).toHaveBeenLastCalledWith({ ...live, slips: 1 }));
+  expect(client.channel).toHaveBeenCalledTimes(2);
 });

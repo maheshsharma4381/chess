@@ -11,8 +11,9 @@ export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile
 
 export interface Ctx {
   s: AppState;
-  /** Change state (optional), save it and re-render. */
-  update(f?: (s: AppState) => void): void;
+  /** Change state (optional), save it and re-render. `quiet` is for housekeeping the user did not do (the day's
+   * class roll, homework baselines): it is saved but does not count as a change, so an old copy never looks new. */
+  update(f?: (s: AppState) => void, quiet?: boolean): void;
   lang: Lang;
   tr(path: string, v?: Record<string, string | number | undefined>): string;
   voice: Voice;

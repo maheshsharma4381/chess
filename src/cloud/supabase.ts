@@ -61,14 +61,35 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
   });
   const user = (): Account => { if (!me) throw denied(); return me; };
 
+  // realtime-js hands back a channel of the same topic while it is still leaving, and that one never joins again.
+  // So a topic is opened only once its last channel has closed: `closing` holds each topic's leave in progress.
+  const closing = new Map<string, Promise<unknown>>();
+  type Opts = Parameters<SupabaseClient['channel']>[1];
+  /** Opens `name` (now, or once its old channel has closed) and hands it to `use`. The answer closes it again. */
+  function opened(name: string, opts: Opts, use: (ch: RealtimeChannel) => void, before?: (ch: RealtimeChannel) => Promise<unknown>): () => void {
+    let off = false, ch: RealtimeChannel | null = null;
+    const go = () => { if (off) return; ch = sb.channel(name, opts); use(ch); };
+    const wait = closing.get(name);
+    if (wait) void wait.then(go); else go();
+    return () => {
+      if (off) return;
+      off = true;
+      if (!ch) return;
+      const c = ch;
+      const p = (before ? before(c) : Promise.resolve()).catch(() => {}).then(() => sb.removeChannel(c)).catch(() => {});
+      closing.set(name, p);
+      void p.then(() => { if (closing.get(name) === p) closing.delete(name); });
+    };
+  }
+
   // The student's own live channel: one at a time, and nothing is sent twice.
-  interface Mine { pid: string; ch: RealtimeChannel; ready: boolean; last: string }
+  interface Mine { pid: string; ch: RealtimeChannel | null; ready: boolean; last: string; close: () => void }
   let mine: Mine | null = null;
   function leaveLive() {
     if (!mine) return;
-    const { ch } = mine;
+    const m = mine;
     mine = null;
-    void ch.untrack().catch(() => {}).finally(() => { void sb.removeChannel(ch).catch(() => {}); });
+    m.close();
   }
 
   async function classOf(pid: string): Promise<ClassInfo | null> {
@@ -98,7 +119,13 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
       user();
       await ok(sb.from('consents').insert({ kind: 'adult_terms', version }));
     },
-    async signOut() { leaveLive(); await ok(sb.auth.signOut()); me = null; },
+    async signOut() {
+      // Forgotten here first, and only on this phone (scope 'local'), so logging out works offline too.
+      leaveLive();
+      me = null;
+      for (const f of listeners) f(null);
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    },
     async deleteAccount() {
       user();
       leaveLive();
@@ -115,9 +142,13 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
         { id: string; owner: string; nickname: string; avatar: Avatar; state: AppState; updated_at: string }[];
       return rows.map(r => ({ id: r.id, owner: r.owner, nickname: r.nickname, avatar: r.avatar, state: r.state, updatedAt: Date.parse(r.updated_at) }));
     },
-    async pushProfile(p) {
+    async pushProfile(p, base) {
       if (p.owner !== user().id) throw denied();
-      await ok(sb.from('profiles').upsert({ id: p.id, owner: p.owner, nickname: p.nickname, avatar: p.avatar, state: p.state, updated_at: new Date(p.updatedAt).toISOString() }));
+      // save_profile writes only if the stored time is still `base` (supabase/migrations/0002_save_profile.sql).
+      return await ok(sb.rpc('save_profile', {
+        p_id: p.id, p_nickname: p.nickname, p_avatar: p.avatar, p_state: p.state,
+        p_updated_at: new Date(p.updatedAt).toISOString(), p_base: base === null ? null : new Date(base).toISOString(),
+      })) === true;
     },
     async deleteProfile(pid) { user(); await ok(sb.from('profiles').delete().eq('id', pid)); },
     async pushSummary(pid, summary) {
@@ -208,42 +239,44 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
         const json = JSON.stringify(s);
         if (mine?.last === json) return;
         if (!mine) {
-          const ch = sb.channel(topic(s.profileId), { config: { private: true, presence: { key: s.profileId } } });
-          const m: Mine = mine = { pid: s.profileId, ch, ready: false, last: '' };
-          ch.subscribe(status => {
-            if (status !== 'SUBSCRIBED' || mine !== m) return;
-            m.ready = true;
-            if (m.last) void ch.track(JSON.parse(m.last) as LiveState).catch(() => {});
-          });
+          const m: Mine = mine = { pid: s.profileId, ch: null, ready: false, last: '', close: () => {} };
+          m.close = opened(topic(s.profileId), { config: { private: true, presence: { key: s.profileId } } }, ch => {
+            m.ch = ch;
+            ch.subscribe(status => {
+              if (status !== 'SUBSCRIBED' || mine !== m) return;
+              m.ready = true;
+              if (m.last) void ch.track(JSON.parse(m.last) as LiveState).catch(() => {});
+            });
+          }, ch => ch.untrack());
         }
         mine.last = json;
         // Presence keeps the latest state, so a coach who opens the class later sees the board at once.
-        if (mine.ready) void mine.ch.track(s).catch(() => {});
+        if (mine.ready && mine.ch) void mine.ch.track(s).catch(() => {});
       } catch { /* play never waits for the network */ }
     },
     watchClass(cid, f) {
       const now: Record<string, LiveState> = {};
-      const channels: RealtimeChannel[] = [];
+      const stops: (() => void)[] = [];
       let open = true;
       void (async () => {
         const rows = await ok(sb.rpc('class_members', { p_class: cid })) as MemberRow[] | null;
         if (!open) return;
         for (const { profile_id: pid } of rows ?? []) {
-          const ch = sb.channel(topic(pid), { config: { private: true } });
-          ch.on('presence', { event: 'sync' }, () => {
-            const s = stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined);
-            if (s) now[pid] = s; else delete now[pid];
-            f({ ...now });
-          }).subscribe();
-          channels.push(ch);
+          stops.push(opened(topic(pid), { config: { private: true } }, ch => {
+            ch.on('presence', { event: 'sync' }, () => {
+              const s = stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined);
+              if (s) now[pid] = s; else delete now[pid];
+              f({ ...now });
+            }).subscribe();
+          }));
         }
       })().catch(() => {});
-      return () => { open = false; for (const ch of channels) void sb.removeChannel(ch).catch(() => {}); };
+      return () => { open = false; for (const stop of stops) stop(); };
     },
     watchStudent(pid, f) {
-      const ch = sb.channel(topic(pid), { config: { private: true } });
-      ch.on('presence', { event: 'sync' }, () => f(stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined))).subscribe();
-      return () => { void sb.removeChannel(ch).catch(() => {}); };
+      return opened(topic(pid), { config: { private: true } }, ch => {
+        ch.on('presence', { event: 'sync' }, () => f(stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined))).subscribe();
+      });
     },
   };
 }

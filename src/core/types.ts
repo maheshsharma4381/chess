@@ -137,8 +137,11 @@ export interface AppState extends Settings {
   tally?: Tally;
   /** Where each coach homework started from, by homework id: taken once, the first time it is seen. */
   hwBase?: Record<string, HwBase>;
-  /** When this profile was last changed on this phone (ms): the newer of this and the online copy wins. */
+  /** When this profile was last really changed on this phone (ms). Housekeeping saves (the day's class roll,
+   * homework baselines) leave it alone, so they never make an old copy look new. */
   updated?: number;
+  /** The online copy's time when this phone last pulled or saved it (ms); see `decide` in core/sync.ts. */
+  synced?: number;
 }
 
 export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }

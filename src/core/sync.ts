@@ -19,6 +19,23 @@ export function newer(localAt: number, onlineAt: number): 'local' | 'online' | '
   return localAt > onlineAt ? 'local' : onlineAt > localAt ? 'online' : 'same';
 }
 
+/**
+ * What to do when this device meets the online copy. `synced` is the online time this device last saw, so a newer
+ * online time means another device wrote since. Only when both changed does the newer change win.
+ */
+export function decide(localUpdated: number | undefined, synced: number | undefined, onlineAt: number | null): 'push' | 'pull' | 'none' {
+  if (onlineAt === null) return 'push';
+  const local = localUpdated ?? 0;
+  if (synced !== undefined && onlineAt === synced) return local > synced ? 'push' : 'none';
+  const changedHere = synced === undefined ? local > 0 : local > synced;
+  return changedHere && local > onlineAt ? 'push' : 'pull';
+}
+
+/** After `account` is deleted: its profiles stay on the phone as plain local ones; other accounts' marks stay. */
+export function forget(list: Profile[], account: string): Profile[] {
+  return list.map(p => { if (p.owner !== account) return p; const { owner: _, ...x } = p; return x; });
+}
+
 export interface LoginPlan { link: string | null; remove: string[]; download: string[]; mustPick: boolean }
 
 /** What happens to the phone's profiles when an adult logs in. */

@@ -5,7 +5,7 @@ import type { AppState } from '../../core/types.ts';
 import type { Account, ClassInfo, Cloud } from '../../cloud/Cloud.ts';
 import { loadCloud } from '../../cloud/load.ts';
 import { makeSyncer } from '../../cloud/syncer.ts';
-import { newer, planLogin } from '../../core/sync.ts';
+import { decide, forget, planLogin, type OnlineProfile } from '../../core/sync.ts';
 import { fresh, restore } from '../../core/srs.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, newProfile, type Profile, type ProfileList, type Store } from '../../data/store.ts';
@@ -62,6 +62,11 @@ export interface CloudDeps {
   reload(x: AppState): void;
 }
 
+/** The online copy as this phone keeps it: it has seen that copy, and nothing has changed here since. */
+function downloaded(o: OnlineProfile): AppState {
+  return { ...restore(o.state), updated: o.updatedAt, synced: o.updatedAt };
+}
+
 export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void } {
   const dep = useRef(deps);
   dep.current = deps;
@@ -78,14 +83,24 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   const [bump, setBump] = useState(0);
   const [openClassId, setOpenClassId] = useState<string | null>(null);
   const [openStudentId, setOpenStudentId] = useState<string | null>(null);
+  // Bumped when a save was refused because another device wrote first: read the online copy again.
+  const [stale, setStale] = useState(0);
 
   useEffect(() => { let live = true; void loadCloud().then(c => { if (live) setCloud(c); }); return () => { live = false; }; }, []);
   useEffect(() => { if (!cloud) return; setAccount(cloud.account()); return cloud.onAccount(setAccount); }, [cloud]);
 
+  /** Keep the online time this phone has now seen, without counting it as a change (no new `updated`). */
+  const markSynced = useCallback((id: string, at: number) => {
+    const { state, profileId, store } = dep.current;
+    if (profileId.current !== id) return;
+    state.current.synced = at;
+    void store.save(id, state.current);
+  }, []);
   const syncer = useMemo(() => cloud && makeSyncer(cloud, () => ({
     profile: list.current.list.find(p => p.id === dep.current.profileId.current) ?? { id: '', name: '', avatar: { piece: 'n', colour: 'gold' } },
     state: dep.current.state.current,
-  }), 3000, ok => { setSaveState(ok ? 'saved' : 'later'); if (ok) setSavedAt(Date.now()); }), [cloud]);
+  }), 3000, ok => { setSaveState(ok ? 'saved' : 'later'); if (ok) setSavedAt(Date.now()); },
+  { synced: markSynced, stale: () => setStale(n => n + 1) }), [cloud, markSynced]);
   useEffect(() => () => syncer?.stop(), [syncer]);
   // Offline it waits; back online, the next save would do it, but there may be no next save soon.
   useEffect(() => {
@@ -95,7 +110,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     return () => removeEventListener('online', on);
   }, [syncer]);
 
-  // On open, and when the profile changes: the newer of this phone's copy and the online copy wins.
+  // On open, when the profile changes, and after a refused save: `decide` says which copy wins (core/sync.ts).
   const current = deps.profiles.current, accountId = account?.id;
   useEffect(() => {
     const cur = list.current.list.find(p => p.id === current);
@@ -105,17 +120,22 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
       try {
         const on = (await cloud.pullProfiles()).find(o => o.id === cur.id);
         if (!live || dep.current.profileId.current !== cur.id) return;
-        if (on && newer(dep.current.state.current.updated ?? 0, on.updatedAt) === 'online') {
-          const x = restore(on.state);
+        const st = dep.current.state.current, what = decide(st.updated, st.synced, on ? on.updatedAt : null);
+        if (what === 'pull' && on) {
+          const x = downloaded(on);
           await dep.current.store.save(cur.id, x);
           if (!live || dep.current.profileId.current !== cur.id) return;
           dep.current.reload(x);
           setSaveState('saved'); setSavedAt(Date.now());
-        } else await syncer.now();
+          return;
+        }
+        // This copy wins over the one just read: save it over that one.
+        if (on) markSynced(cur.id, on.updatedAt);
+        if (what === 'push') await syncer.now(); else { setSaveState('saved'); setSavedAt(Date.now()); }
       } catch { if (live) setSaveState('later'); }
     })();
     return () => { live = false; };
-  }, [cloud, syncer, accountId, current]);
+  }, [cloud, syncer, accountId, current, stale, markSynced]);
 
   // The open profile's class and the account's own classes. Offline they stay as they were.
   const curOwner = deps.profiles.list.find(p => p.id === current)?.owner;
@@ -140,8 +160,8 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     list.current = p;
     dep.current.setProfiles(p);
     if (id === profileId.current) { await syncer.now(); return; }
-    const st = await store.load(id);
-    await cloud.pushProfile({ id, owner: a.id, nickname: linked.name, avatar: linked.avatar, state: st, updatedAt: st.updated ?? Date.now() });
+    const st = await store.load(id), at = st.updated ?? Date.now();
+    if (await cloud.pushProfile({ id, owner: a.id, nickname: linked.name, avatar: linked.avatar, state: st, updatedAt: at }, st.synced ?? null)) await store.save(id, { ...st, synced: at });
   }, [cloud, syncer]);
 
   const afterLogin = useCallback(async (pick: Pick) => {
@@ -154,7 +174,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     const online = await cloud.pullProfiles();
     const plan = planLogin(local, was.current, online, a.id);
     const kept = was.list.filter(p => !plan.remove.includes(p.id)).map(p => p.id === plan.link ? { ...p, owner: a.id } : p);
-    const down = online.filter(o => plan.download.includes(o.id)).map(o => ({ p: { id: o.id, name: o.nickname, avatar: o.avatar, owner: a.id } as Profile, s: restore(o.state) }));
+    const down = online.filter(o => plan.download.includes(o.id)).map(o => ({ p: { id: o.id, name: o.nickname, avatar: o.avatar, owner: a.id } as Profile, s: downloaded(o) }));
     let keep = [...kept, ...down.map(x => x.p)].map(p => p.id);
     if (plan.mustPick) {
       // A profile that lives only on this phone always stays: leaving it out would lose its progress.
@@ -203,13 +223,15 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   }, [cloud, syncer]);
 
   const deleteAll = useCallback(async () => {
+    const a = cloud?.account();
     if (!cloud) return;
     syncer?.stop();
     await cloud.deleteAccount();
     setSaveState('idle'); setSavedAt(null);
     // The profiles stay on the phone as plain local profiles.
     const { store } = dep.current, was = await store.profiles();
-    const p = { current: was.current, list: was.list.map(({ owner: _, ...x }) => x) };
+    // Only this account's mark goes: a profile another account saved must never upload to whoever logs in next.
+    const p = { current: was.current, list: a ? forget(was.list, a.id) : was.list };
     await store.saveProfiles(p);
     list.current = p;
     dep.current.setProfiles(p);

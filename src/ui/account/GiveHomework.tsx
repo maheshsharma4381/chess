@@ -1,7 +1,7 @@
 // The coach gives homework (spec 2026-12-27 login and coach, section 7): to whom, what, by when.
 import { useEffect, useRef, useState } from 'react';
 import type { ClassInfo, Member } from '../../cloud/Cloud.ts';
-import { dueDay, type HwKind } from '../../core/homework.ts';
+import { dueDay, GAME_TARGET, type HwKind } from '../../core/homework.ts';
 import { LESSONS, LESSON_IDS } from '../../core/lessons.ts';
 import { THEMES } from '../../content/puzzles.ts';
 import { today } from '../../core/srs.ts';
@@ -33,7 +33,7 @@ export function GiveHomework({ k, members, only, onClose }: { k: ClassInfo; memb
     if (!whole && !who.length) { setErr(tr('ui.homework.pickOne')); return; }
     setBusy(true); setErr('');
     try {
-      const target = kind === 'lesson' ? lesson : kind === 'puzzles' ? theme : '';
+      const target = kind === 'lesson' ? lesson : kind === 'puzzles' ? theme : GAME_TARGET;
       const base = { classId: k.id, kind, target, count: kind === 'puzzles' ? count : 1, due: dueDay(due, today()) };
       for (const profileId of whole ? [null] : who) await cloud.giveHomework({ ...base, profileId });
       onClose(true);

@@ -4,6 +4,9 @@ export type { HwBase, Tally } from './types.ts';
 
 /** Homework a coach gives a class or one student (spec 2026-12-27 login and coach). */
 export type HwKind = 'lesson' | 'puzzles' | 'game';
+/** The target of a game against the coach: there is no level (Task 9), but the server needs 1 to 64 characters. */
+export const GAME_TARGET = 'coach';
+
 export interface CoachHw {
   id: string;
   classId: string;

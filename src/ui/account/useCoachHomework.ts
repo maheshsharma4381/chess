@@ -48,7 +48,7 @@ export function useCoachHomework(): { items: HwItem[]; nudge: string; coach: str
         if (!live) return;
         // The baseline is taken the first time this phone sees a homework, and kept (plan Ruling 1).
         const fresh = hws.filter(h => !s.hwBase?.[h.id]);
-        if (fresh.length) update(x => { for (const h of fresh) baseline(x, h, Date.now()); });
+        if (fresh.length) update(x => { for (const h of fresh) baseline(x, h, Date.now()); }, true);
         cache.set(pid, hws);
         setList(hws);
         for (const h of hws) {

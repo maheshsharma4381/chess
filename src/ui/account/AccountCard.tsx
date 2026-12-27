@@ -12,7 +12,7 @@ export function AccountCard() {
   const [ask, setAsk] = useState<null | 'logout' | 'delete' | 'leave'>(null);
   const [busy, setBusy] = useState(false);
   if (!cloud) return null;
-  const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(done ? tr(done) : ''); } catch { /* stays as it was; the card still shows the account */ } finally { setBusy(false); } };
+  const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(done ? tr(done) : ''); } catch { setAsk(null); setNote(tr('ui.account.netFail')); /* nothing changed; the card still shows the account */ } finally { setBusy(false); } };
   const status = note && <p className="acct-note" role="status">{note}</p>;
   if (!account) return (
     <section className="card acct" aria-labelledby="acct-h">
