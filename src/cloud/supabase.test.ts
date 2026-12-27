@@ -149,3 +149,14 @@ test("the student's channel, left and opened again at once, waits for the old on
   await vi.waitFor(() => expect(ch.track).toHaveBeenLastCalledWith({ ...live, slips: 1 }));
   expect(client.channel).toHaveBeenCalledTimes(2);
 });
+
+test('giveHomework makes every row in one insert, so a failure leaves none', async () => {
+  const { tables, cloud } = stub();
+  await cloud.giveHomework({ classId: 'c1', profileIds: ['p1', 'p2'], kind: 'puzzles', target: 'fork', count: 5, due: 20001 });
+  const inserts = tables.homework!.calls.filter(([m]) => m === 'insert');
+  expect(inserts).toHaveLength(1);
+  expect(inserts[0]![1][0]).toEqual([
+    { class_id: 'c1', profile_id: 'p1', kind: 'puzzles', target: 'fork', count: 5, due_day: 20001 },
+    { class_id: 'c1', profile_id: 'p2', kind: 'puzzles', target: 'fork', count: 5, due_day: 20001 },
+  ]);
+});

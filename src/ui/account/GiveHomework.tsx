@@ -34,8 +34,7 @@ export function GiveHomework({ k, members, only, onClose }: { k: ClassInfo; memb
     setBusy(true); setErr('');
     try {
       const target = kind === 'lesson' ? lesson : kind === 'puzzles' ? theme : GAME_TARGET;
-      const base = { classId: k.id, kind, target, count: kind === 'puzzles' ? count : 1, due: dueDay(due, today()) };
-      for (const profileId of whole ? [null] : who) await cloud.giveHomework({ ...base, profileId });
+      await cloud.giveHomework({ classId: k.id, kind, target, count: kind === 'puzzles' ? count : 1, due: dueDay(due, today()), profileIds: whole ? [null] : who });
       onClose(true);
     } catch { setErr(tr('ui.homework.fail')); setBusy(false); }
   };

@@ -4,7 +4,7 @@
 import type { Account, ClassInfo, Cloud, LiveState, Member } from './Cloud.ts';
 import { CODE_ALPHABET } from './Cloud.ts';
 import type { Summary } from '../core/summary.ts';
-import type { CoachHw } from '../core/homework.ts';
+import { GAME_TARGET, type CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
 import { today } from '../core/srs.ts';
 
@@ -159,13 +159,15 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
     },
     async removeMember(cid, pid) { const db = read(); ownClass(db, cid); if (db.members[pid]?.classId !== cid) throw denied(); delete db.members[pid]; write(db); },
 
-    async giveHomework(h) {
+    async giveHomework({ profileIds, ...h }) {
       const db = read(); ownClass(db, h.classId);
-      // The same limits as the server's CHECKs (supabase/migrations/0001_cloud.sql).
-      if (h.target.length < 1 || h.target.length > 64 || h.count < 1 || h.count > 50) throw new Error('bad homework');
-      if (h.profileId !== null && db.members[h.profileId]?.classId !== h.classId) throw denied();
-      const made: CoachHw = { ...h, id: id('hw'), given: Date.now() };
-      db.homework[made.id] = made; write(db);
+      // The same limits as the server's CHECKs (supabase/migrations/0001_cloud.sql and 0003_minors.sql).
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(h.target) || (h.kind === 'game' && h.target !== GAME_TARGET) || h.count < 1 || h.count > 50) throw new Error('bad homework');
+      // One statement on the server: every row is checked before any is kept.
+      for (const pid of profileIds) if (pid !== null && db.members[pid]?.classId !== h.classId) throw denied();
+      const given = Date.now(), made: CoachHw[] = profileIds.map(profileId => ({ ...h, profileId, id: id('hw'), given }));
+      for (const x of made) db.homework[x.id] = x;
+      write(db);
       return made;
     },
     async homeworkFor(pid) {

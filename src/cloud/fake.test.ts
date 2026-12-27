@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeCloud } from './fake.ts';
 import { fresh, today } from '../core/srs.ts';
 import { buildSummary } from '../core/summary.ts';
-import { GAME_TARGET } from '../core/homework.ts';
+import { GAME_TARGET, type CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
 
 /** One "server" in memory, shared by every fake made on it, like two phones on one Supabase. */
@@ -102,20 +102,34 @@ describe('the fake cloud keeps the row-level security rules', () => {
     expect(m).not.toHaveProperty('state');
     expect(JSON.stringify(m)).not.toContain('mum@test.local');
   });
-  it("homework keeps the server's limits: a target of 1 to 64 characters and a count of 1 to 50", async () => {
+  it("homework keeps the server's limits: a known kind of target, 1 to 64 characters, a count of 1 to 50", async () => {
     const { coach } = await two();
     const k = await coach.makeClass('a', 'Ravi');
-    const h = { classId: k.id, profileId: null, kind: 'game' as const, count: 1, due: today() + 1 };
+    const h = { classId: k.id, profileIds: [null], kind: 'game' as const, count: 1, due: today() + 1 };
     await expect(coach.giveHomework({ ...h, target: '' })).rejects.toThrow('bad homework');
+    await expect(coach.giveHomework({ ...h, target: 'Hello there!' , kind: 'lesson' })).rejects.toThrow('bad homework');
+    await expect(coach.giveHomework({ ...h, target: 'fork' })).rejects.toThrow('bad homework');
     await expect(coach.giveHomework({ ...h, target: 'fork', kind: 'puzzles', count: 51 })).rejects.toThrow('bad homework');
-    expect((await coach.giveHomework({ ...h, target: GAME_TARGET })).target).toBe('coach');
+    expect((await coach.giveHomework({ ...h, target: GAME_TARGET }))[0]!.target).toBe('coach');
+  });
+  it('homework for several students is all made or none: one non-member stops every row', async () => {
+    const { coach, student, s } = await two();
+    const k = await coach.makeClass('a', 'Ravi');
+    await student.pushProfile(prof('p1', s.id), null);
+    await student.join(k.code, 'p1');
+    const h = { classId: k.id, kind: 'puzzles' as const, target: 'fork', count: 5, due: today() + 1 };
+    await expect(coach.giveHomework({ ...h, profileIds: ['p1', 'stranger'] })).rejects.toThrow('denied');
+    expect(await coach.classHomework(k.id)).toEqual([]);
+    const made = await coach.giveHomework({ ...h, profileIds: ['p1', null] });
+    expect(made.map(x => x.profileId)).toEqual(['p1', null]);
+    expect(await coach.classHomework(k.id)).toHaveLength(2);
   });
   it('a late joiner gets open whole-class homework, not homework past its window', async () => {
     const { coach, student, s } = await two();
     const k = await coach.makeClass('a', 'Ravi');
     const d = today();
-    await coach.giveHomework({ classId: k.id, profileId: null, kind: 'puzzles', target: 'fork', count: 10, due: d + 1 });
-    await coach.giveHomework({ classId: k.id, profileId: null, kind: 'lesson', target: 'rook', count: 1, due: d - 8 });
+    await coach.giveHomework({ classId: k.id, profileIds: [null], kind: 'puzzles', target: 'fork', count: 10, due: d + 1 });
+    await coach.giveHomework({ classId: k.id, profileIds: [null], kind: 'lesson', target: 'rook', count: 1, due: d - 8 });
     await student.pushProfile(prof('p1', s.id), null);
     await student.join(k.code, 'p1');
     expect((await student.homeworkFor('p1')).map(h => h.target)).toEqual(['fork']);
@@ -125,7 +139,7 @@ describe('the fake cloud keeps the row-level security rules', () => {
     const k = await coach.makeClass('a', 'Ravi');
     await student.pushProfile(prof('p1', s.id), null);
     await student.join(k.code, 'p1');
-    const h = await coach.giveHomework({ classId: k.id, profileId: 'p1', kind: 'puzzles', target: 'fork', count: 5, due: today() + 1 });
+    const [h] = await coach.giveHomework({ classId: k.id, profileIds: ['p1'], kind: 'puzzles', target: 'fork', count: 5, due: today() + 1 }) as [CoachHw];
     await student.pushProgress(h.id, 'p1', 2, 5);
     expect((await coach.members(k.id))[0]!.hw).toEqual([{ id: h.id, done: 2, total: 5 }]);
     await expect(student.nudge(h.id, 'p1')).rejects.toThrow('denied');

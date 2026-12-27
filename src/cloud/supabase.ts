@@ -202,9 +202,10 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
 
     async giveHomework(h) {
       user();
-      const row = await ok(sb.from('homework').insert({ class_id: h.classId, profile_id: h.profileId, kind: h.kind, target: h.target, count: h.count, due_day: h.due })
-        .select('id, class_id, profile_id, kind, target, count, due_day, created_at').single()) as HwRow;
-      return hw(row);
+      // One insert is one statement: if any row is refused, none is kept, so a retry never doubles homework.
+      const rows = await ok(sb.from('homework').insert(h.profileIds.map(pid => ({ class_id: h.classId, profile_id: pid, kind: h.kind, target: h.target, count: h.count, due_day: h.due })))
+        .select('id, class_id, profile_id, kind, target, count, due_day, created_at')) as HwRow[];
+      return rows.map(hw);
     },
     async homeworkFor(pid) {
       user();

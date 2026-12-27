@@ -12,6 +12,8 @@ export interface Member { profileId: string; nickname: string; avatar: Avatar; s
 /** What a student is doing now, sent only while the profile is in a class and the app is in front. */
 export interface LiveState { profileId: string; activity: string; fen: string | null; last: [string, string] | null; slips: number; side: Color | null; friend: boolean }
 
+export type HwOrder = Omit<CoachHw, 'id' | 'given' | 'profileId'> & { profileIds: (string | null)[] };
+
 export interface Cloud {
   account(): Account | null;
   onAccount(f: (a: Account | null) => void): () => void;
@@ -39,7 +41,8 @@ export interface Cloud {
   members(classId: string): Promise<Member[]>;
   removeMember(classId: string, profileId: string): Promise<void>;
 
-  giveHomework(h: Omit<CoachHw, 'id' | 'given'>): Promise<CoachHw>;
+  /** One order for several students (null: the whole class), made in one go: every row, or none. */
+  giveHomework(h: HwOrder): Promise<CoachHw[]>;
   homeworkFor(profileId: string): Promise<CoachHw[]>;
   classHomework(classId: string): Promise<CoachHw[]>;
   pushProgress(hwId: string, profileId: string, done: number, total: number): Promise<void>;

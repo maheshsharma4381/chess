@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fresh } from './srs.ts';
-import { baseline, dueDay, dueLabel, hwProgress, visibleToStudent, type CoachHw } from './homework.ts';
+import { baseline, dueDay, dueLabel, hwProgress, knownTarget, visibleToStudent, type CoachHw } from './homework.ts';
 
 const D = 20000; // a Friday (1970-01-01 was a Thursday)
 const hw = (over: Partial<CoachHw> = {}): CoachHw => ({ id: 'h1', classId: 'c1', profileId: null, kind: 'puzzles', target: 'fork', count: 10, due: D + 1, given: 1000, ...over });
@@ -60,5 +60,14 @@ describe('coach homework', () => {
     const s = fresh();
     expect(visibleToStudent(hw({ due: D - 7 }), s, D)).toBe(true);
     expect(visibleToStudent(hw({ due: D - 8 }), s, D)).toBe(false);
+  });
+  it('only homework the app knows reaches the child: a real lesson, a puzzle theme, or a game with the coach', () => {
+    expect(knownTarget(hw({ kind: 'lesson', target: 'rook' }))).toBe(true);
+    expect(knownTarget(hw({ kind: 'lesson', target: 'call-me' }))).toBe(false);
+    expect(knownTarget(hw({ kind: 'puzzles', target: 'fork' }))).toBe(true);
+    expect(knownTarget(hw({ kind: 'puzzles', target: 'visit-my-site' }))).toBe(false);
+    expect(knownTarget(hw({ kind: 'game', target: 'coach' }))).toBe(true);
+    expect(knownTarget(hw({ kind: 'game', target: 'other' }))).toBe(false);
+    expect(visibleToStudent(hw({ kind: 'lesson', target: 'call-me' }), fresh(), D)).toBe(false);
   });
 });

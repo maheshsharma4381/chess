@@ -1,4 +1,6 @@
 import type { AppState, HwBase, Tally } from './types.ts';
+import { LESSONS } from './lessons.ts';
+import { THEMES } from '../content/puzzles.ts';
 
 export type { HwBase, Tally } from './types.ts';
 
@@ -64,7 +66,14 @@ export function dueLabel(due: number, d: number): DueLabel {
 }
 
 /** On the student's Home: open homework, and finished homework until its due day; nothing a week after it was due. */
+/** Homework the app can open: a lesson it has, a puzzle theme it has, or a game with the coach. Anything else never reaches the child. */
+export function knownTarget(hw: CoachHw): boolean {
+  if (hw.kind === 'lesson') return Object.hasOwn(LESSONS, hw.target);
+  if (hw.kind === 'puzzles') return (THEMES as readonly string[]).includes(hw.target);
+  return hw.target === GAME_TARGET;
+}
+
 export function visibleToStudent(hw: CoachHw, s: AppState, d: number): boolean {
-  if (d > hw.due + 7) return false;
+  if (!knownTarget(hw) || d > hw.due + 7) return false;
   return !hwProgress(s, hw).complete || d <= hw.due;
 }
