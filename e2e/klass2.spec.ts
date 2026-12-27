@@ -95,6 +95,22 @@ test('make a class, invite, join by the link, leave', async ({ browser }) => {
   await expect(kid.getByText('क्लास छोड़ दी।')).toBeVisible();
   await expect(kid.getByText(/^क्लास · /)).toHaveCount(0);
 
+  // The class goes away while its invite card is open: joining says the code is gone, not "try again".
+  const gone = (on: boolean) => kid.evaluate(([c, on]) => {
+    const db = JSON.parse(localStorage.getItem('cloud-fake-db')!) as { classes: Record<string, { code: string; archived: boolean }> };
+    for (const k of Object.values(db.classes)) if (k.code === c) k.archived = on;
+    localStorage.setItem('cloud-fake-db', JSON.stringify(db));
+  }, [code, on] as const);
+  await kid.goto(`/#join=${code}`);
+  await expect(kid.getByText('अमित सर ने आपको बुलाया है')).toBeVisible();
+  await gone(true);
+  await kid.getByRole('button', { name: 'जुड़िए', exact: true }).click();
+  await expect(kid.getByText('ये कोड नहीं मिला। कोच से दोबारा लिंक माँगिए।')).toBeVisible();
+  await expect(kid.getByText('अभी नहीं हो सका। इंटरनेट देखकर फिर कोशिश कीजिए।')).toHaveCount(0);
+  await gone(false);
+  await kid.getByRole('button', { name: 'ठीक है' }).click();
+  await tab(kid, 'मैं').click();
+
   // Back in by the same link (logged in: one tap), then the coach removes the student.
   await kid.goto(`/#join=${code}`);
   await kid.getByRole('button', { name: 'जुड़िए', exact: true }).click();

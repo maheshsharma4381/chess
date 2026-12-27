@@ -48,7 +48,11 @@ export function Join() {
       refresh();
       setNote(tr('ui.klass2.joined', { coach: found.coachName }));
       go('profile');
-    } catch { setErr(tr('ui.klass2.fail')); }
+    } catch (e) {
+      // The class went away after its card showed (archived or removed): the same calm line as a wrong code.
+      if ((e as Error).message === 'no class') { sessionStorage.removeItem(JOIN); setFound('none'); }
+      else setErr(tr('ui.klass2.fail'));
+    }
     finally { setBusy(false); }
   };
 
