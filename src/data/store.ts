@@ -7,7 +7,8 @@ import { t } from '../content/i18n/index.ts';
 
 export type AvatarColour = 'gold' | 'red' | 'green' | 'blue' | 'purple' | 'pink';
 export interface Avatar { piece: 'k' | 'q' | 'r' | 'b' | 'n' | 'p'; colour: AvatarColour }
-export interface Profile { id: string; name: string; avatar: Avatar }
+/** `owner` is the account id once a logged-in adult saved this profile online (spec 2026-12-27 login and coach). */
+export interface Profile { id: string; name: string; avatar: Avatar; owner?: string }
 export interface ProfileList { current: string; list: Profile[] }
 export const MAX_PROFILES = 4, NAME_MAX = 12;
 
