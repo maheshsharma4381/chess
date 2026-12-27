@@ -1,0 +1,107 @@
+# Login chalu karne ke liye aapke kaam (owner setup)
+
+Database, security rules aur "account mitaiye" function pehle se "chess" project mein lag chuke hain.
+Ab ye 5 kaam bache hain. Inme se 1, 3 aur 4 mein ek secret (password jaisi cheez) aata hai: use sirf Supabase mein khud paste kariye, chat mein mat bhejiye.
+
+Aapka project: **chess** (vms300406's Org), project ref `qmfcfxejneqoafiagqsm`.
+Project ka address: `https://qmfcfxejneqoafiagqsm.supabase.co`
+
+---
+
+## 1. Google se login (Google client ID)
+
+1. https://console.cloud.google.com kholiye, apne Google account se.
+2. Upar project chuniye → **New Project** → naam `Chess Coach` → **Create**.
+3. Baayein menu: **APIs & Services → OAuth consent screen** (ya "Google Auth Platform").
+   - User type: **External**
+   - App name: `Chess Coach`, support email: aapka email
+   - Developer contact: aapka email → Save
+   - "Audience" mein app ko **Publish / In production** kar dijiye, warna sirf test users login kar payenge.
+4. **Clients (Credentials) → Create client → OAuth client ID**
+   - Application type: **Web application**
+   - Name: `Chess Coach web`
+   - **Authorized redirect URIs** mein ye ek line jodiye:
+     `https://qmfcfxejneqoafiagqsm.supabase.co/auth/v1/callback`
+   - **Create**. Ek **Client ID** aur ek **Client secret** milega.
+5. Supabase dashboard → chess project → **Authentication → Sign In / Providers → Google**
+   - **Enable** on kariye
+   - Client ID aur Client secret paste kariye → **Save**.
+
+## 2. Login ke baad wapas kahan aana hai (Redirect URLs)
+
+Supabase → **Authentication → URL Configuration**
+- **Site URL:** `https://maheshsharma4381.github.io/chess/`
+- **Redirect URLs** mein ye do jodiye:
+  - `https://maheshsharma4381.github.io/chess/**`
+  - `app.chesscoach.coach://login` (Android app ke liye)
+- **Save**.
+
+(Ye kaam aap kahenge to main bhi Chrome se kar sakta hoon; isme koi secret nahi hai.)
+
+## 3. Email par 6 ankon ka code (link nahi)
+
+App email par **code** maangta hai, link nahi. Isliye email ka text badalna hai.
+
+Supabase → **Authentication → Emails → Templates**. Do templates badalne hain: **Magic Link** aur **Confirm signup**.
+Dono mein:
+- **Subject:** `Chess Coach का लॉगिन कोड`
+- **Body** (pura purana text hata kar ye daaliye):
+
+```html
+<h2>Chess Coach</h2>
+<p>आपका लॉगिन कोड: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+<p>ये कोड ऐप में डालिए। कोड किसी को न बताएँ।</p>
+<p>Your login code: <strong>{{ .Token }}</strong></p>
+```
+
+**Save** dabaiye. Phir **Authentication → Sign In / Providers → Email** mein dekhiye ki **Email OTP Length** `6` ho.
+
+## 4. Sabko email jaaye (Brevo, muft)
+
+Supabase ka apna mailer sirf aapki team ke email par, aur ghante mein 2-3 email hi bhejta hai. Asli users ke liye muft **Brevo** jodiye (300 email roz, muft):
+
+1. https://www.brevo.com par muft account banaiye.
+2. Brevo mein **Senders, Domains & Dedicated IPs → Senders** mein apna email verify kariye (jis email se bhejna hai).
+3. **SMTP & API → SMTP** tab: wahan **Login** aur ek **SMTP key** banegi (key secret hai).
+4. Supabase → **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
+   - Sender email: Brevo mein verify kiya hua email
+   - Sender name: `Chess Coach`
+   - Host: `smtp-relay.brevo.com`
+   - Port: `587`
+   - Username: Brevo ka SMTP **Login**
+   - Password: Brevo ki **SMTP key**
+   - **Save**.
+5. Supabase → **Authentication → Rate Limits** mein "emails per hour" thoda badha dijiye (jaise 30).
+
+## 5. Website ko project se jodna (GitHub variables)
+
+Ye do cheezein public hain (secret nahi), security rules unhe surakshit rakhte hain.
+
+GitHub → repo `maheshsharma4381/chess` → **Settings → Secrets and variables → Actions → Variables** tab → **New repository variable**:
+
+| Name | Value |
+|---|---|
+| `SUPABASE_URL` | `https://qmfcfxejneqoafiagqsm.supabase.co` |
+| `SUPABASE_ANON_KEY` | Supabase → **Settings → API Keys → Legacy API Keys → anon (public) → Copy** |
+
+Agli baar main par push hone par website in se build hogi aur "लॉगिन करें" dikhne lagega.
+
+**Android app ke liye:** project folder mein `.env.local` naam ki file banaiye (ye git mein nahi jaati), usme do lines:
+
+```
+VITE_SUPABASE_URL=https://qmfcfxejneqoafiagqsm.supabase.co
+VITE_SUPABASE_ANON_KEY=<wahi anon key>
+```
+
+phir `npm run android`.
+
+---
+
+## Jaanch (sab hone ke baad)
+
+1. Website kholiye → मैं → लॉगिन करें → 18+ tick → "ईमेल पर कोड भेजें" → email mein aaya code daaliye.
+2. Kuch khel kar doosre browser mein usi email se login kariye: progress wapas aani chahiye.
+3. Ek class banaiye, invite link doosre browser mein kholkar judiye, homework dijiye.
+4. Google se login bhi ek baar try kariye.
+
+Koi step atke to screenshot bhej dijiye.

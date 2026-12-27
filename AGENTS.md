@@ -22,11 +22,11 @@ The owner is not a programmer. Explain in simple Hinglish, without jargon. Give 
 - Put engine calls outside the `Engine` interface, or voice calls outside `Voice` and `Listener`.
 - Show anything except the board on the board screen, apart from what PRD 6.3 allows.
 - Let the coach state a reason that was not computed. If no fact is found, say so.
-- Collect a child's name, phone, email or voice. Phases 1 to 4 store data only on the device.
+- Collect a child's name, phone, email or voice. Data leaves the device only for a profile whose logged-in adult (18+) chose to save it online, and live board data only while that profile is in a class.
 - Commit secrets.
 
 ## Stack
-Vite, React, TypeScript (strict), Vitest, Playwright, Capacitor for Android, Supabase from Phase 5 only.
+Vite, React, TypeScript (strict), Vitest, Playwright, Capacitor for Android, Supabase for the adult login, online save and the coach's class (behind the `Cloud` interface in `src/cloud/`; spec `docs/superpowers/specs/2026-12-27-login-coach-design.md`). The rest of Phase 5 (parent consent for children, student codes, AI) is still later.
 
 ## Language
 All interface and coach text goes in `src/content/i18n/`. Spoken Hindi is in Devanagari, simple and polite (आप). At most two sentences at a time.

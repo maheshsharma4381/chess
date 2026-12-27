@@ -241,8 +241,14 @@ Profile is short, on one page. At the top: the avatar, the name, the level with 
 - which part is how strong
 - the report for parents
 - the profiles on this phone
+- the account card: log in, what is saved online, the class, and the coach's own classes (6.12)
 
 Settings is last. The parents' report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. Next to it, "Send to your coach" makes the weekly coach card: the week's numbers, ratings, parts, the week's repeated mistake and lessons done, with no name. It goes as a WhatsApp link that adds the student to the coach's "My class" page in the coach's browser (web version on GitHub Pages; spec `docs/superpowers/specs/2026-12-27-coach-card-design.md`). The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
+
+### 6.12 Login and the coach's class
+Spec: `docs/superpowers/specs/2026-12-27-login-coach-design.md`. Login is for adults only: a tick "मैं 18 साल या उससे बड़ा/बड़ी हूँ।" (self-declared) unlocks "Google से लॉगिन" and "ईमेल पर कोड भेजें" (a 6-digit code). The login box says what is saved: progress, and the email for login only; never the voice; delete everything at any time. Only a profile the adult chose is saved online; newest copy wins between phones.
+
+A coach (any logged-in adult) makes up to 3 classes, each with a 5-character code and a WhatsApp invite link (`#join=CODE`). A student's adult logs in, picks the profile and joins. The coach sees each student's nickname, ratings, 7 days of activity, weak part, last 5 games and homework, from a small summary row, never the saved state. The coach gives homework (a lesson, puzzles of a theme, or a coach game; due tomorrow, Friday or next week), sees who finished, and can send one reminder. While a student in a class plays with the app in front, the coach can watch the board live, read-only; a game against a friend on the same phone shows only "दोस्त से गेम". The student can leave the class; the coach can remove a student.
 
 ### 6.9 Settings
 Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
@@ -489,7 +495,7 @@ Ten games from before 1930, moves from two independent sources that agree, repla
 ## 11. Data
 
 ### 11.1 Local (Phases 1 to 4)
-Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game, and the last 20 finished games with the child's first attempts and, once reviewed, their analysis (per profile; deleted with the profile). See `prototype/site/store.js`. No name, no account, nothing leaves the device.
+Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game, and the last 20 finished games with the child's first attempts and, once reviewed, their analysis (per profile; deleted with the profile). See `prototype/site/store.js`. No name and no account are needed, and nothing leaves the device unless a logged-in adult saves the profile online (11.3).
 
 ### 11.2 Supabase (Phase 5)
 
@@ -511,12 +517,17 @@ Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill co
 - Sync rule: best star wins, latest `updated_at` wins for the rest, day log takes the larger value.
 - The free plan pauses a project after a week without activity and has a 500 MB database. Move to a paid plan before the pilot.
 
+### 11.3 Supabase for the login and the class (built ahead of Phase 5)
+
+Tables `consents`, `profiles` (the whole saved state, owner only), `classes`, `members`, `student_stats` (the summary the coach reads), `homework`, `homework_progress`, `nudges`, with row-level security on each, in `supabase/migrations/0001_cloud.sql`. Tests: `supabase/tests/rls.sql` (one block that acts as each user and rolls itself back). Live boards use private Realtime channels `live:{profile_id}`: only the profile's owner sends, only the owner of its class receives. "Delete my account" is the Edge Function `delete-account`; every row is deleted with the user. Project: "chess" (`qmfcfxejneqoafiagqsm`, Sydney). The build reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; without them every account screen is hidden. The 11.2 tables for academies stay for Phase 5 and 6.
+
 ## 12. Children and privacy
 
 India's DPDP law treats everyone under 18 as a child and requires verifiable consent from a parent before their personal data is processed, with limits on tracking and a ban on targeted adverts. Rules were notified in November 2025 with about 18 months to comply (mid-May 2027). Educational institutions have limited exemptions; do not assume this app has one. The owner must get legal advice before Phase 5 goes live.
 
 Build for it from the start:
 - Phases 1 to 4 collect no personal data and need no account.
+- The optional login (6.12) is for adults only (18+, self-declared). The only email is the adult's, for login. The coach sees the profile's nickname, which the adult can change. Live board data is sent only while the profile is in a class and the app is in front; nothing live is kept. A lawyer should read the privacy notice before the app goes to academies.
 - No advert, analytics or tracking SDK. Crash reports only if they carry no personal data and the owner approves.
 - Phase 5: a parent signs in and gives consent before the child's row becomes active. The parent adds the child; the child then uses a code. A parent can see, export and delete the data, and withdraw consent.
 - AI answers need the Pro plan and a separate yes from the parent (`ai_allowed`). Without it the child gets the full app with template answers.
@@ -568,7 +579,7 @@ Each phase ends with a demo to the owner, passing tests, and a short note of wha
 
 > **Stop here and sell.** The owner demonstrates it to 10 academies on his own phone. Quote ₹299 for Pro and ₹99 for Basic every time, and write down each reaction. Continue only if at least 3 pay an advance, which counts towards their first month. If most refuse the price, change the plan before building Phase 5. Say clearly that open questions are coming in the pilot.
 
-**Phase 5, AI and consent.** Supabase, parent sign-in and consent, student codes, sync, AI function with checks and limits, examples, the blind test of three models. Accept: the gate in 8.7; row-level security tests; consent, refusal, withdrawal and deletion work end to end; limits and the spending stop are tested; the key is not in the client; legal review done.
+**Phase 5, AI and consent.** (The adult login, online save and the coach's class with homework and live boards were built ahead of this phase, 6.12 and 11.3.) Supabase, parent sign-in and consent, student codes, sync, AI function with checks and limits, examples, the blind test of three models. Accept: the gate in 8.7; row-level security tests; consent, refusal, withdrawal and deletion work end to end; limits and the spending stop are tested; the key is not in the client; legal review done.
 
 **Pilot.** 2 or 3 academies, 4 weeks, told in writing that it is a test version. Measure answers used per student and the real AI bill, and recalculate 4A. Then decide: launch with AI, or without it.
 

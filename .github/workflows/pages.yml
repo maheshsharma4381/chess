@@ -26,7 +26,12 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      # The login and class screens appear only when these are set (repository variables; public, row-level security
+      # guards the data). Without them the build hides every account screen. CI never sets them: tests use the fake.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
   deploy:
