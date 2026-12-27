@@ -10,6 +10,7 @@ import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
 import { finishLesson, finishGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
 import { addGame, newGameId } from '../core/games.ts';
+import { tally } from '../core/homework.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
 import { RUSH, rushStart, rushTarget, pickRush, endRush } from '../core/rush.ts';
@@ -582,6 +583,7 @@ export class Session {
   private async complete() {
     this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
     const id = this.run, old = this.S.done[this.opts.id!] ?? 0, stars = finishLesson(this.S, this.opts.id!, this.slips);
+    tally(this.S).lessonAt[this.opts.id!] = Date.now();
     this.S.xp += XP.star * Math.max(0, stars - old); this.d.save();
     const text = this.lesson!.text[this.lang].win;
     const w = this.say(text);
@@ -602,6 +604,7 @@ export class Session {
       // Counted at once: leaving before the result screen must not lose a result, and take-back must not replay it.
       this.ended = true;
       finishGame(this.S);
+      tally(this.S).coachGames++;
       this.S.xp += XP.game + (won ? XP.win : 0);
       this.noteStrength();
       if (this.rated) {
@@ -684,7 +687,7 @@ export class Session {
     st.rating = Math.max(400, Math.round(st.rating + 32 * ((solved ? 1 : 0) - expect)));
     st.tried++; if (solved) st.solved++;
     st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
-    countPuzzle(this.S, today(), solved); if (solved) this.S.xp += XP.puzzle; this.d.save();
+    countPuzzle(this.S, today(), solved); if (solved) { this.S.xp += XP.puzzle; this.solvedTheme(p.theme); } this.d.save();
     if (solved) void this.line('pzSolved');
     await this.wait(1200); if (id !== this.run) return;
     this.close();
@@ -805,7 +808,7 @@ export class Session {
       S.tried++; if (!this.pz.failed) S.solved++;
     }
     if (p.theme !== 'line') S.seen = [...S.seen.filter(x => x !== p.id), p.id].slice(-500);
-    countPuzzle(this.S, today(), !this.pz.failed); if (!this.pz.failed) this.S.xp += XP.puzzle;
+    countPuzzle(this.S, today(), !this.pz.failed); if (!this.pz.failed) { this.S.xp += XP.puzzle; this.solvedTheme(p.theme); }
     this.d.save();
     await this.line(this.pz.failed ? 'pzRight' : 'pzSolved');
     await this.wait(600); if (id !== this.run) return;
@@ -851,9 +854,12 @@ export class Session {
     const p = this.opts.puzzle!, st = this.S.puzzles;
     st.seen = [...st.seen.filter(x => x !== p.id), p.id].slice(-500);
     countPuzzle(this.S, today(), solved);
-    if (solved) { this.rs!.score++; this.S.xp += XP.rush; }
+    if (solved) { this.rs!.score++; this.S.xp += XP.rush; this.solvedTheme(p.theme); }
     this.d.save();
   }
+
+  /** Counted for the coach's homework (spec 2026-12-27 login and coach). */
+  private solvedTheme(theme: string) { const th = tally(this.S).theme; th[theme] = (th[theme] ?? 0) + 1; }
 
   private async rushMove(m: Move, fen0: string, id: number) {
     const p = this.opts.puzzle!, want = p.moves[this.pz.step]!, r = this.rs!;

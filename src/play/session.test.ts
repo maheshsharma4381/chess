@@ -1447,3 +1447,30 @@ describe('fun games: free capture and bosses', () => {
     expect(said.at(-1)).toBe(t('hi', 'coach.fun.bossFixed'));
   });
 });
+
+describe('tallies for coach homework', () => {
+  test('a solved puzzle counts for its theme', async () => {
+    const st = { ...fresh(), ready: true, greeted: true };
+    const { s } = setup(st);
+    await s.begin({ mode: 'puzzle', puzzle: { id: 'p1', fen: '6k1/5ppp/8/8/8/8/5PPP/r2R2K1 b - - 0 1', moves: ['a1a2', 'd1d8'], rating: 900, theme: 'fork' } });
+    await s.play('d1', 'd8'); await flush();
+    expect(st.tally!.theme.fork).toBe(1);
+  });
+  test('a finished lesson stamps when it was finished', async () => {
+    const { s, state } = setup();
+    await s.begin({ mode: 'learn', id: 'rook' });
+    for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']]) await s.play(a!, b!);
+    await flush();
+    expect(state.tally!.lessonAt.rook).toBeGreaterThan(0);
+  });
+  test('a finished game against the coach counts; a boss does not', async () => {
+    const a = setup({ ...fresh(), ready: true, greeted: true });
+    await a.s.begin({ mode: 'free', fen: '7k/8/6K1/8/8/8/8/3Q4 w - - 0 1', side: 'w' });
+    await a.s.play('d1', 'd8'); await flush();
+    expect(a.state.tally!.coachGames).toBe(1);
+    const b = setup();
+    await b.s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'basics' }, fen: '7k/8/6K1/8/8/8/8/3Q4 w - - 0 1' });
+    await b.s.play('d1', 'd8'); await flush();
+    expect(b.state.tally?.coachGames ?? 0).toBe(0);
+  });
+});

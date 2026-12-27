@@ -132,7 +132,15 @@ export interface AppState extends Settings {
   kept?: number;
   /** The games of खेल का मैदान (spec 2026-12-27 fun games). */
   fun?: FunState;
+  /** Counts the coach's homework is measured against (spec 2026-12-27 login and coach): puzzles solved per theme,
+   * when each lesson was last finished, and finished games against the coach. Made on first use. */
+  tally?: Tally;
+  /** Where each coach homework started from, by homework id: taken once, the first time it is seen. */
+  hwBase?: Record<string, HwBase>;
 }
+
+export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }
+export interface HwBase { at: number; solved: number; games: number }
 
 /** Best results in the games: star-hunt levels ("stars:n:3" -> stars), the highest pawn-race level won, the best capture score,
  * the best save-the-king stars, and the day each boss was first won. */
