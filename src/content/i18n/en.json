@@ -306,7 +306,28 @@
       "kingRight": "Right!",
       "kingOther": "That saves it too, but this time, {way}.",
       "kingDone": "The king was saved all ten times!",
-      "ways": { "move": "move the king", "block": "block the check", "capture": "take the checking piece" }
+      "ways": { "move": "move the king", "block": "block the check", "capture": "take the checking piece" },
+      "captureStart": "You have one minute. Each time, take the piece that is free.",
+      "captureWrong": "Not that one. The arrow shows the right move.",
+      "captureEnd": "Time is up. You took {n} pieces.",
+      "bossStart": {
+        "basics": "Boss: checkmate with king and queen in 15 moves. Win it for a badge.",
+        "opening": "Boss: in ten moves, bring out both knights and both bishops and castle, without losing material. Win it for a badge.",
+        "middlegame": "Boss: three puzzles, not one mistake. Win it for a badge.",
+        "endgame": "Boss: checkmate with king and rook in 25 moves. Win it for a badge."
+      },
+      "bossWin": "You beat the boss! This badge is yours.",
+      "bossLose": {
+        "moves": "The moves ran out. Try again.",
+        "piece": "The piece is gone, so mate is no longer possible. Try again.",
+        "stalemate": "That is stalemate, a draw. Try again.",
+        "over": "The game is over. Try again.",
+        "develop": "Ten moves are done, but not every knight and bishop came out. Try again.",
+        "castle": "Ten moves are done, but you have not castled. Try again.",
+        "material": "Ten moves are done, but you have less material. Try again.",
+        "wrong": "That move was not right. Try again."
+      },
+      "bossFixed": "A boss does not get easier or harder. Do your best!"
     },
     "hello": "Hello, I am your chess coach, a computer program. Let's begin.",
     "computer": "I am a computer program that plays and teaches chess. I can make mistakes too.",

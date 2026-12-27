@@ -1292,3 +1292,108 @@ describe('fun games', () => {
     expect(results[1]!.kind === 'lesson' && results[1]!.newCard).toBeFalsy();
   });
 });
+
+describe('fun games: free capture and bosses', () => {
+  const CFEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 0 1';
+  const cap = (id: string, moves = 'a7a6 f3e5') => ({ id, fen: CFEN, moves: moves.split(' '), rating: 800, theme: 'hangingPiece' });
+  const clock = () => { const fns: (() => void)[] = []; return { fns, setTimer: (f: () => void) => { fns.push(f); return () => {}; } }; };
+  /** An engine whose answer, for black, is the next move of a fixed list. */
+  const listEngine = (moves: string[]): Engine & { calls: string[] } => {
+    const calls: string[] = []; let i = 0;
+    return { calls, async analyse(fen) { calls.push(fen); return [{ cp: 0, pv: [moves[i++] ?? new Chess(fen).moves({ verbose: true })[0]!.lan] }]; }, stop() {} };
+  };
+
+  test('free capture: a right capture scores; at the end of the clock the best is kept', async () => {
+    const c = clock();
+    const { s, results, state } = setup(undefined, fakeEngine(), { setTimer: c.setTimer });
+    await s.begin({ mode: 'mini', mini: { game: 'capture' }, pool: [cap('a')] });
+    expect(s.canHint).toBe(false);
+    expect(s.canUndo).toBe(false);
+    expect(s.rushInfo).toBeNull();
+    await s.play('f3', 'e5');
+    await flush();
+    expect(s.gameBar).toMatchObject({ game: 'capture', score: 1 });
+    c.fns[0]!();
+    await flush(); await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'capture', score: 1, best: 1, stars: 0 });
+    expect(state.fun!.capture).toBe(1);
+    expect(state.puzzles.solved).toBe(0);
+  });
+
+  test('leaving a capture round stops its clock: no result comes later', async () => {
+    const c = clock();
+    const { s, results } = setup(undefined, fakeEngine(), { setTimer: c.setTimer });
+    await s.begin({ mode: 'mini', mini: { game: 'capture' }, pool: [cap('a')] });
+    s.stop();
+    c.fns[0]!();
+    await flush();
+    expect(results.length).toBe(0);
+  });
+
+  test('basics boss: mate wins the badge, and the boss is not a real game', async () => {
+    const { s, results, state } = setup();
+    const before = JSON.stringify({ r: state.rating, w: state.wins, g: state.games });
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'basics' }, fen: '7k/8/6K1/8/8/8/8/3Q4 w - - 0 1' });
+    expect(s.canUndo).toBe(false);
+    expect(s.gameBar).toMatchObject({ game: 'boss', stage: 'basics', left: 15 });
+    await s.play('d1', 'd8');
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'boss', stage: 'basics', won: true, stars: 3, newCard: 'boss:basics' });
+    expect(state.badges.boss_basics).toBeDefined();
+    expect(JSON.stringify({ r: state.rating, w: state.wins, g: state.games })).toBe(before);
+  });
+
+  test('basics boss: the move limit ends it', async () => {
+    const { s, results } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'basics' }, fen: '7k/8/8/8/8/8/8/KQ6 w - - 0 1' });
+    for (let k = 0; k < 15 && !results.length; k++) {
+      const [a, b] = k % 2 ? ['a2', 'b1'] : ['b1', 'a2'];
+      await s.play(a!, b!); await flush();
+    }
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'boss', won: false, why: 'moves' });
+  });
+
+  test('a boss does not stop on a slip: a lost queen ends it, with no take back', async () => {
+    const { s, results } = setup(undefined, fakeEngine({ '8/8/8/8/8/5k2/4Q3': [{ cp: 900, pv: ['f3e2'] }] }));
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'basics' }, fen: '8/8/8/8/8/5k2/8/K2Q4 w - - 0 1' });
+    await s.play('d1', 'e2');
+    await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'boss', won: false, why: 'piece' });
+    expect(s.fen.split(' ')[0]).toBe('8/8/8/8/8/8/4k3/K7');
+  });
+
+  const develop = ['g1f3', 'b1c3', 'e2e4', 'f1c4', 'd2d3', 'c1e3', 'e1g1', 'a2a3', 'h2h3', 'f1e1'];
+  const black = ['a7a6', 'h7h6', 'a6a5', 'h6h5', 'b7b6', 'g7g6', 'b6b5', 'g6g5', 'c7c6', 'f7f6'];
+  test('opening boss: four pieces out, castled and even material by move 10 wins', async () => {
+    const { s, results } = setup(undefined, listEngine(black));
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'opening' } });
+    for (const u of develop) { await s.play(u.slice(0, 2), u.slice(2, 4)); await flush(); }
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'boss', stage: 'opening', won: true });
+  });
+  test('opening boss: without castling it is lost, and the coach says why', async () => {
+    const { s, results, said } = setup(undefined, listEngine(black));
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'opening' } });
+    for (const u of develop.map(x => (x === 'e1g1' ? 'h1g1' : x === 'f1e1' ? 'g1h1' : x))) { await s.play(u.slice(0, 2), u.slice(2, 4)); await flush(); }
+    expect(results[0]).toMatchObject({ won: false, why: 'castle' });
+    expect(said.join(' ')).toContain(t('hi', 'coach.fun.bossLose.castle'));
+  });
+
+  test('middlegame boss: one wrong move ends it', async () => {
+    const { s, results } = setup();
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'middlegame' }, pool: [cap('a'), cap('b'), cap('c')] });
+    expect(s.gameBar).toMatchObject({ game: 'boss', stage: 'middlegame', left: null, i: 1, total: 3 });
+    await s.play('f3', 'e5'); await flush();
+    expect(s.gameBar).toMatchObject({ i: 2 });
+    await s.play('d2', 'd3'); await flush();
+    expect(results[0]).toMatchObject({ kind: 'mini', game: 'boss', won: false, why: 'wrong' });
+  });
+
+  test('easier or harder does not change a boss', async () => {
+    const { s, state, said } = setup(undefined, listEngine(black));
+    await s.begin({ mode: 'mini', mini: { game: 'boss', stage: 'opening' } });
+    const lvl = state.level;
+    await s.hear('आसान करो');
+    expect(state.level).toBe(lvl);
+    expect(said.at(-1)).toBe(t('hi', 'coach.fun.bossFixed'));
+  });
+});
