@@ -110,6 +110,15 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
       if (read().passwords[e] !== password) throw new Error('bad login');
       return login(e);
     },
+    async changePassword(current, next) {
+      const e = user().email, db = read();
+      if (db.passwords[e] !== current) throw new Error('bad login');
+      if (next.length < MIN_PASSWORD) throw new Error('weak');
+      if (next === current) throw new Error('same');
+      db.passwords[e] = next; write(db);
+    },
+    // The pretend server has no other phones: only the account and the internet are checked.
+    async signOutOthers() { user(); },
     async acceptTerms(version) {
       const u = user(), db = read();
       if (db.consents.some(c => c.user === u.id && c.kind === 'adult_terms' && c.version === version)) return;

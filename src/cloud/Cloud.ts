@@ -27,6 +27,11 @@ export interface Cloud {
   signUp(email: string, password: string): Promise<Account | null>;
   /** Error 'bad login' for a wrong email or password. */
   signIn(email: string, password: string): Promise<Account>;
+  /** Checks the current password by logging in again, then sets the new one.
+   * Errors: 'bad login' (current is wrong), 'weak', 'same' (the new one is the old one). */
+  changePassword(current: string, next: string): Promise<void>;
+  /** Logs out every other phone and browser of this account; this one stays in. Throws offline, and nothing changes. */
+  signOutOthers(): Promise<void>;
   acceptTerms(version: number): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;

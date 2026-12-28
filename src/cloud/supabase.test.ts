@@ -32,6 +32,7 @@ function stub() {
       signOut: vi.fn(async () => ({ error: null })),
       signUp: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
       signInWithPassword: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
+      updateUser: vi.fn(async () => ({ data: { user: null }, error: null as unknown })),
     },
     rpc: vi.fn(async () => ({ data: [{ id: 'c1', name: 'Tigers', coach_name: 'Ravi', code: 'ABCDE' }], error: null })),
     from: vi.fn((t: string) => (tables[t] ??= query({ data: [], error: null })).q),
@@ -228,4 +229,30 @@ test("the server's password errors come back as taken, weak and bad login; a rig
   await expect(cloud.signIn('a@b.co', 'wrongpass1')).rejects.toThrow('bad login');
   expect(await cloud.signIn(' a@b.co ', 'goodpass1')).toEqual({ id: 'u1', email: 'a@b.co' });
   expect(client.auth.signInWithPassword).toHaveBeenLastCalledWith({ email: 'a@b.co', password: 'goodpass1' });
+});
+
+test('a password change logs in again with the current one first, then sets the new one', async () => {
+  const { client, cloud } = stub();
+  client.auth.signInWithPassword
+    .mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'Invalid login credentials', code: 'invalid_credentials' } })
+    .mockResolvedValue({ data: { user: ME, session: {} }, error: null } as never);
+  await expect(cloud.changePassword('wrongpass1', 'newpass12')).rejects.toThrow('bad login');
+  expect(client.auth.updateUser).not.toHaveBeenCalled();
+  await cloud.changePassword('goodpass1', 'newpass12');
+  expect(client.auth.signInWithPassword).toHaveBeenLastCalledWith({ email: 'a@b.co', password: 'goodpass1' });
+  expect(client.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass12' });
+  client.auth.updateUser
+    .mockResolvedValueOnce({ data: { user: null }, error: { message: 'same', code: 'same_password' } })
+    .mockResolvedValueOnce({ data: { user: null }, error: { message: 'weak', code: 'weak_password' } });
+  await expect(cloud.changePassword('goodpass1', 'goodpass1')).rejects.toThrow('same');
+  await expect(cloud.changePassword('goodpass1', 'x')).rejects.toThrow('weak');
+});
+
+test('logging out the other phones asks the server for scope others, and an error leaves this login as it is', async () => {
+  const { client, cloud } = stub();
+  await cloud.signOutOthers();
+  expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
+  client.auth.signOut.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } } as never);
+  await expect(cloud.signOutOthers()).rejects.toThrow();
+  expect(cloud.account()).toEqual(ME);
 });

@@ -49,7 +49,7 @@ test('while email codes are off: a new account by email and password, then the s
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toHaveCount(0);
-  await expect(page.getByText('पासवर्ड संभालकर रखिए। अभी इसे बदलने की सुविधा नहीं है।')).toBeVisible();
+  await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await noOverflow(page);
 
   // A new account: too short a password says so, before anything is sent.
@@ -156,7 +156,8 @@ test('log in with Google and by email code, log out, delete', async ({ page }) =
   // The profile is still the Google account's: it is not saved to this one.
   expect((await profileList(page))[0]!.owner).toBe('u:google@test.local');
 
-  // Delete asks once, then the card is back and the profile is a plain local one.
+  // Delete (on मेरा खाता) asks once, then the card is back and the profile is a plain local one.
+  await page.getByRole('button', { name: 'मेरा खाता', exact: true }).click();
   await page.getByRole('button', { name: 'मेरा खाता और सारा डेटा मिटाइए' }).click();
   await expect(page.getByText(/हमेशा के लिए मिट जाएँगे/)).toBeVisible();
   await page.getByRole('button', { name: 'हाँ, सब मिटाइए' }).click();
@@ -330,9 +331,12 @@ test('with no internet, delete says so and keeps the account; logout still works
   await ready(page);
   await google(page);
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
+  await page.getByRole('button', { name: 'मेरा खाता', exact: true }).click();
   await page.getByRole('button', { name: 'मेरा खाता और सारा डेटा मिटाइए' }).click();
   await page.getByRole('button', { name: 'हाँ, सब मिटाइए' }).click();
   await expect(page.getByText('अभी नहीं हो सका। इंटरनेट देखकर फिर कोशिश कीजिए।')).toBeVisible();
+  await expect(page.getByText('g•••@test.local')).toBeVisible();
+  await tab(page, 'मैं').click();
   await expect(page.getByRole('button', { name: 'लॉगआउट' })).toBeVisible();
   await logoutKeep(page);
 });

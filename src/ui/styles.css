@@ -543,3 +543,10 @@ h1 .live-pill { font-size: 15px }
 .live-board span { background: var(--light); display: block } .live-board span.d { background: var(--dark) }
 .live-board span.last { box-shadow: inset 0 0 0 100px rgba(245, 184, 61, .45) } .live-board i { display: block; width: 100%; height: 100%; background-size: contain }
 .live-facts { display: grid; gap: 2px }
+/* मेरा खाता: one row per profile on this phone (spec 2026-12-28 account page). */
+.acct-profiles { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; justify-self: stretch }
+.card > .login-form { justify-self: stretch }
+.acct-profiles li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px }
+.acct-profiles .who { display: grid; flex: 1 1 140px; min-width: 0 }
+.acct-profiles .who b { overflow-wrap: anywhere }
+.acct-profiles small { color: var(--soft) } .acct-profiles small.acct-ok { color: var(--ok) }

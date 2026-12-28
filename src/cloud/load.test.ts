@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { emailOn, makeLoader } from './load.ts';
+import { emailOn, googleOn, makeLoader } from './load.ts';
 import type { Cloud } from './Cloud.ts';
 
 test('a failed load is not kept: it rejects, the next call tries again, and a loaded cloud is kept', async () => {
@@ -27,4 +27,14 @@ test('login by email code shows only when the build turns it on, and the e2e fak
   expect(emailOn(store({}), '1')).toBe(true);
   expect(emailOn(store({ 'cloud-fake': '1' }), undefined)).toBe(true);
   expect(emailOn(store({ 'cloud-fake': '1', 'cloud-fake-noemail': '1' }), '1')).toBe(false);
+});
+
+test('Google login shows only when the build turns it on, and the e2e fake keeps it unless told not to', () => {
+  const store = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
+  expect(googleOn(store({}), undefined)).toBe(false);
+  expect(googleOn(store({}), '1')).toBe(true);
+  expect(googleOn(store({ 'cloud-fake': '1' }), undefined)).toBe(true);
+  expect(googleOn(store({ 'cloud-fake': '1', 'cloud-fake-nogoogle': '1' }), '1')).toBe(false);
+  // Each way has its own switch.
+  expect(googleOn(store({ 'cloud-fake': '1', 'cloud-fake-noemail': '1' }), undefined)).toBe(true);
 });

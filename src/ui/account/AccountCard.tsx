@@ -8,8 +8,8 @@ export const maskEmail = (e: string) => { const at = e.indexOf('@'); return at <
 
 export function AccountCard() {
   const { tr, lang, go, me, profiles } = useApp();
-  const { cloud, account, saveState, savedAt, note, setNote, linkCurrent, logout, deleteAll, klass, mine, refresh } = useCloud();
-  const [ask, setAsk] = useState<null | 'logout' | 'delete' | 'leave'>(null);
+  const { cloud, account, saveState, savedAt, note, setNote, linkCurrent, logout, klass, mine, refresh } = useCloud();
+  const [ask, setAsk] = useState<null | 'logout' | 'leave'>(null);
   const [busy, setBusy] = useState(false);
   if (!cloud) return null;
   const run = async (f: () => Promise<void>, done: string) => { setBusy(true); try { await f(); setAsk(null); setNote(done ? tr(done) : ''); } catch { setAsk(null); setNote(tr('ui.account.netFail')); /* nothing changed; the card still shows the account */ } finally { setBusy(false); } };
@@ -58,17 +58,10 @@ export function AccountCard() {
           <button disabled={busy} onClick={() => void run(() => logout(false), 'ui.account.loggedOut')}>{tr('ui.account.drop')}</button>
         </div>
       </div>}
-      {ask === 'delete' && <div className="acct-ask" role="alertdialog" aria-labelledby="acct-q">
-        <p id="acct-q">{tr('ui.account.deleteQ')}</p>
-        <div className="row">
-          <button className="red" disabled={busy} onClick={() => void run(deleteAll, 'ui.account.deleted')}>{tr('ui.account.deleteY')}</button>
-          <button disabled={busy} onClick={() => setAsk(null)}>{tr('ui.account.cancel')}</button>
-        </div>
-      </div>}
       {!ask && <div className="acct-links">
+        <button className="link" onClick={() => go('account')}>{tr('ui.account.manage')}</button>
         <button className="link" onClick={() => go('class-menu')}>{tr('ui.klass2.menuTitle')}</button>
         <button className="link" onClick={() => setAsk('logout')}>{tr('ui.account.logout')}</button>
-        <button className="link coral" onClick={() => setAsk('delete')}>{tr('ui.account.delete')}</button>
       </div>}
     </section>
   );

@@ -16,7 +16,13 @@ Jab tak mail (step 4) nahi laga, website par email-code ki jagah **email aur pas
 - **Authentication → Sign In / Providers → User Signups → Confirm email** band (warna naya khata confirm ke email ka intezaar karega, jo mail ke bina nahi pahunchega).
 - **Authentication → Sign In / Providers → Email → Minimum password length** `8` (app bhi 8 se chhota password nahi leta).
 
-Dhyan dein: confirm band hone par email ki jaanch nahi hoti, aur "password bhool gaye" mail ke bina nahi ho sakta. Mail lagne par Confirm email wapas chalu kar sakte hain.
+Dhyan dein: confirm band hone par email ki jaanch nahi hoti, aur "password bhool gaye" mail ke bina nahi ho sakta. Login page par "पासवर्ड भूल गए?" dabane se yahi bataya jaata hai: jis phone par abhi bhi login hain, wahan **मेरा खाता → पासवर्ड बदलिए** se badal lijiye. Mail lagne par Confirm email wapas chalu kar sakte hain.
+
+Login ke baad "मैं" tab ke khate wale dibbe mein **मेरा खाता** page hai. Wahan:
+- password badalna;
+- baaki sab phone aur browser se logout;
+- is phone ke profile kahan save hain, ye dekhna;
+- khata mitana.
 
 ## 1. Google se login (Google client ID)
 
@@ -36,6 +42,7 @@ Dhyan dein: confirm band hone par email ki jaanch nahi hoti, aur "password bhool
 5. Supabase dashboard → chess project → **Authentication → Sign In / Providers → Google**
    - **Enable** on kariye
    - Client ID aur Client secret paste kariye → **Save**.
+6. Google ka button website par tab tak chhupa hai. Upar ka kaam hone ke baad GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `GOOGLE_LOGIN` = `1` jodiye; agli build se "Google से लॉगिन" dikhne lagega. (Android app ke liye `.env.local` mein `VITE_GOOGLE_LOGIN=1`.)
 
 ## 2. Login ke baad wapas kahan aana hai (Redirect URLs) — ho gaya
 

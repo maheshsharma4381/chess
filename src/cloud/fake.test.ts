@@ -49,6 +49,28 @@ describe('the fake cloud keeps the row-level security rules', () => {
     expect(cl.account()).toBeNull();
     expect(await cl.signIn('A@test.local', 'goodpass1')).toEqual(a);
   });
+  it('a password changes only with the right current one, and the new one is the login after', async () => {
+    const st = new Mem(), cl = fakeCloud(st, 'x');
+    await cl.signUp('a@test.local', 'goodpass1');
+    await expect(cl.changePassword('wrongpass1', 'newpass12')).rejects.toThrow('bad login');
+    await expect(cl.changePassword('goodpass1', 'short')).rejects.toThrow('weak');
+    await expect(cl.changePassword('goodpass1', 'goodpass1')).rejects.toThrow('same');
+    await cl.changePassword('goodpass1', 'newpass12');
+    await cl.signOut();
+    await expect(cl.changePassword('newpass12', 'other1234')).rejects.toThrow();
+    await expect(cl.signIn('a@test.local', 'goodpass1')).rejects.toThrow('bad login');
+    expect((await cl.signIn('a@test.local', 'newpass12')).email).toBe('a@test.local');
+  });
+  it('logging out the other phones needs the account and the internet', async () => {
+    const st = new Mem(), cl = fakeCloud(st, 'x');
+    await expect(cl.signOutOthers()).rejects.toThrow();
+    await cl.signUp('a@test.local', 'goodpass1');
+    st.setItem('cloud-fake-down', '1');
+    await expect(cl.signOutOthers()).rejects.toThrow('offline');
+    st.removeItem('cloud-fake-down');
+    await cl.signOutOthers();
+    expect(cl.account()?.email).toBe('a@test.local');
+  });
   it("one account never sees another's profiles", async () => {
     const { coach, student, s } = await two();
     await student.pushProfile(prof('p1', s.id), null);

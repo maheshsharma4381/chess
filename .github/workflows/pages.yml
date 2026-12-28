@@ -34,6 +34,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           # Login by email code, once the server has a mailer (owner setup step 4): set EMAIL_LOGIN to 1.
           VITE_EMAIL_LOGIN: ${{ vars.EMAIL_LOGIN }}
+          # Google login, once its provider is on in Supabase (owner setup step 1): set GOOGLE_LOGIN to 1.
+          VITE_GOOGLE_LOGIN: ${{ vars.GOOGLE_LOGIN }}
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
   deploy:

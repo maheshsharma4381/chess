@@ -8,7 +8,7 @@ import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
 import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
-import { emailLogin } from '../../cloud/load.ts';
+import { emailLogin, googleLogin } from '../../cloud/load.ts';
 import { MIN_PASSWORD } from '../../cloud/Cloud.ts';
 
 /** The password errors the Cloud names, and what the login says for each. */
@@ -48,6 +48,8 @@ export function Login() {
   const [showPw, setShowPw] = useState(false);
   // The server wants the new account's email confirmed before it logs in.
   const [mailed, setMailed] = useState('');
+  // "पासवर्ड भूल गए?" was asked: the honest answer, since a reset by email needs the mailer.
+  const [forgot, setForgot] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -116,6 +118,8 @@ export function Login() {
   });
   // Codes by email wait for the server's mailer (owner setup step 4): until then, email and password.
   const withEmail = emailLogin();
+  // Google waits for its provider on the server (owner setup step 1): a button that leads to an error page is worse than none.
+  const withGoogle = googleLogin();
   const byPassword = () => {
     const e = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(e)) { setErr(tr('ui.account.badEmail')); return; }
@@ -133,7 +137,7 @@ export function Login() {
       await finish();
     });
   };
-  const flip = () => { setMode(m => m === 'new' ? 'in' : 'new'); setErr(''); setMailed(''); };
+  const flip = () => { setMode(m => m === 'new' ? 'in' : 'new'); setErr(''); setMailed(''); setForgot(false); };
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
     <Page here="login">
@@ -150,8 +154,10 @@ export function Login() {
           <span>{tr('ui.account.adult')}</span>
         </label>
         {coach && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
-        <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
-        <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+        {withGoogle && <>
+          <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
+          <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+        </>}
         {!withEmail ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); byPassword(); }}>
             {mailed && <p role="status">{tr('ui.account.checkMail', { email: mailed })}</p>}
@@ -162,6 +168,8 @@ export function Login() {
             {mode === 'new' && <p className="hint">{tr('ui.account.pwHint')}</p>}
             <label className="tick"><input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /><span>{tr('ui.account.showPw')}</span></label>
             <button className="main" disabled={!adult || busy || !email.trim() || !pw}>{tr(mode === 'new' ? 'ui.account.create' : 'ui.account.verify')}</button>
+            {mode === 'in' && <button type="button" className="plain" onClick={() => setForgot(true)}>{tr('ui.account.forgot')}</button>}
+            {mode === 'in' && forgot && <p className="hint" role="status">{tr('ui.account.forgotN')}</p>}
             <button type="button" className="plain" disabled={busy} onClick={flip}>{tr(mode === 'new' ? 'ui.account.haveAccount' : 'ui.account.newAccount')}</button>
             <p className="hint">{tr('ui.account.pwKeep')}</p>
           </form>

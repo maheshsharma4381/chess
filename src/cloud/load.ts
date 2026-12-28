@@ -12,13 +12,19 @@ export function makeLoader(pick: () => Promise<Cloud | null>): () => Promise<Clo
   };
 }
 
-/** Login by email code needs a mailer set up on the server, so the build turns it on (VITE_EMAIL_LOGIN=1); the e2e fake has it unless told not to. */
-export function emailOn(store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined): boolean {
-  if (store?.getItem('cloud-fake') === '1') return store.getItem('cloud-fake-noemail') !== '1';
+/** A way in that needs the server set up first, so the build turns it on with its flag ('1'); the e2e fake has it unless
+ * told not to (`cloud-fake-no<way>`). */
+function wayOn(way: 'email' | 'google', store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined): boolean {
+  if (store?.getItem('cloud-fake') === '1') return store.getItem('cloud-fake-no' + way) !== '1';
   return flag === '1';
 }
+/** Login by email code needs a mailer on the server (owner setup step 4): VITE_EMAIL_LOGIN=1. */
+export const emailOn = (store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined) => wayOn('email', store, flag);
+/** Google login needs the Google provider on the server (owner setup step 1): VITE_GOOGLE_LOGIN=1. */
+export const googleOn = (store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined) => wayOn('google', store, flag);
 
 export const emailLogin = () => emailOn(globalThis.localStorage, import.meta.env.VITE_EMAIL_LOGIN as string | undefined);
+export const googleLogin = () => googleOn(globalThis.localStorage, import.meta.env.VITE_GOOGLE_LOGIN as string | undefined);
 
 export const loadCloud = makeLoader(async () => {
   // e2e turns the fake on, the same way it fakes the voice.

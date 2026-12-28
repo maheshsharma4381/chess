@@ -41,6 +41,7 @@ const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m
 // The account screens (spec 2026-12-27 login and coach): only people who log in load them.
 const offline = () => ({ default: Offline });
 const Login = lazy(() => import('./account/Login.tsx').then(m => ({ default: m.Login }), offline));
+const AccountPage = lazy(() => import('./account/AccountPage.tsx').then(m => ({ default: m.AccountPage }), offline));
 const ClassMenu = lazy(() => import('./account/ClassMenu.tsx').then(m => ({ default: m.ClassMenu }), offline));
 const NewClass = lazy(() => import('./account/NewClass.tsx').then(m => ({ default: m.NewClass }), offline));
 const Join = lazy(() => import('./account/Join.tsx').then(m => ({ default: m.Join }), offline));
@@ -48,7 +49,7 @@ const StudentView = lazy(() => import('./account/StudentView.tsx').then(m => ({ 
 const LiveView = lazy(() => import('./account/LiveView.tsx').then(m => ({ default: m.LiveView }), offline));
 const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live'];
 const readHash = (): Route => {
   // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
   if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
@@ -323,7 +324,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView }[route];
   return (
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

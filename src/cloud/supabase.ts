@@ -28,8 +28,8 @@ async function ok(p: PromiseLike<{ data?: unknown; error: { message: string } | 
   return data;
 }
 /** The server's sign-up and password errors, by code, as the Cloud contract names them. */
-const AUTH_ERRORS: Record<string, string> = { user_already_exists: 'taken', email_exists: 'taken', weak_password: 'weak', invalid_credentials: 'bad login' };
-async function auth(p: PromiseLike<{ data: { user: User | null; session: unknown }; error: { message: string; code?: string } | null }>) {
+const AUTH_ERRORS: Record<string, string> = { user_already_exists: 'taken', email_exists: 'taken', weak_password: 'weak', invalid_credentials: 'bad login', same_password: 'same' };
+async function auth(p: PromiseLike<{ data: { user: User | null; session?: unknown }; error: { message: string; code?: string } | null }>) {
   const { data, error } = await p;
   if (error) throw new Error(AUTH_ERRORS[error.code ?? ''] ?? error.message);
   return data;
@@ -134,6 +134,16 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
       if (!a) throw new Error('bad login');
       me = a;
       return a;
+    },
+    async changePassword(current, next) {
+      const u = user();
+      // Logging in again proves the current password, and gives the fresh login the server may ask for.
+      await auth(sb.auth.signInWithPassword({ email: u.email, password: current }));
+      await auth(sb.auth.updateUser({ password: next }));
+    },
+    async signOutOthers() {
+      user();
+      await ok(sb.auth.signOut({ scope: 'others' }));
     },
     async acceptTerms(version) {
       user();
