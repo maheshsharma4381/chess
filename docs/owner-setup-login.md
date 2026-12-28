@@ -76,6 +76,7 @@ Supabase ka apna mailer sirf aapki team ke email par, aur ghante mein 2-3 email 
    - Password: Brevo ki **SMTP key**
    - **Save**.
 5. Supabase → **Authentication → Rate Limits** mein "emails per hour" thoda badha dijiye (jaise 30).
+6. Email wala login abhi website par chhupa hai. Mail chalu hone ke baad GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `EMAIL_LOGIN` = `1` jodiye; agli build se "ईमेल पर कोड भेजें" dikhne lagega. (Android app ke liye `.env.local` mein `VITE_EMAIL_LOGIN=1`.)
 
 ## 5. Website ko project se jodna (GitHub variables)
 

@@ -41,6 +41,19 @@ test('no server in the build: no account card', async ({ page }) => {
   await expect(card(page)).toHaveCount(0);
 });
 
+test('while email is not set up, the login offers Google only', async ({ page }) => {
+  await fakeCloud(page);
+  await page.addInitScript(() => { localStorage.setItem('cloud-fake-noemail', '1'); });
+  await ready(page);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toBeVisible();
+  await expect(page.getByLabel('ईमेल')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toHaveCount(0);
+  await expect(page.getByText('आपकी आवाज़ कभी नहीं।')).toBeVisible();
+  await noOverflow(page);
+});
+
 test('log in with Google and by email code, log out, delete', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeCloud(page);

@@ -32,6 +32,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          # Login by email code, once the server has a mailer (owner setup step 4): set EMAIL_LOGIN to 1.
+          VITE_EMAIL_LOGIN: ${{ vars.EMAIL_LOGIN }}
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
   deploy:

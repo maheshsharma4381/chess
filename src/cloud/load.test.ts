@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { makeLoader } from './load.ts';
+import { emailOn, makeLoader } from './load.ts';
 import type { Cloud } from './Cloud.ts';
 
 test('a failed load is not kept: it rejects, the next call tries again, and a loaded cloud is kept', async () => {
@@ -18,4 +18,13 @@ test('no server in the build is an answer, kept like a loaded one', async () => 
   expect(await load()).toBeNull();
   expect(await load()).toBeNull();
   expect(pick).toHaveBeenCalledTimes(1);
+});
+
+test('login by email code shows only when the build turns it on, and the e2e fake keeps it unless told not to', () => {
+  const store = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
+  expect(emailOn(store({}), undefined)).toBe(false);
+  expect(emailOn(store({}), '')).toBe(false);
+  expect(emailOn(store({}), '1')).toBe(true);
+  expect(emailOn(store({ 'cloud-fake': '1' }), undefined)).toBe(true);
+  expect(emailOn(store({ 'cloud-fake': '1', 'cloud-fake-noemail': '1' }), '1')).toBe(false);
 });

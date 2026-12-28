@@ -8,6 +8,7 @@ import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
 import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
+import { emailLogin } from '../../cloud/load.ts';
 
 interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
 
@@ -103,6 +104,8 @@ export function Login() {
     try { await cloud.verifyCode(email.trim(), code.trim()); } catch { clearPending(); setErr(tr('ui.account.badCode')); return; }
     await finish();
   });
+  // Off until the server can send the code (owner setup step 4): only Google then.
+  const withEmail = emailLogin();
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
     <Page here="login">
@@ -120,7 +123,7 @@ export function Login() {
         </label>
         {coach && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
         <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
-        <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+        {withEmail && <><p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
         {!sent ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); send(); }}>
             <label htmlFor="login-email">{tr('ui.account.email')}</label>
@@ -137,7 +140,7 @@ export function Login() {
               <button type="button" className="plain" disabled={busy} onClick={() => { setSent(false); setCode(''); setErr(''); }}>{tr('ui.account.otherEmail')}</button>
             </div>
           </form>
-        )}
+        )}</>}
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
         {err && <p className="err" role="alert">{err}</p>}
         <section className="card what" aria-labelledby="what-h">
