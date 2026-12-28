@@ -9,6 +9,7 @@ import { Session, type Options, type Result } from '../play/session.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { Listener, Voice } from '../voice/voice.ts';
 import { openingName } from '../content/openings.ts';
+import { loadExplorer, replies } from '../content/explorer.ts';
 import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
@@ -24,7 +25,7 @@ import { ResultScreen } from './screens/Result.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Licences, Privacy } from './screens/Info.tsx';
 import { Puzzles } from './screens/Puzzles.tsx';
-import { Openings } from './screens/Openings.tsx';
+import { OpeningsMissing } from './screens/OpeningsMissing.tsx';
 import { ReviewMissing } from './screens/ReviewMissing.tsx';
 import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
@@ -37,6 +38,8 @@ import { Live } from './account/useLive.ts';
 import { Offline } from './screens/Offline.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
+// Openings carry their own data (spec 2026-12-29 opening explorer): loaded only when opened.
+const Openings = lazy(() => import('./screens/Openings.tsx').then(m => ({ default: m.Openings }), () => ({ default: OpeningsMissing })));
 const Review = lazy(() => import('./screens/Review.tsx').then(m => ({ default: m.Review }), () => ({ default: ReviewMissing })));
 // The account screens (spec 2026-12-27 login and coach): only people who log in load them.
 const offline = () => ({ default: Offline });
@@ -134,7 +137,8 @@ export function App({ platform }: { platform: Platform }) {
       setResult(r); go('result');
     },
     leave: () => go('home'),
-    openingName
+    openingName,
+    bookReplies: async (level, sans) => replies(await loadExplorer(level), sans),
   }), [platform, save, go]);
 
   // The session keeps the same state object; after a reset we copy into it.

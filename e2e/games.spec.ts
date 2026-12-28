@@ -69,7 +69,8 @@ test('pawn race: the coach answers a move', async ({ page }) => {
   await page.getByRole('button', { name: /^प्यादों की दौड़/ }).click();
   await expect(page.locator('#lessonbar.gamebar')).toContainText('आपके 3 · कोच के 3');
   await move(page, 'd2', 'd4');
-  await expect.poll(() => page.locator('#board i.bp').evaluateAll(es => es.map(e => (e.parentElement as HTMLElement).dataset.s).join())).not.toBe('c7,d7,e7');
+  // A piece being moved can be off the board for a moment (no parent): that read counts as "not yet", and the poll tries again.
+  await expect.poll(() => page.locator('#board i.bp').evaluateAll(es => es.some(e => !e.parentElement) ? 'c7,d7,e7' : es.map(e => (e.parentElement as HTMLElement).dataset.s).join())).not.toBe('c7,d7,e7');
 });
 
 test('the Games page and the star-hunt board fit a small phone', async ({ page }) => {

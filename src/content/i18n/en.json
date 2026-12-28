@@ -286,7 +286,7 @@
       "endLives": "Three mistakes"
     },
     "op": "Openings",
-    "opN": "Search by name. Move through the line, then learn it with the coach or play from there.",
+    "opN": "Every opening is below, or search by name. At each move, see what real games play next.",
     "opSearch": "Search openings",
     "opPlaceholder": "For example: Sicilian, London, Queen's Gambit",
     "opNone": "No opening found with that name.",
@@ -296,9 +296,9 @@
     "opStart": "Start",
     "opPrev": "Previous move",
     "opNextMove": "Next move",
-    "opEnd": "End"
+    "opEnd": "End", "opLevel": "Count games at this level", "opLv": {"beginner": "Beginner", "club": "Club", "strong": "Strong"}, "opPopular": "Most played", "opAll": "All openings (A–Z)", "opLines": "{n} lines", "opNext": "What people play next", "opReached": "{n} games reached here, level: {lv}", "opNoData": "Real games give no data past this point.", "opVerdict": {"good": "good", "ok": "fine", "weak": "weak"}, "opVerdictN": "Good, fine or weak: checked by the engine.", "opPractice": "Practise with the coach", "opPracticeN": "The coach plays this opening's moves first, then answers like real games. Which colour will you play?", "opAsWhite": "As white", "opAsBlack": "As black", "opLoading": "Loading…", "opFailed": "The openings could not open just now. Check the internet and try again."
   },
-  "coach": {
+  "coach": {"bookShare": ["{share}% of players play {san} here, so I played it too."], "bookEnd": ["The data from real games ends here. From now on I play my own moves."], 
     "fun": {
       "starStart": "Collect every star with the {piece}, in as few moves as you can. You cannot stop on a grey rock.",
       "starHint": "The next star is towards {sq}.",

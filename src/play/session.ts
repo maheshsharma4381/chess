@@ -21,6 +21,7 @@ import { kingRound, wayOf, type KingTask, type Way } from '../core/fun/king.ts';
 import { CAPTURE, captureStars, kingStars } from '../core/fun/capture.ts';
 import { cardsOf, fun, recordBoss, recordCapture, recordKing, recordPawns, recordStars } from '../core/fun/progress.ts';
 import type { Engine } from '../engine/engine.ts';
+import { drawReply, type Level, type Reply } from '../content/explorer.ts';
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; theme: string }
 
@@ -67,6 +68,8 @@ export interface Options {
   mini?: Mini;
   /** Started from the Games page: the board's exit goes back there. */
   from?: 'games';
+  /** Opening practice: the coach answers with real replies at this level while the data lasts (spec 2026-12-29). */
+  practice?: { level: Level; side: Color; line?: string[] };
 }
 
 export interface Moment { fen: string; played: [string, string]; best: [string, string] }
@@ -103,6 +106,8 @@ export interface Deps {
   setTimer?(f: () => void, ms: number): () => void;
   /** Opening name for a position, if known (Phase 3). */
   openingName?(fen: string): string | null;
+  /** The replies played after these moves at this level, with their shares; empty past the data. */
+  bookReplies?(level: Level, sans: string[]): Promise<Reply[]>;
 }
 
 const clean = (s: string) => s.replace(/[+#]/g, '');
@@ -169,6 +174,10 @@ export class Session {
     boss?: { stage: Stage; limit: number | null; used: number; list: Puzzle[]; i: number };
   } = {};
   private named = false;
+  /** Opening practice: the book reply the coach just played, to say how common it is; and whether the book has run out. */
+  private bookNote: Reply | null = null;
+  private bookOut = false;
+  private saidBookEnd = false;
   private helps = 0;
   private rated = false;
   private noHelpGame = false;
@@ -314,6 +323,8 @@ export class Session {
     this.g = fen ? this.load(fen) : new Chess();
     if (o.mode === 'fix' || (o.mode === 'free' && o.fen)) this.side = o.side ?? (this.g.turn() as Color);
     if (o.mode === 'friend') this.side = this.g.turn() as Color;
+    if (o.mode === 'free' && o.practice && !o.fen && !o.resume) this.side = o.practice.side;
+    this.bookNote = null; this.bookOut = false; this.saidBookEnd = false;
     if (o.resume) { this.g = new Chess(); try { this.g.loadPgn(o.resume.pgn); } catch { this.g = new Chess(o.resume.fen); } this.side = o.resume.side; }
     this.seenPhase = phase(this.g.fen(), this.g.history().length);
     const bk = this.book();
@@ -562,7 +573,18 @@ export class Session {
     let m: Move | null = null;
     if (bk && this.step < bk.length) { m = this.g.move(bk[this.step]!); this.step++; }
     else if (bk && this.opts.mode === 'learn') return this.complete();
-    else if (this.g.turn() !== this.side && !this.g.isGameOver()) {
+    if (!m && !bk && this.opts.mode === 'free' && this.opts.practice && !this.bookOut && this.d.bookReplies && this.g.turn() !== this.side && !this.g.isGameOver()) {
+      let rs: Reply[] = [];
+      try { rs = await this.d.bookReplies(this.opts.practice.level, this.g.history()); } catch { /* no data: the engine plays */ }
+      if (id !== this.run) return;
+      // The opening being practised comes first, while the game is still on its line; then real shares.
+      const h = this.g.history(), line = this.opts.practice.line ?? [];
+      const onLine = h.length < line.length && h.every((x, i) => x === line[i]);
+      const r = onLine ? rs.find(x => x.san === line[h.length]) ?? { san: line[h.length]!, games: 0, share: 0 } : drawReply(rs, () => this.rnd());
+      if (r) { try { m = this.g.move(r.san); this.bookNote = r.share ? r : null; } catch { m = null; } }
+      if (!m) this.bookOut = true;
+    }
+    if (!m && this.g.turn() !== this.side && !this.g.isGameOver()) {
       this.mood = 'think'; this.emit();
       const ls = await this.analyse(this.g.fen(), this.strength() >= 3 ? 1 : 8, 400);
       if (id !== this.run) return;
@@ -587,6 +609,11 @@ export class Session {
       return this.say(this.lesson!.text[this.lang].steps[Math.floor(i)] ?? '');
     }
     if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free') return;
+    if (this.bookNote) {
+      const r = this.bookNote; this.bookNote = null;
+      return this.line('bookShare', { san: spokenMove(r.san, this.lang), share: r.share });
+    }
+    if (this.bookOut && this.opts.practice && !this.saidBookEnd) { this.saidBookEnd = true; return this.line('bookEnd'); }
     if (!this.named && this.g.history().length <= 20) {
       const name = this.d.openingName?.(this.g.fen());
       if (name) { this.named = true; return this.say(t(this.lang, 'answers.opening', { name: name.split(':')[0]!.trim() })); }

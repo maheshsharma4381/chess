@@ -550,3 +550,12 @@ h1 .live-pill { font-size: 15px }
 .acct-profiles .who { display: grid; flex: 1 1 140px; min-width: 0 }
 .acct-profiles .who b { overflow-wrap: anywhere }
 .acct-profiles small { color: var(--soft) } .acct-profiles small.acct-ok { color: var(--ok) }
+/* Openings: what real games play next (spec 2026-12-29 opening explorer). */
+.op-next { justify-items: stretch }
+.op-replies { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none }
+.op-replies button { width: 100%; display: grid; grid-template-columns: 3.2em minmax(48px, 1fr) 2.6em 4em; align-items: center; gap: 8px; padding: 8px 12px; text-align: left; border-color: var(--line-2); font-weight: 500 }
+.op-replies b { font-weight: 700 }
+.op-bar { justify-self: stretch; width: 100%; height: 10px; border-radius: 5px; background: var(--room); overflow: hidden } .op-bar i { display: block; height: 100%; background: var(--ok) }
+.op-pc { text-align: right; font-variant-numeric: tabular-nums }
+.op-replies small { color: var(--soft); font-weight: 600 } .op-replies .op-good { color: var(--ok) } .op-replies .op-weak { color: var(--coral) }
+.op-note { margin: 0; color: var(--soft); font-size: 15px }

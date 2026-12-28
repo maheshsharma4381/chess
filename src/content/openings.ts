@@ -27,3 +27,20 @@ export async function searchOpenings(q: string, max = 40): Promise<{ results: Op
   hits.sort((a, b) => a[2].length - b[2].length || a[1].localeCompare(b[1]));
   return { results: hits.slice(0, max).map(([eco, name, moves]) => ({ eco, name, moves: moves.split(' ') })), total: hits.length };
 }
+
+export interface Family { name: string; lines: Opening[] }
+let fams: Promise<Family[]> | null = null;
+/** Every named line by family (the name before the colon), families A to Z, each family's shortest line first. */
+export function families(): Promise<Family[]> {
+  return fams ??= loadOpenings().then(d => {
+    const by = new Map<string, Opening[]>();
+    for (const [eco, name, moves] of d.list) {
+      const f = name.split(':')[0]!.trim();
+      let l = by.get(f);
+      if (!l) by.set(f, l = []);
+      l.push({ eco, name, moves: moves.split(' ') });
+    }
+    return [...by].map(([name, lines]) => ({ name, lines: lines.sort((a, b) => a.moves.length - b.moves.length || a.name.localeCompare(b.name)) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+}

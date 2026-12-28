@@ -1500,3 +1500,69 @@ describe('what the coach sees live', () => {
     expect(s.liveState()!.activity).toBe('lesson:rook');
   });
 });
+
+describe('opening practice (spec 2026-12-29 opening explorer)', () => {
+  const R = (san: string, games: number, share: number) => ({ san, games, share });
+  test('the coach answers with a book reply drawn by real shares, says how common it is, then plays on with the engine', async () => {
+    const asked: string[][] = [];
+    const book: Record<string, ReturnType<typeof R>[]> = {
+      '': [R('e4', 60, 60), R('d4', 40, 40)],
+      'e4 c5': [R('Nf3', 70, 70), R('Nc3', 30, 30)],
+    };
+    const { s, said, engine } = setup(undefined, fakeEngine(), {
+      bookReplies: async (_lv, sans) => { asked.push([...sans]); return book[sans.join(' ')] ?? []; },
+      random: () => 0.8, // 0.8 of the games: d4 at the start (60 + 40), Nc3 after 1.e4 c5 (70 + 30)
+    });
+    await s.begin({ mode: 'free', practice: { level: 'club', side: 'b' } });
+    await flush();
+    expect(s.side).toBe('b');
+    expect(new Chess(s.fen).get('d4')?.type).toBe('p');
+    expect(asked[0]).toEqual([]);
+    expect(said.some(x => x.includes('40%'))).toBe(true);
+
+    // A new game for the line 1.e4 c5: the book has the reply, then nothing, so the engine takes over.
+    book[''] = [R('e4', 1, 100)];
+    await s.begin({ mode: 'free', practice: { level: 'club', side: 'b' } });
+    await flush();
+    await s.play('c7', 'c5');
+    await flush();
+    expect(new Chess(s.fen).get('c3')?.type).toBe('n');
+    const before = engine.calls.length;
+    await s.play('b8', 'c6');
+    await flush();
+    // Past the data: the engine chose the coach's move, and the coach said the book has ended.
+    expect(engine.calls.length).toBeGreaterThan(before);
+    expect(new Chess(s.fen).turn()).toBe('b');
+    expect(new Chess(s.fen).moveNumber()).toBe(3);
+    expect(said.some(x => x === raw<string[]>('hi', 'coach.bookEnd')[0])).toBe(true);
+  });
+
+  test("the opening's own line comes first: the coach plays its moves, then real shares once the line ends", async () => {
+    const book: Record<string, ReturnType<typeof R>[]> = {
+      '': [R('d4', 90, 90), R('e4', 10, 10)],
+      'e4 c5 Nf3': [R('d6', 50, 50), R('Nc6', 50, 50)],
+    };
+    const { s, said } = setup(undefined, fakeEngine(), {
+      bookReplies: async (_lv, sans) => book[sans.join(' ')] ?? [],
+      random: () => 0.6,
+    });
+    // The Sicilian, practised as black: white's moves come from the line, even where most games go elsewhere.
+    await s.begin({ mode: 'free', practice: { level: 'club', side: 'b', line: ['e4', 'c5', 'Nf3'] } });
+    await flush();
+    expect(new Chess(s.fen).get('e4')?.type).toBe('p');
+    expect(said.some(x => x.includes('10%'))).toBe(true);
+    await s.play('c7', 'c5');
+    await flush();
+    expect(new Chess(s.fen).get('f3')?.type).toBe('n');
+    // The line is done (and so is white's part of it): from here black's moves would be drawn, white's too.
+  });
+
+  test('without practice, a free game never asks the book', async () => {
+    const bookReplies = vi.fn(async () => [R('e4', 1, 100)]);
+    const { s } = setup(undefined, fakeEngine(), { bookReplies });
+    await s.begin({ mode: 'free' });
+    await s.play('e2', 'e4');
+    await flush();
+    expect(bookReplies).not.toHaveBeenCalled();
+  });
+});
