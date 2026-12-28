@@ -41,17 +41,69 @@ test('no server in the build: no account card', async ({ page }) => {
   await expect(card(page)).toHaveCount(0);
 });
 
-test('while email is not set up, the login offers Google only', async ({ page }) => {
+test('while email codes are off: a new account by email and password, then the same password logs in again', async ({ page }) => {
+  const errs = watchErrors(page);
   await fakeCloud(page);
   await page.addInitScript(() => { localStorage.setItem('cloud-fake-noemail', '1'); });
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toBeVisible();
-  await expect(page.getByLabel('ईमेल')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toHaveCount(0);
-  await expect(page.getByText('आपकी आवाज़ कभी नहीं।')).toBeVisible();
+  await expect(page.getByText('पासवर्ड संभालकर रखिए। अभी इसे बदलने की सुविधा नहीं है।')).toBeVisible();
   await noOverflow(page);
+
+  // A new account: too short a password says so, before anything is sent.
+  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('short');
+  const make = page.getByRole('button', { name: 'खाता बनाइए' });
+  await expect(make).toBeDisabled();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await make.click();
+  await expect(page.getByRole('alert')).toHaveText('पासवर्ड कम से कम 8 अक्षर का रखिए।');
+  // The password can be shown, to check it before making the account.
+  await page.getByLabel('पासवर्ड दिखाइए').check();
+  await expect(page.getByLabel('पासवर्ड', { exact: true })).toHaveAttribute('type', 'text');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
+  await make.click();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  await expect(page.getByText('d•••@test.local')).toBeVisible();
+  expect((await profileList(page))[0]!.owner).toBe('u:dad@test.local');
+
+  await page.getByRole('button', { name: 'लॉगआउट' }).click();
+  await page.getByRole('button', { name: 'हाँ, रहने दें' }).click();
+  await expect(card(page)).toBeVisible();
+
+  // The same email again as new says to log in; a wrong password says so; the right one logs in.
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('otherpass1');
+  await page.getByRole('button', { name: 'खाता बनाइए' }).click();
+  await expect(page.getByRole('alert')).toHaveText('इस ईमेल से खाता पहले से है। लॉगिन कीजिए।');
+  await page.getByRole('button', { name: 'पहले से खाता है? लॉगिन कीजिए' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('ईमेल या पासवर्ड सही नहीं है।');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByText('d•••@test.local')).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test('a server that wants the email confirmed first says where to look, and makes no login', async ({ page }) => {
+  await fakeCloud(page);
+  await page.addInitScript(() => { localStorage.setItem('cloud-fake-noemail', '1'); localStorage.setItem('cloud-fake-confirm', '1'); });
+  await ready(page);
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
+  await page.getByRole('button', { name: 'खाता बनाइए' }).click();
+  await expect(page.getByText('dad@test.local पर भेजा गया लिंक खोलकर खाता पक्का कीजिए, फिर लॉगिन कीजिए।')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
 });
 
 test('log in with Google and by email code, log out, delete', async ({ page }) => {

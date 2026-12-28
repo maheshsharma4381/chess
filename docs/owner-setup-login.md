@@ -10,6 +10,14 @@ Project ka address: `https://qmfcfxejneqoafiagqsm.supabase.co`
 
 ---
 
+## 0. Email aur password se login (mail ke bina)
+
+Jab tak mail (step 4) nahi laga, website par email-code ki jagah **email aur password** wala login dikhta hai. Uske liye Supabase mein:
+- **Authentication → Sign In / Providers → User Signups → Confirm email** band (warna naya khata confirm ke email ka intezaar karega, jo mail ke bina nahi pahunchega).
+- **Authentication → Sign In / Providers → Email → Minimum password length** `8` (app bhi 8 se chhota password nahi leta).
+
+Dhyan dein: confirm band hone par email ki jaanch nahi hoti, aur "password bhool gaye" mail ke bina nahi ho sakta. Mail lagne par Confirm email wapas chalu kar sakte hain.
+
 ## 1. Google se login (Google client ID)
 
 1. https://console.cloud.google.com kholiye, apne Google account se.

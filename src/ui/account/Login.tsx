@@ -9,6 +9,10 @@ import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
 import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
 import { emailLogin } from '../../cloud/load.ts';
+import { MIN_PASSWORD } from '../../cloud/Cloud.ts';
+
+/** The password errors the Cloud names, and what the login says for each. */
+const PW_ERRORS: Record<string, string> = { taken: 'ui.account.taken', weak: 'ui.account.weak', 'bad login': 'ui.account.badLogin', 'bad email': 'ui.account.badEmail' };
 
 interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
 
@@ -38,6 +42,12 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
+  // Email and password, while codes by email are off: logging in, or making a new account.
+  const [mode, setMode] = useState<'in' | 'new'>('in');
+  const [pw, setPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  // The server wants the new account's email confirmed before it logs in.
+  const [mailed, setMailed] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -104,8 +114,26 @@ export function Login() {
     try { await cloud.verifyCode(email.trim(), code.trim()); } catch { clearPending(); setErr(tr('ui.account.badCode')); return; }
     await finish();
   });
-  // Off until the server can send the code (owner setup step 4): only Google then.
+  // Codes by email wait for the server's mailer (owner setup step 4): until then, email and password.
   const withEmail = emailLogin();
+  const byPassword = () => {
+    const e = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(e)) { setErr(tr('ui.account.badEmail')); return; }
+    if (mode === 'new' && pw.length < MIN_PASSWORD) { setErr(tr('ui.account.weak')); return; }
+    void run(async () => {
+      markPending();
+      try {
+        if (mode === 'in') await cloud.signIn(e, pw);
+        else if (!await cloud.signUp(e, pw)) { clearPending(); setMode('in'); setPw(''); setMailed(e); return; }
+      } catch (x) {
+        const known = PW_ERRORS[(x as Error).message];
+        if (!known) throw x;
+        clearPending(); setErr(tr(known)); return;
+      }
+      await finish();
+    });
+  };
+  const flip = () => { setMode(m => m === 'new' ? 'in' : 'new'); setErr(''); setMailed(''); };
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
     <Page here="login">
@@ -123,8 +151,21 @@ export function Login() {
         </label>
         {coach && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
         <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
-        {withEmail && <><p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
-        {!sent ? (
+        <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+        {!withEmail ? (
+          <form className="login-form" onSubmit={e => { e.preventDefault(); byPassword(); }}>
+            {mailed && <p role="status">{tr('ui.account.checkMail', { email: mailed })}</p>}
+            <label htmlFor="login-email">{tr('ui.account.email')}</label>
+            <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+            <label htmlFor="login-pw">{tr('ui.account.password')}</label>
+            <input id="login-pw" type={showPw ? 'text' : 'password'} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} />
+            {mode === 'new' && <p className="hint">{tr('ui.account.pwHint')}</p>}
+            <label className="tick"><input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /><span>{tr('ui.account.showPw')}</span></label>
+            <button className="main" disabled={!adult || busy || !email.trim() || !pw}>{tr(mode === 'new' ? 'ui.account.create' : 'ui.account.verify')}</button>
+            <button type="button" className="plain" disabled={busy} onClick={flip}>{tr(mode === 'new' ? 'ui.account.haveAccount' : 'ui.account.newAccount')}</button>
+            <p className="hint">{tr('ui.account.pwKeep')}</p>
+          </form>
+        ) : !sent ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); send(); }}>
             <label htmlFor="login-email">{tr('ui.account.email')}</label>
             <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
@@ -140,7 +181,7 @@ export function Login() {
               <button type="button" className="plain" disabled={busy} onClick={() => { setSent(false); setCode(''); setErr(''); }}>{tr('ui.account.otherEmail')}</button>
             </div>
           </form>
-        )}</>}
+        )}
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
         {err && <p className="err" role="alert">{err}</p>}
         <section className="card what" aria-labelledby="what-h">

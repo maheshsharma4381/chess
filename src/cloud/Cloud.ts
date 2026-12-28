@@ -7,6 +7,8 @@ import type { CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
 
 export interface Account { id: string; email: string }
+/** The shortest password the app accepts (the server's own minimum is set to the same in owner setup). */
+export const MIN_PASSWORD = 8;
 export interface ClassInfo { id: string; name: string; coachName: string; code: string }
 export interface Member { profileId: string; nickname: string; avatar: Avatar; summary: Summary | null; hw: { id: string; done: number; total: number }[] }
 /** What a student is doing now, sent only while the profile is in a class and the app is in front. */
@@ -20,6 +22,11 @@ export interface Cloud {
   signInGoogle(returnTo: string): Promise<void>;
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<Account>;
+  /** A new account by email and password: null when the server wants the email confirmed first (no login yet).
+   * Errors: 'taken' (the email has an account), 'weak' (too short a password). */
+  signUp(email: string, password: string): Promise<Account | null>;
+  /** Error 'bad login' for a wrong email or password. */
+  signIn(email: string, password: string): Promise<Account>;
   acceptTerms(version: number): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;

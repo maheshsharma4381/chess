@@ -35,6 +35,20 @@ describe('the fake cloud keeps the row-level security rules', () => {
     const a = await cl.verifyCode('a@test.local', '123456');
     expect(cl.account()).toEqual(a);
   });
+  it('a password account is made once, then logs in only with its password', async () => {
+    const cl = fakeCloud(new Mem(), 'x');
+    await expect(cl.signUp('a@test.local', 'short')).rejects.toThrow('weak');
+    expect(cl.account()).toBeNull();
+    const a = await cl.signUp('a@test.local', 'goodpass1');
+    expect(a).not.toBeNull();
+    expect(cl.account()).toEqual(a);
+    await cl.signOut();
+    await expect(cl.signUp('A@test.local', 'otherpass1')).rejects.toThrow('taken');
+    await expect(cl.signIn('a@test.local', 'wrongpass1')).rejects.toThrow('bad login');
+    await expect(cl.signIn('b@test.local', 'goodpass1')).rejects.toThrow('bad login');
+    expect(cl.account()).toBeNull();
+    expect(await cl.signIn('A@test.local', 'goodpass1')).toEqual(a);
+  });
   it("one account never sees another's profiles", async () => {
     const { coach, student, s } = await two();
     await student.pushProfile(prof('p1', s.id), null);

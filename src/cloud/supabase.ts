@@ -27,6 +27,13 @@ async function ok(p: PromiseLike<{ data?: unknown; error: { message: string } | 
   if (error) throw new Error(error.message);
   return data;
 }
+/** The server's sign-up and password errors, by code, as the Cloud contract names them. */
+const AUTH_ERRORS: Record<string, string> = { user_already_exists: 'taken', email_exists: 'taken', weak_password: 'weak', invalid_credentials: 'bad login' };
+async function auth(p: PromiseLike<{ data: { user: User | null; session: unknown }; error: { message: string; code?: string } | null }>) {
+  const { data, error } = await p;
+  if (error) throw new Error(AUTH_ERRORS[error.code ?? ''] ?? error.message);
+  return data;
+}
 /** Everything but Realtime's own key, so the coach gets the LiveState the student sent. */
 function stateOf(metas: Record<string, unknown>[] | undefined): LiveState | null {
   const m = metas?.[metas.length - 1];
@@ -112,6 +119,19 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
       const data = await ok(sb.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' })) as { user: User | null };
       const a = toAccount(data.user);
       if (!a) throw new Error('bad code');
+      me = a;
+      return a;
+    },
+    async signUp(email, password) {
+      const data = await auth(sb.auth.signUp({ email: email.trim(), password }));
+      // No session: the server wants the email confirmed first.
+      const a = data.session ? toAccount(data.user) : null;
+      if (a) me = a;
+      return a;
+    },
+    async signIn(email, password) {
+      const a = toAccount((await auth(sb.auth.signInWithPassword({ email: email.trim(), password }))).user);
+      if (!a) throw new Error('bad login');
       me = a;
       return a;
     },

@@ -502,7 +502,8 @@ button.link.coral { color: var(--coral) }
 .tick input, .pick input { width: 24px; height: 24px; flex: none; margin: 2px 0 0; accent-color: var(--teal) }
 .or { text-align: center; color: var(--soft); margin: 10px 0 }
 .login-form { display: grid; gap: 8px; justify-items: start }
-.login-form input { width: 100%; min-height: 48px; font-size: 18px; padding: 8px 12px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink) }
+.login-form .hint { margin: 0; color: var(--soft); font-size: 15px }
+.login-form input:not([type=checkbox]) { width: 100%; min-height: 48px; font-size: 18px; padding: 8px 12px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink) }
 .err { color: var(--coral); font-weight: 600; margin-top: 10px }
 .what { margin-top: 18px } .what ul { margin: 0; padding-left: 20px; display: grid; gap: 4px }
 .pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100% }

@@ -2,7 +2,7 @@
 // row-level security table in section 8: a call the real server would refuse throws Error('denied').
 // The "server" is one JSON value in `store`, so two pages of one browser share it; live data goes over a BroadcastChannel.
 import type { Account, ClassInfo, Cloud, LiveState, Member } from './Cloud.ts';
-import { CODE_ALPHABET } from './Cloud.ts';
+import { CODE_ALPHABET, MIN_PASSWORD } from './Cloud.ts';
 import type { Summary } from '../core/summary.ts';
 import { GAME_TARGET, type CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
@@ -22,8 +22,10 @@ interface Db {
   homework: Record<string, CoachHw>;
   progress: Record<string, { done: number; total: number }>;
   nudges: Record<string, { hwId: string; profileId: string; at: number; seen: boolean }>;
+  /** Test passwords by email, kept plain: only the pretend server has them. */
+  passwords: Record<string, string>;
 }
-const empty = (): Db => ({ consents: [], profiles: {}, classes: {}, members: {}, stats: {}, homework: {}, progress: {}, nudges: {} });
+const empty = (): Db => ({ consents: [], profiles: {}, classes: {}, members: {}, stats: {}, homework: {}, progress: {}, nudges: {}, passwords: {} });
 
 type Msg = { t: 'live'; owner: string; profileId: string; s: LiveState | null } | { t: 'hello' };
 
@@ -94,6 +96,20 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
     async signInGoogle() { login(FAKE_GOOGLE); },
     async sendCode(email) { if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('bad email'); },
     async verifyCode(email, code) { if (code.trim() !== FAKE_CODE) throw new Error('bad code'); return login(email); },
+    async signUp(email, password) {
+      const e = email.trim().toLowerCase(), db = read();
+      if (!/^\S+@\S+\.\S+$/.test(e)) throw new Error('bad email');
+      if (password.length < MIN_PASSWORD) throw new Error('weak');
+      if (db.passwords[e] !== undefined) throw new Error('taken');
+      db.passwords[e] = password; write(db);
+      // e2e's 'confirm the email first': the account exists, but there is no login until the link is opened.
+      return store.getItem('cloud-fake-confirm') === '1' ? null : login(e);
+    },
+    async signIn(email, password) {
+      const e = email.trim().toLowerCase();
+      if (read().passwords[e] !== password) throw new Error('bad login');
+      return login(e);
+    },
     async acceptTerms(version) {
       const u = user(), db = read();
       if (db.consents.some(c => c.user === u.id && c.kind === 'adult_terms' && c.version === version)) return;

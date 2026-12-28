@@ -30,6 +30,8 @@ function stub() {
     auth: {
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
       signOut: vi.fn(async () => ({ error: null })),
+      signUp: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
+      signInWithPassword: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
     },
     rpc: vi.fn(async () => ({ data: [{ id: 'c1', name: 'Tigers', coach_name: 'Ravi', code: 'ABCDE' }], error: null })),
     from: vi.fn((t: string) => (tables[t] ??= query({ data: [], error: null })).q),
@@ -200,4 +202,30 @@ test('acceptTerms records a version only once: a retried login finds the row and
   seen[0] = { data: [], error: null };
   await cloud.acceptTerms(1);
   expect(tables.consents!.calls.some(([m]) => m === 'insert')).toBe(true);
+});
+
+test('a new password account is logged in at once, or null while the server wants the email confirmed first', async () => {
+  const { client, cloud } = stub();
+  client.auth.signUp
+    .mockResolvedValueOnce({ data: { user: { id: 'u2', email: 'n@b.co' }, session: {} }, error: null } as never)
+    .mockResolvedValueOnce({ data: { user: { id: 'u3', email: 'm@b.co' }, session: null }, error: null } as never);
+  expect(await cloud.signUp(' n@b.co ', 'goodpass1')).toEqual({ id: 'u2', email: 'n@b.co' });
+  expect(client.auth.signUp).toHaveBeenCalledWith({ email: 'n@b.co', password: 'goodpass1' });
+  expect(cloud.account()).toEqual({ id: 'u2', email: 'n@b.co' });
+  expect(await cloud.signUp('m@b.co', 'goodpass1')).toBeNull();
+});
+
+test("the server's password errors come back as taken, weak and bad login; a right password logs in", async () => {
+  const { client, cloud } = stub();
+  client.auth.signUp
+    .mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'User already registered', code: 'user_already_exists' } })
+    .mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'Password is too weak', code: 'weak_password' } });
+  await expect(cloud.signUp('a@b.co', 'goodpass1')).rejects.toThrow('taken');
+  await expect(cloud.signUp('a@b.co', 'x')).rejects.toThrow('weak');
+  client.auth.signInWithPassword
+    .mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'Invalid login credentials', code: 'invalid_credentials' } })
+    .mockResolvedValueOnce({ data: { user: { id: 'u1', email: 'a@b.co' }, session: {} }, error: null } as never);
+  await expect(cloud.signIn('a@b.co', 'wrongpass1')).rejects.toThrow('bad login');
+  expect(await cloud.signIn(' a@b.co ', 'goodpass1')).toEqual({ id: 'u1', email: 'a@b.co' });
+  expect(client.auth.signInWithPassword).toHaveBeenLastCalledWith({ email: 'a@b.co', password: 'goodpass1' });
 });
