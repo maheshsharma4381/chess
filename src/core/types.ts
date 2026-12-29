@@ -63,6 +63,8 @@ export interface GameRecord {
   /** Coach level 0..3 the child chose, or 'friend'. */
   opp: number | 'friend';
   result: 'w' | 'b' | 'draw';
+  /** When it ended (ms); games kept before 29 Dec 2026 have only the day. */
+  at?: number;
   attempts: Attempt[];
   /** Index i is the position after i half-moves; filled by the review. */
   evals?: (Line[] | null)[];
@@ -135,6 +137,8 @@ export interface AppState extends Settings {
   /** Counts the coach's homework is measured against (spec 2026-12-27 login and coach): puzzles solved per theme,
    * when each lesson was last finished, and finished games against the coach. Made on first use. */
   tally?: Tally;
+  /** When each lesson's class practice was last done well (ms): the lesson is firm (core/picks.ts). */
+  proof?: Record<string, number>;
   /** Where each coach homework started from, by homework id: taken once, the first time it is seen. */
   hwBase?: Record<string, HwBase>;
   /** When this profile was last really changed on this phone (ms). Housekeeping saves (the day's class roll,

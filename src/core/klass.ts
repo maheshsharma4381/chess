@@ -5,8 +5,9 @@ import type { AppState, ClassState, Color, Homework, Lesson, PuzzleStats, StepKi
 import type { Puzzle, Result } from '../play/session.ts';
 import type { Theme } from '../content/puzzles.ts';
 import { choosePuzzle } from '../content/puzzles.ts';
-import { LESSONS, lesson as lessonOf } from './lessons.ts';
-import { due, nextLesson, order } from './srs.ts';
+import { LESSONS, LESSON_THEME, lesson as lessonOf } from './lessons.ts';
+import { due, order } from './srs.ts';
+import { begun, picks } from './picks.ts';
 import { uciMove } from './judge.ts';
 
 export const ORDER: StepKind[] = ['warm', 'learn', 'ask', 'practice', 'game', 'wrap'];
@@ -14,16 +15,10 @@ export const STEP_MIN: Record<StepKind, number> = { warm: 3, learn: 4, ask: 5, p
 /** Most "you tell me" positions in a class. */
 export const ASK_N = 4;
 export const PRACTICE_N = 6;
+/** This share of the practice right first time makes the lesson firm: 4 of 6. */
+const FIRM_SHARE = 2 / 3;
 
-/** The puzzle theme of each lesson's idea; null when the puzzles have none. The chess expert checks this table. */
-export const LESSON_THEME: Record<string, Theme | null> = {
-  rook: null, bishop: null, queen: null, king: null, knight: null, pawn: null, check: null, checkmate: 'mateIn1', stalemate: null,
-  castling: null, values: 'hangingPiece', enpassant: null,
-  italian: null, london: null, queens: null, caro: null, ruylopez: null, scotch: null, french: null, sicilian: null, kingsindian: null,
-  fork: 'fork', pin: 'pin', backrank: 'backRankMate', opera: 'mateIn2', sacrifice: 'mateIn2', skewer: 'skewer', discovered: 'discoveredAttack',
-  deflection: 'mateIn2', weakf7: 'mateIn1', defender: 'hangingPiece', openfile: 'mateIn2', smothered: 'mateIn2',
-  opposition: 'pawnEndgame', lucena: 'rookEndgame', queenmate: 'mateIn1', tworooks: 'mateIn1', rookmate: 'mateIn1', square: 'pawnEndgame', breakthrough: 'pawnEndgame'
-};
+export { LESSON_THEME } from './lessons.ts';
 /** Themes whose class game starts from one of their puzzles; a mate puzzle would end the game in a move or two. */
 export const GAME_FROM_PUZZLE: Theme[] = ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'pawnEndgame', 'rookEndgame'];
 
@@ -41,10 +36,10 @@ export interface ClassView {
 
 const isLine = (l: Lesson) => l.goal === 'line' && !!l.line?.length;
 
-/** The next lesson on the path; when all are done, the one with the fewest stars, first in path order on a tie. */
+/** The coach's first pick; when every lesson is firm, the one with the fewest stars, first in path order on a tie. */
 function pickLesson(s: AppState): string {
-  const n = nextLesson(s);
-  if (n) return n;
+  const first = picks(s, 1)[0];
+  if (first) return first.id;
   const ids = order(s);
   return ids.reduce((a, b) => ((s.done[b] ?? 0) < (s.done[a] ?? 0) ? b : a), ids[0]!);
 }
@@ -53,6 +48,11 @@ function pickLesson(s: AppState): string {
 export function classFor(s: AppState, d: number): ClassView {
   let c = s.cls;
   if (!c || !LESSONS[c.id] || (c.end !== undefined && c.end < d)) c = s.cls = { id: pickLesson(s), d, done: [] };
+  // Nothing learnt in it yet: a mistake the coach has found since goes first.
+  if (!begun(c) && c.end === undefined) {
+    const p = picks(s, 1)[0];
+    if (p && (p.why.key === 'weak' || p.why.key === 'again')) c.id = p.id;
+  }
   if (c.end === undefined && c.warmDay !== d) {
     c.warmDay = d;
     c.warm = due(s, d).length > 0;
@@ -87,7 +87,11 @@ export function markFromResult(s: AppState, r: Result, d: number): void {
   if (r.cls && c && c.end === undefined) {
     if (r.cls === 'warm' && r.kind === 'fix') markStep(s, 'warm', d);
     else if (r.cls === 'learn' && r.kind === 'lesson' && r.id === c.id) markStep(s, 'learn', d);
-    else if ((r.cls === 'ask' || r.cls === 'practice') && r.kind === 'set' && r.step === r.cls) markStep(s, r.cls, d, r.cls === 'ask' ? { ask: r.right } : {});
+    else if (r.cls === 'practice' && r.kind === 'set' && r.step === 'practice') {
+      if (r.total && r.right >= r.total * FIRM_SHARE) (s.proof ??= {})[c.id] = Date.now();
+      markStep(s, 'practice', d);
+    }
+    else if (r.cls === 'ask' && r.kind === 'set' && r.step === 'ask') markStep(s, 'ask', d, { ask: r.right });
     else if (r.cls === 'game' && r.kind === 'game' && !r.id) markStep(s, 'game', d, { moment: r.slips[0] as ClassState['moment'], gameId: r.gameId });
     return;
   }

@@ -910,7 +910,7 @@ describe('kept games and first attempts', () => {
     await play(s, mate);
     const g = st.games[0]!;
     expect(st.games).toHaveLength(1);
-    expect(g).toEqual({ id: expect.any(String), date: today(), pgn: expect.stringContaining('Qh5#'), side: 'w', opp: 1, result: 'w', attempts: [] });
+    expect(g).toEqual({ id: expect.any(String), date: today(), at: expect.any(Number), pgn: expect.stringContaining('Qh5#'), side: 'w', opp: 1, result: 'w', attempts: [] });
     expect(results[0]).toMatchObject({ kind: 'game', gameId: g.id });
   });
 
@@ -969,7 +969,7 @@ describe('kept games and first attempts', () => {
     await s.begin({ mode: 'free' });
     await s.hear("I can't do it");
     await play(s, mate);
-    expect(Object.keys(st.games[0]!).sort()).toEqual(['attempts', 'date', 'id', 'opp', 'pgn', 'result', 'side']);
+    expect(Object.keys(st.games[0]!).sort()).toEqual(['at', 'attempts', 'date', 'id', 'opp', 'pgn', 'result', 'side']);
     expect(st.games[0]!.opp).toBe(2);
   });
 });

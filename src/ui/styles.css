@@ -81,6 +81,9 @@ html { scroll-padding-bottom: 80px }
 .lessons button:hover { background: var(--tint) } .lessons .here { border: 2px solid var(--teal); background: var(--tint) }
 .lessons .no { flex: none; width: 24px; text-align: right; font-weight: 700; color: var(--soft) } .lessons i { flex: none; width: 40px; height: 40px }
 .lessons .txt { flex: 1; min-width: 0; display: grid } .lessons strong { font-size: 17px; line-height: 1.35 } .lessons small { font-size: 14px; line-height: 1.4; color: var(--soft) }
+.picks h2, .perf h2, .path h2 { font-size: 22px; margin: 8px 0 } .picks .small, .perf .small { color: var(--soft); margin: 8px 0 }
+.perf { display: grid; gap: 8px; max-width: 720px; margin-bottom: 14px } .perf h2, .perf .small, .perf p { margin: 0 }
+.lessons .got { flex: none; display: grid; justify-items: center } .lessons .got .firm { color: var(--ok); font-weight: 700 }
 .lessons em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--teal-d) }
 .stars { display: inline-flex } .stars svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6 }
 .stars .on { fill: var(--amber-f); stroke: var(--amber) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: var(--amber-f) }

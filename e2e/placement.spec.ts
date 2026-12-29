@@ -96,9 +96,11 @@ test('choosing a level says where we are, the goal and how; the list marks the p
   await page.locator('nav.tabs button').nth(0).click();
   await page.getByRole('button', { name: /सारे सबक देखें/ }).click();
   await expect(page.locator('#main h1')).toBeFocused();
-  await expect(page.locator('.lessons li')).toHaveCount(40);
+  // The coach's three picks, then all forty
+  await expect(page.locator('.picks .lessons li')).toHaveCount(3);
+  await expect(page.locator('.path .lessons li')).toHaveCount(40);
   await expect(page.locator('.lessons .here')).toHaveCount(1);
-  await expect(page.locator('.lessons button').first()).toHaveClass('here');
+  await expect(page.locator('.path .lessons button').first()).toHaveClass('here');
   await expect(page.locator('.path h3').last()).toContainText('मोहरों की चाल');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
