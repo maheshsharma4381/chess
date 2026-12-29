@@ -8,6 +8,7 @@ import type { Summary } from '../core/summary.ts';
 import type { Avatar } from '../data/store.ts';
 import type { AppState } from '../core/types.ts';
 import { today } from '../core/srs.ts';
+import { PUBLIC_URL } from '../core/card.ts';
 import { Capacitor } from '@capacitor/core';
 
 interface ClassRow { id: string; name: string; coach_name: string; code: string }
@@ -141,8 +142,9 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
       await auth(sb.auth.signInWithPassword({ email: u.email, password: current }));
       await auth(sb.auth.updateUser({ password: next }));
     },
-    async sendReset(email) {
-      const { error } = await sb.auth.resetPasswordForEmail(email.trim());
+    async sendReset(email, lang) {
+      // The email has a code and no link: the address only tells its template which language to write in (docs/owner-setup-login.md, step 4).
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${PUBLIC_URL}?lang=${lang}` });
       if (error) throw new Error(AUTH_ERRORS[error.code ?? ''] ?? error.message);
     },
     async resetPassword(email, code, next) {

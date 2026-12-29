@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function ResetPassword({ cloud, email, onEmail, busy, run, onError, finish, onBack }: Props) {
-  const { tr } = useApp();
+  const { tr, lang } = useApp();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [pw, setPw] = useState('');
@@ -30,7 +30,7 @@ export function ResetPassword({ cloud, email, onEmail, busy, run, onError, finis
     const e = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(e)) { onError(tr('ui.account.badEmail')); return; }
     void run(async () => {
-      try { await cloud.sendReset(e); } catch (x) {
+      try { await cloud.sendReset(e, lang); } catch (x) {
         if ((x as Error).message !== 'wait') throw x;
         onError(tr('ui.account.codeWait')); return;
       }

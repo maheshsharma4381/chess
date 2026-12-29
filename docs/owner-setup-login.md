@@ -92,13 +92,27 @@ Supabase ka apna mailer sirf aapki team ke email par, aur ghante mein 2-3 email 
    - **Save**.
 5. Supabase → **Authentication → Rate Limits** mein "emails per hour" thoda badha dijiye (jaise 30).
 6. **"पासवर्ड भूल गए?" chalu karna:**
-   - Supabase → **Authentication → Emails → Templates → Reset password**. Subject: `Chess Coach का कोड`. Body mein purana sab hata kar ye daaliye, phir **Save**:
+   - Supabase → **Authentication → Emails → Templates → Reset password**. Email usi bhasha mein jaata hai jo app mein chuni hai (app `?lang=en` ya `?lang=hi` bhejti hai).
+     Subject:
+
+     ```
+     {{ if eq .RedirectTo "https://maheshsharma4381.github.io/chess/?lang=en" }}Your Chess Coach code{{ else }}Chess Coach का कोड{{ end }}
+     ```
+
+     Body mein purana sab hata kar ye daaliye, phir **Save**:
 
      ```html
+     {{ if eq .RedirectTo "https://maheshsharma4381.github.io/chess/?lang=en" }}
      <h2>Chess Coach</h2>
-     <p>नया पासवर्ड बनाने का कोड: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+     <p>Your code to make a new password:</p>
+     <p><strong style="font-size:28px;letter-spacing:4px">{{ .Token }}</strong></p>
+     <p>Enter this code in the app. Do not share it with anyone. If you did not ask for it, ignore this email.</p>
+     {{ else }}
+     <h2>Chess Coach</h2>
+     <p>नया पासवर्ड बनाने का कोड:</p>
+     <p><strong style="font-size:28px;letter-spacing:4px">{{ .Token }}</strong></p>
      <p>यह कोड ऐप में डालिए। कोड किसी को न बताएँ। आपने नहीं माँगा, तो इस ईमेल को छोड़ दीजिए।</p>
-     <p>Your code to make a new password: <strong>{{ .Token }}</strong></p>
+     {{ end }}
      ```
    - GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `PASSWORD_RESET` = `1` jodiye. Agli build se button email par code bhejega. (Android app ke liye `.env.local` mein `VITE_PASSWORD_RESET=1`.)
    - `EMAIL_LOGIN` mat jodiye, agar email-password wala login hi rakhna hai: wo use hata kar sirf code wala login dikhata hai.
