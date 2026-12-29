@@ -11,7 +11,7 @@ async function ready(page: Page) {
   await page.keyboard.press('Escape');
   await tab(page, 'मैं').click();
 }
-const tick = (page: Page) => page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+const tick = (page: Page) => page.getByLabel('मैं 18+ हूँ।').check();
 
 test('make a class, invite, join by the link, leave', async ({ browser }) => {
   const one = await browser.newContext();

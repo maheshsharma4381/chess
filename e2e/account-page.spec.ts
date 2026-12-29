@@ -2,8 +2,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fakeCloud, fakeVoice, noOverflow, onboard, openRow, tab, watchErrors } from './helpers.ts';
 
-const ADULT = 'मैं 18 साल या उससे बड़ा/बड़ी हूँ।';
-const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता (18+)' });
+const ADULT = 'मैं 18+ हूँ।';
+const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता' });
 
 async function ready(page: Page) {
   await fakeVoice(page);

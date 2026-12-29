@@ -293,7 +293,7 @@ label { font-weight: 600 }
 .wlc-home .lead { font-size: 16px; line-height: 1.4 } .wlc-home p { text-wrap: balance }
 .wlc-home .wlc-end { gap: 8px; margin-top: 2px } .wlc-end.wait { visibility: hidden }
 .demo { position: relative; display: grid; gap: 10px; justify-items: center }
-.demo-board { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: min(100% - 96px, max(160px, 100dvh - 485px)); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px var(--line-2); transition: box-shadow .25s }
+.demo-board { position: relative; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); aspect-ratio: 1; width: min(100% - 96px, max(160px, 100dvh - 435px)); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px var(--line-2); transition: box-shadow .25s }
 .demo[data-tone=stop] .demo-board { box-shadow: 0 0 0 4px var(--coral) } .demo[data-tone=good] .demo-board { box-shadow: 0 0 0 4px var(--teal) }
 .demo-board b { background: var(--light) } .demo-board .d { background: var(--dark) } .demo-board .last { box-shadow: inset 0 0 0 100px rgb(245 184 61 / .5) }
 .demo-board i { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transition: transform .45s ease }
@@ -303,7 +303,7 @@ label { font-weight: 600 }
 .demo-say .bubble span { grid-area: 1 / 1; visibility: hidden } .demo-say .bubble .on { visibility: visible }
 .demo-stop { position: absolute; top: 0; right: 0; flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: var(--soft) }
 .demo-stop svg { width: 22px; height: 22px; fill: currentColor }
-@media (max-width: 859px) and (max-height: 680px) { .wlc-home .wlc-end > :is(.main, .wlc-in) { min-height: 50px } .demo-board { width: max(160px, 100dvh - 473px) } }
+@media (max-width: 859px) and (max-height: 680px) { .wlc-home .wlc-end > :is(.main, .wlc-in) { min-height: 50px } .demo-board { width: max(160px, 100dvh - 423px) } }
 @media (min-width: 860px) {
   .wlc-home { max-width: 1120px; min-height: 100dvh; padding: 20px 32px; grid-template: auto auto auto 1fr / minmax(0, 1.1fr) minmax(0, .9fr); column-gap: clamp(32px, 6vw, 88px); row-gap: 20px }
   .wlc-home .wlc-top { grid-column: 1 / -1 }
@@ -528,8 +528,8 @@ button.link.coral { color: var(--coral) }
 .page > .seg { margin: 6px 0 2px }
 /* One card in the middle of the page: a new account is two short steps in it. */
 .login { justify-self: center; width: min(100%, 460px); display: grid; gap: 12px }
-.login h1 { font-size: 32px; text-align: center } .login .lead { text-align: center }
-.login .tick { margin: 6px 0 } .login .or { display: flex; align-items: center; gap: 12px; margin: 2px 0 }
+.login h1 { font-size: 32px; text-align: center }
+.login .tick { margin: 2px 0; font-size: 16px; font-weight: 500; color: var(--soft) } .login .or { display: flex; align-items: center; gap: 12px; margin: 2px 0 }
 .login .or::before, .login .or::after { content: ""; flex: 1; height: 1px; background: var(--line-2) }
 .google { background: var(--card); border-color: var(--line-2); min-height: 52px }
 .login-as { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 2px 12px; border-radius: 10px; background: var(--room) }

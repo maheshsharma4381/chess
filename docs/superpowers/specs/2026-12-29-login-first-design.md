@@ -18,7 +18,6 @@ Most people should start by logging in. The adult at home logs in once on the ch
 ## What changes
 **Welcome, first step.** This applies when the build has a server and nobody is logged in:
 - two big buttons, "नया खाता बनाइए" and "लॉगिन करें", each open the login page on its own tab;
-- under it, a line says a child can play with the account of an adult at home, and that the phone stays logged in;
 - then comes a small link, "बिना खाते के शुरू करें", which leads to the usual welcome.
 
 When someone is already logged in, the button stays "शुरू करें" and a line shows the email, masked as on the account card (r•••@gmail.com). A build with no server keeps "शुरू करें".
@@ -43,7 +42,9 @@ The owner compared our screens with chess.com's and approved this: their way of 
 - There is a pause button. With reduced motion, the board stands still at the reason.
 - From 860 px wide, the board is on the left and the line and buttons on the right. Below that, the board is on top. Every way in shows without scrolling from 360×640 up.
 
-**New account.** One centred card, in two steps: the 18+ tick and the email (or Google), then the password twice. The email can be changed from the second step. "क्या सेव होगा" is one folded line.
+**New account.** One centred card, in two steps: the 18+ tick and the email (or Google), then the password twice. The email can be changed from the second step. "नियम और शर्तें" is one folded line.
+
+**The 18+ words (owner's decision, 2026-12-29).** The old line read as if children could not use the app. That line is gone, and so is the family line on the first screen; both points are now in the folded "नियम और शर्तें" (it was "क्या सेव होगा"), next to the button that makes the account. The tick is a small "मैं 18+ हूँ।" under the email, and the profile card is "अपना खाता". The tick itself stays (PRD 12). Its new wording is recorded as terms version 2. Google sits below the form, so the tick always comes before it.
 
 ## Not in this change
 "पासवर्ड भूल गए?" by email needs the mailer (owner setup, SMTP). It still gives the honest answer.

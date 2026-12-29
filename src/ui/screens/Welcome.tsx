@@ -88,7 +88,6 @@ export function Welcome() {
         {server && !account ? <div className={known ? 'wlc-end' : 'wlc-end wait'}>
           <button className="main" onClick={() => login('new')}>{tr('ui.wlc.signUp')}</button>
           <button className="wlc-in" onClick={() => login('in')}>{tr('ui.wlc.logIn')}</button>
-          <p className="small">{tr('ui.wlc.family')}</p>
           <button type="button" className="link" onClick={hello}>{tr('ui.wlc.noAccount')}</button>
           {cancel}
         </div> : <div className="wlc-end">

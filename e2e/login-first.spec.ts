@@ -4,7 +4,7 @@ import { fakeCloud, fakeVoice, noOverflow, onboard, state, watchErrors } from '.
 
 const SIGNUP = 'नया खाता बनाइए', LOGIN = 'लॉगिन करें';
 const tabs = (page: Page) => page.getByRole('group', { name: 'लॉगिन या नया खाता' });
-const ADULT = 'मैं 18 साल या उससे बड़ा/बड़ी हूँ।';
+const ADULT = 'मैं 18+ हूँ।';
 
 async function open(page: Page, google = false) {
   await fakeVoice(page);
@@ -20,7 +20,8 @@ test('with a server, the Welcome leads with an account; a new account goes on to
   await expect(page.getByRole('button', { name: SIGNUP })).toBeVisible();
   const login = page.getByRole('button', { name: LOGIN, exact: true });
   await expect(login).toBeVisible();
-  await expect(page.getByText('बच्चे घर के किसी बड़े के खाते से खेल सकते हैं। एक बार लॉगिन करने पर फ़ोन लॉगिन रहता है।')).toBeVisible();
+  // Who the account is for is in the terms on the login page, not here.
+  await expect(page.getByText(/घर के किसी बड़े के खाते/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'बिना खाते के शुरू करें' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'शुरू करें', exact: true })).toHaveCount(0);
   await noOverflow(page);
@@ -35,6 +36,8 @@ test('with a server, the Welcome leads with an account; a new account goes on to
   await expect(page.getByLabel('पासवर्ड दोबारा')).toHaveCount(0);
   await tabs(page).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'नया खाता बनाइए' })).toBeVisible();
+  await page.getByText('नियम और शर्तें').click();
+  await expect(page.getByText(/बच्चे घर के किसी बड़े के खाते से खेल सकते हैं/)).toBeVisible();
   await noOverflow(page);
 
   // Step one is the email and the 18+ tick; the password comes after, and the email can still be changed.

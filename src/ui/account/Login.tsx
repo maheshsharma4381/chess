@@ -159,14 +159,18 @@ export function Login() {
   };
   const pickMode = (m: 'in' | 'new') => { setMode(m); setStep('email'); setErr(''); setMailed(''); setForgot(false); setPw2(''); };
   // The 18+ tick only where an account can be made: a new account, Google, and email codes. A password login is an account made with it.
-  const needTick = mode === 'new' || withGoogle || withEmail;
   const making = mode === 'new' && !withEmail, second = making && step === 'pw';
+  // It sits under the email, before every button that needs it; a password login needs it only for Google, below the form.
+  const tickInForm = (making && !second) || (withEmail && !sent);
+  const tick = <label className="tick">
+    <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
+    <span>{tr('ui.account.adult')}</span>
+  </label>;
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
     <Page here="login" onBack={second ? () => toStep('email') : undefined}>
       <div className="login">
       <h1>{tr(making ? 'ui.account.newAccount' : 'ui.account.login')}</h1>
-      <p className="lead">{tr('ui.account.sub')}</p>
       {coach && <p className="k2-for">{tr('ui.klass2.forClass', { coach })}</p>}
       {asking ? <PickProfiles ask={asking} /> : account && stuck ? <>
         {err && <p className="err" role="alert">{err}</p>}
@@ -174,15 +178,7 @@ export function Login() {
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
       </> : <>
         {!withEmail && <Seg value={mode} values={MODES} labels={[tr('ui.account.tabIn'), tr('ui.account.tabNew')]} label={tr('ui.account.tabs')} onPick={pickMode} />}
-        {needTick && !second && <label className="tick">
-          <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
-          <span>{tr('ui.account.adult')}</span>
-        </label>}
         {coach && !second && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
-        {withGoogle && !second && <>
-          <button className="wide google" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
-          <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
-        </>}
         {!withEmail ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); byPassword(); }}>
             {mailed && <p role="status">{tr('ui.account.checkMail', { email: mailed })}</p>}
@@ -193,6 +189,7 @@ export function Login() {
             </> : <>
               <label htmlFor="login-email">{tr('ui.account.email')}</label>
               <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+              {tickInForm && tick}
             </>}
             {(!making || second) && <PasswordField id="login-pw" label={tr('ui.account.password')} value={pw} onChange={setPw} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} show={showPw} onShow={setShowPw} />}
             {second && <p className="hint">{tr('ui.account.pwHint')}</p>}
@@ -206,7 +203,8 @@ export function Login() {
           <form className="login-form" onSubmit={e => { e.preventDefault(); send(); }}>
             <label htmlFor="login-email">{tr('ui.account.email')}</label>
             <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-            <button disabled={!adult || busy || !email.trim()}>{tr('ui.account.sendCode')}</button>
+            {tickInForm && tick}
+            <button className="main" disabled={!adult || busy || !email.trim()}>{tr('ui.account.sendCode')}</button>
           </form>
         ) : (
           <form className="login-form" onSubmit={e => { e.preventDefault(); void verify(); }}>
@@ -221,6 +219,11 @@ export function Login() {
         )}
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
         {err && <p className="err" role="alert">{err}</p>}
+        {withGoogle && !second && <>
+          <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
+          {!tickInForm && tick}
+          <button className="wide google" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
+        </>}
         <details className="fold what">
           <summary>{tr('ui.account.what')}</summary>
           <ul>{what.map((x, k) => <li key={k}>{x}</li>)}</ul>
