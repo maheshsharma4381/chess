@@ -1,4 +1,4 @@
-// Home is today's class (spec 2026-12-27 coaching room): the coach's line, one idea, its steps in order, one main button.
+// Home is today's class (spec 2026-12-27 coaching room): where we are, the goal and how, one idea, its steps in order, one main button.
 import { useMemo } from 'react';
 import type { StepKind } from '../../core/types.ts';
 import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
@@ -9,6 +9,7 @@ import { useApp } from '../ctx.tsx';
 import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
+import { RouteLines } from '../RouteLines.tsx';
 import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
 export function Home() {
@@ -36,8 +37,8 @@ export function Home() {
   const L = coachLine(s, d, weak, view);
   const said = L.key === 'weak' || L.key === 'weakPractice' ? tr('ui.coachLine.' + L.key, { text: tr('review.weak.' + L.weak) })
     : L.key === 'due' ? tr('ui.coachLine.due', { n: L.n })
-    : L.key === 'ready' ? tr('ui.coachLine.ready', { m: L.m })
-    : tr('ui.coachLine.done');
+    : L.key === 'done' ? tr('ui.coachLine.done')
+    : undefined; // Ready: the idea card already says how many minutes.
   const learnt = LESSON_IDS.filter(id => s.done[id]).length;
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
   const hwOpen = s.hw && (s.hw.kind === 'puzzles' ? s.hw.left > 0 : !s.hw.done);
@@ -46,6 +47,10 @@ export function Home() {
     <p>{homeworkText(s.hw, tr, lang)}</p>
     {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
   </section>;
+
+  const allLessons = <button className="all-lessons" onClick={() => go('learn')}>
+    {tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}<span aria-hidden="true">→</span>
+  </button>;
 
   return (
     <Page here="home">
@@ -61,7 +66,7 @@ export function Home() {
       </header>
       <div className="say home-coach">
         <CoachFace state="" label={tr('ui.coach.face')} />
-        <p className="bubble">{said}</p>
+        <div className="bubble"><RouteLines state={s} more={said} /></div>
       </div>
       {/* The coach's homework comes before today's lesson (spec 2026-12-27 login and coach). */}
       <HomeworkCards />
@@ -83,11 +88,13 @@ export function Home() {
         </section>
         {s.hw && hwCard}
         <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
+        {allLessons}
       </> : <>
         {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
         {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>
           {view.now === 'game' && view.resume ? tr('ui.cls.resume') : tr('ui.cls.next', { step: name(view.now) })}
         </button>}
+        {allLessons}
         <ol className="cls-steps" aria-label={tr('ui.cls.steps')}>
           {view.steps.map((x, i) => {
             const st = x.done ? 'done' : x.kind === view.now ? 'now' : 'later';
@@ -107,10 +114,6 @@ export function Home() {
         {/* Homework from the last class stays until it is done, also beside the next day's class. */}
         {hwOpen && hwCard}
       </>}
-      <button className="path-line" onClick={() => go('learn')}>
-        <span>{tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}</span>
-        <span className="lb-bar" aria-hidden="true"><i style={{ width: `${(100 * learnt) / LESSON_IDS.length}%` }} /></span>
-      </button>
     </Page>
   );
 }

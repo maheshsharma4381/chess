@@ -117,7 +117,9 @@ test('home is today\'s class', async ({ page }) => {
 
   const main = page.locator('#main .main');
   await expect(main).toHaveCount(1);
-  await expect(page.locator('.home-coach .bubble')).toHaveText('आज की क्लास तैयार है, लगभग 10 मिनट।');
+  // The coach says where we are, the goal and how (spec 2026-12-29 coach route)
+  const route = page.locator('.home-coach .route li');
+  await expect(route).toHaveText([/^अभी मोहरों की चाल: 12 में से 1 सबक/, /^लक्ष्य हर मोहरा सही चलाना/, /^कैसे रोज़ एक क्लास। इस हिस्से के बाकी सबक: 11।$/]);
   await expect(page.locator('.idea')).toContainText('1 / 3 हो गए');
   const rows = page.locator('.cls-steps li');
   await expect(rows).toHaveCount(3);
@@ -128,7 +130,7 @@ test('home is today\'s class', async ({ page }) => {
   await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
   await expect(main).toHaveText('आगे: खेल');
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
-  await expect(page.getByRole('button', { name: /सीखने का रास्ता · 1 \/ \d+ सबक/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 40/ })).toBeVisible();
 
   // A row starts its own step
   await rows.nth(1).locator('button').click();

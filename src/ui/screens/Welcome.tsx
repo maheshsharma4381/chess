@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LANGS, type Lang } from '../../core/types.ts';
 import { today } from '../../core/srs.ts';
 import { classFor } from '../../core/klass.ts';
@@ -7,6 +7,7 @@ import { PLACEMENT, placementFrom } from '../../core/placement.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachFace } from '../CoachFace.tsx';
+import { RouteLines } from '../RouteLines.tsx';
 import { DemoBoard } from '../DemoBoard.tsx';
 import { LOGIN_MODE, useCloud } from '../account/useCloud.ts';
 import { hasServer } from '../../cloud/load.ts';
@@ -44,6 +45,9 @@ export function Welcome() {
   useEffect(() => { const id = setTimeout(() => setWaited(true), 2000); return () => clearTimeout(id); }, []);
   const known = !server || !!cloud || waited;
   const [pick, setPick] = useState<number | null>(null);
+  // The answer to the choice comes under the four levels: on a small phone it is brought into view with its button.
+  const levelEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (pick !== null) levelEnd.current?.scrollIntoView({ block: 'end' }); }, [pick]);
   const levels = raw<{ t: string; n: string }[]>(lang, 'ui.levels');
   const hello = () => {
     // A tap is a user gesture, so the browser lets the coach speak here (PRD 13: it says it is a computer program).
@@ -117,6 +121,7 @@ export function Welcome() {
           <h1 className="bubble">{tr('ui.wlc.placed', { stage: tr('ui.stages.' + STAGES[placed.start]) })}</h1>
         </div>
         <p className="lead">{tr('ui.wlc.placedN', { n: tested.filter(Boolean).length })}</p>
+        <div className="card"><RouteLines state={{ ...s, start: placed.start }} first /></div>
         <div className="wlc-end">
           <button className="main" onClick={fromTest}>{tr('ui.wlc.firstClass')}</button>
           <button className="plain" onClick={() => setStep('level')}>{tr('ui.wlc.know')}</button>
@@ -138,7 +143,9 @@ export function Welcome() {
             </button>
           ))}
         </div>
-        <div className="wlc-end">
+        {/* The coach answers the choice at once: where we are, the goal and how. */}
+        <div aria-live="polite">{pick !== null && <div className="card"><RouteLines state={{ ...s, start: pick }} first /></div>}</div>
+        <div className="wlc-end" ref={levelEnd}>
           <button className="main" disabled={pick === null} onClick={begin}>{tr('ui.wlc.first')}</button>
           {cancel}
         </div>

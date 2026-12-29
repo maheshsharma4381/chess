@@ -76,12 +76,12 @@ html { scroll-padding-bottom: 80px }
 .backb { margin: max(8px, env(safe-area-inset-top)) 0 0 max(8px, calc(50vw - 372px)); border: 0; gap: 4px; padding: 8px 12px 8px 4px }
 #path-h { font-size: 30px }
 .path h3 { font-size: 20px; margin: 22px 0 8px; display: flex; justify-content: space-between } .path h3 span { color: var(--soft); font-weight: 500 }
-.rank { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 8px; overflow: hidden }
-.rank button { all: unset; box-sizing: border-box; cursor: pointer; background: var(--light); color: var(--deep); min-height: clamp(132px, 16vw, 190px); padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; text-align: center }
-.rank .d { background: var(--dark); color: #fff }
-.rank i { width: 64px; height: 64px; margin-block: auto; transition: transform .15s } .rank strong { font-size: 16px; line-height: 1.2 }
-.rank .now { background: var(--teal); color: #fff } .rank button:hover i { transform: translateY(-4px) }
-.rank button:focus-visible { outline: 4px solid #fff; outline-offset: -4px }
+.lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 720px } .path .small { color: var(--soft); margin: 0 0 8px }
+.lessons button { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 68px; font-weight: 400; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px }
+.lessons button:hover { background: var(--tint) } .lessons .here { border: 2px solid var(--teal); background: var(--tint) }
+.lessons .no { flex: none; width: 24px; text-align: right; font-weight: 700; color: var(--soft) } .lessons i { flex: none; width: 40px; height: 40px }
+.lessons .txt { flex: 1; min-width: 0; display: grid } .lessons strong { font-size: 17px; line-height: 1.35 } .lessons small { font-size: 14px; line-height: 1.4; color: var(--soft) }
+.lessons em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--teal-d) }
 .stars { display: inline-flex } .stars svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6 }
 .stars .on { fill: var(--amber-f); stroke: var(--amber) } .hero .stars svg { width: 44px; height: 44px } .hero .stars .on { fill: var(--amber-f) }
 .page { max-width: 760px; margin: auto; padding: 24px 16px; display: grid; gap: 14px }
@@ -109,7 +109,6 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 .note { color: var(--soft) }
 @media (max-width: 700px) {
   .hero { grid-template-columns: minmax(0, 1fr) } .hero .mini { max-width: 300px; justify-self: center }
-  .rank { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)) } dl div:nth-child(3) { background: var(--dark); color: #fff } dl div:nth-child(4) { background: var(--light); color: var(--deep) }
   .page .hero .mini { max-width: 200px }
   .seg button { font-size: 15px; padding: 6px 4px } .bar { grid-template-columns: 90px minmax(0, 1fr) 44px }
@@ -323,6 +322,9 @@ label { font-weight: 600 }
 .streak { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--amber-t); color: var(--amber); border-radius: 999px; padding: 4px 12px; font-weight: 700 }
 .streak svg { width: 18px; height: 18px; fill: var(--amber) }
 .home-coach { align-items: flex-start } .home-coach .bubble { min-height: 52px }
+.route { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; line-height: 1.4; color: var(--ink) } .route li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 6px }
+.route b { color: var(--teal-d) }
+.all-lessons { width: 100%; margin-top: 10px; justify-content: space-between; min-height: 48px; font-size: 16px }
 .idea { margin: 12px 0 0; padding: 16px 18px; border-radius: 16px; background: var(--ink); color: var(--card) }
 .idea .kicker { margin: 0; font-size: 14px; font-weight: 700; color: var(--amber-f) }
 .idea h2 { margin: 2px 0 4px; font-size: 26px; line-height: 1.4; color: var(--card) }
@@ -345,7 +347,6 @@ label { font-weight: 600 }
 .wrap-moment { display: grid; gap: 8px; justify-items: start } .page .wrap-moment .mini { width: min(100%, 240px) }
 .hw-line { font-weight: 600 }
 .main.wide { width: 100%; min-height: 56px; font-size: 18px } .idea ~ .main.wide { margin-top: 12px }
-.path-line { width: 100%; display: grid; gap: 6px; justify-content: stretch; justify-items: stretch; text-align: left; font-weight: 400; font-size: 15px; border: 0; padding: 8px 4px; min-height: 44px; color: var(--soft) }
 
 /* Play (PRD 6.2): one card, one teal button. */
 .play-card { grid-template-columns: 112px minmax(0, 1fr); align-items: center; justify-items: stretch; column-gap: 14px }
