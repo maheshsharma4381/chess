@@ -91,7 +91,18 @@ Supabase ka apna mailer sirf aapki team ke email par, aur ghante mein 2-3 email 
    - Password: Brevo ki **SMTP key**
    - **Save**.
 5. Supabase → **Authentication → Rate Limits** mein "emails per hour" thoda badha dijiye (jaise 30).
-6. Email wala login abhi website par chhupa hai. Mail chalu hone ke baad GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `EMAIL_LOGIN` = `1` jodiye; agli build se "ईमेल पर कोड भेजें" dikhne lagega. (Android app ke liye `.env.local` mein `VITE_EMAIL_LOGIN=1`.)
+6. **"पासवर्ड भूल गए?" chalu karna:**
+   - Supabase → **Authentication → Emails → Templates → Reset password**. Subject: `Chess Coach का कोड`. Body mein purana sab hata kar ye daaliye, phir **Save**:
+
+     ```html
+     <h2>Chess Coach</h2>
+     <p>नया पासवर्ड बनाने का कोड: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+     <p>यह कोड ऐप में डालिए। कोड किसी को न बताएँ। आपने नहीं माँगा, तो इस ईमेल को छोड़ दीजिए।</p>
+     <p>Your code to make a new password: <strong>{{ .Token }}</strong></p>
+     ```
+   - GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `PASSWORD_RESET` = `1` jodiye. Agli build se button email par code bhejega. (Android app ke liye `.env.local` mein `VITE_PASSWORD_RESET=1`.)
+   - `EMAIL_LOGIN` mat jodiye, agar email-password wala login hi rakhna hai: wo use hata kar sirf code wala login dikhata hai.
+7. Email code wala login abhi website par chhupa hai. Mail chalu hone ke baad GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `EMAIL_LOGIN` = `1` jodiye; agli build se "ईमेल पर कोड भेजें" dikhne lagega. (Android app ke liye `.env.local` mein `VITE_EMAIL_LOGIN=1`.)
 
 ## 5. Website ko project se jodna (GitHub variables)
 

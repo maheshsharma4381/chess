@@ -6,10 +6,11 @@ import { useApp } from '../ctx.tsx';
 import { Avatar, Page, Seg } from '../bits.tsx';
 import { AFTER_LOGIN, JOIN, LOGIN_MODE, useCloud } from './useCloud.ts';
 import { PasswordField } from './PasswordField.tsx';
+import { ResetPassword } from './ResetPassword.tsx';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
 import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
-import { emailLogin, googleLogin } from '../../cloud/load.ts';
+import { emailLogin, googleLogin, passwordReset } from '../../cloud/load.ts';
 import { MIN_PASSWORD } from '../../cloud/Cloud.ts';
 
 /** The password errors the Cloud names, and what the login says for each. */
@@ -62,7 +63,7 @@ export function Login() {
   const [showPw, setShowPw] = useState(false);
   // The server wants the new account's email confirmed before it logs in.
   const [mailed, setMailed] = useState('');
-  // "पासवर्ड भूल गए?" was asked: the honest answer, since a reset by email needs the mailer.
+  // "पासवर्ड भूल गए?" was asked: a code by email, or the honest answer while the server has no mailer.
   const [forgot, setForgot] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -166,16 +167,21 @@ export function Login() {
     <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
     <span>{tr('ui.account.adult')}</span>
   </label>;
+  const resetting = forgot && passwordReset() && !withEmail;
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
-    <Page here="login" onBack={second ? () => toStep('email') : undefined}>
+    <Page here="login" onBack={resetting ? () => pickMode('in') : second ? () => toStep('email') : undefined}>
       <div className="login">
-      <h1>{tr(making ? 'ui.account.newAccount' : 'ui.account.login')}</h1>
+      <h1>{tr(resetting ? 'ui.account.resetH' : making ? 'ui.account.newAccount' : 'ui.account.login')}</h1>
       {coach && <p className="k2-for">{tr('ui.klass2.forClass', { coach })}</p>}
       {asking ? <PickProfiles ask={asking} /> : account && stuck ? <>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="main wide" disabled={busy} onClick={() => void run(finish)}>{tr('ui.account.retry')}</button>
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
+      </> : resetting ? <>
+        <ResetPassword cloud={cloud} email={email} onEmail={setEmail} busy={busy} run={run} onError={setErr} finish={finish} onBack={() => pickMode('in')} />
+        {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
+        {err && <p className="err" role="alert">{err}</p>}
       </> : <>
         {!withEmail && <Seg value={mode} values={MODES} labels={[tr('ui.account.tabIn'), tr('ui.account.tabNew')]} label={tr('ui.account.tabs')} onPick={pickMode} />}
         {coach && !second && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
@@ -195,7 +201,7 @@ export function Login() {
             {second && <p className="hint">{tr('ui.account.pwHint')}</p>}
             {second && <PasswordField id="login-pw2" label={tr('ui.account.pwAgain')} value={pw2} onChange={setPw2} autoComplete="new-password" show={showPw} />}
             <button className="main" disabled={(making && !adult) || busy || !email.trim() || ((!making || second) && !pw) || (second && !pw2)}>{tr(making && !second ? 'ui.account.next' : making ? 'ui.account.create' : 'ui.account.verify')}</button>
-            {mode === 'in' && <button type="button" className="plain" onClick={() => setForgot(true)}>{tr('ui.account.forgot')}</button>}
+            {mode === 'in' && <button type="button" className="plain" onClick={() => { setForgot(true); setErr(''); }}>{tr('ui.account.forgot')}</button>}
             {mode === 'in' && forgot && <p className="hint" role="status">{tr('ui.account.forgotN')}</p>}
             {second && <p className="hint">{tr('ui.account.pwKeep')}</p>}
           </form>

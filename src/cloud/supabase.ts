@@ -28,7 +28,7 @@ async function ok(p: PromiseLike<{ data?: unknown; error: { message: string } | 
   return data;
 }
 /** The server's sign-up and password errors, by code, as the Cloud contract names them. */
-const AUTH_ERRORS: Record<string, string> = { user_already_exists: 'taken', email_exists: 'taken', weak_password: 'weak', invalid_credentials: 'bad login', same_password: 'same' };
+const AUTH_ERRORS: Record<string, string> = { user_already_exists: 'taken', email_exists: 'taken', weak_password: 'weak', invalid_credentials: 'bad login', same_password: 'same', otp_expired: 'bad code', over_email_send_rate_limit: 'wait' };
 async function auth(p: PromiseLike<{ data: { user: User | null; session?: unknown }; error: { message: string; code?: string } | null }>) {
   const { data, error } = await p;
   if (error) throw new Error(AUTH_ERRORS[error.code ?? ''] ?? error.message);
@@ -140,6 +140,24 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
       // Logging in again proves the current password, and gives the fresh login the server may ask for.
       await auth(sb.auth.signInWithPassword({ email: u.email, password: current }));
       await auth(sb.auth.updateUser({ password: next }));
+    },
+    async sendReset(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim());
+      if (error) throw new Error(AUTH_ERRORS[error.code ?? ''] ?? error.message);
+    },
+    async resetPassword(email, code, next) {
+      const a = toAccount((await auth(sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' }))).user);
+      if (!a) throw new Error('bad code');
+      try { await auth(sb.auth.updateUser({ password: next })); } catch (e) {
+        // The "new" password is the one the account already has: it works, which is all that was asked.
+        if ((e as Error).message !== 'same') {
+          // The code logged this phone in, but the password is still the forgotten one: do not leave it half done.
+          await sb.auth.signOut({ scope: 'local' });
+          throw new Error('code used');
+        }
+      }
+      me = a;
+      return a;
     },
     async signOutOthers() {
       user();

@@ -47,4 +47,4 @@ The owner compared our screens with chess.com's and approved this: their way of 
 **The 18+ words (owner's decision, 2026-12-29).** The old line read as if children could not use the app. That line is gone, and so is the family line on the first screen; both points are now in the folded "नियम और शर्तें" (it was "क्या सेव होगा"), next to the button that makes the account. The tick is a small "मैं 18+ हूँ।" under the email, and the profile card is "अपना खाता". The tick itself stays (PRD 12). Its new wording is recorded as terms version 2. Google sits below the form, so the tick always comes before it.
 
 ## Not in this change
-"पासवर्ड भूल गए?" by email needs the mailer (owner setup, SMTP). It still gives the honest answer.
+"पासवर्ड भूल गए?" by email needs the mailer (owner setup, SMTP). Until then it gives the honest answer. The flow itself was added the same day behind `VITE_PASSWORD_RESET`: a 6-digit code by email, then the code with a new password twice, then logged in.

@@ -136,7 +136,7 @@ test('मेरा खाता: delete asks once, then the card is back', async
 
 test('login: "पासवर्ड भूल गए?" says how to change it, since email reset is not set up yet', async ({ page }) => {
   // Google is not set up on the server either: no button that would lead to an error page.
-  await page.addInitScript(() => { localStorage.setItem('cloud-fake-nogoogle', '1'); });
+  await page.addInitScript(() => { localStorage.setItem('cloud-fake-nogoogle', '1'); localStorage.setItem('cloud-fake-noreset', '1'); });
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByLabel('ईमेल')).toBeVisible();
@@ -151,4 +151,48 @@ test('login: "पासवर्ड भूल गए?" says how to change it, si
   await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
   await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await expect(page.getByRole('button', { name: 'पासवर्ड भूल गए?' })).toHaveCount(0);
+});
+
+test('a forgotten password: a code by email, a new password, and only that one works after', async ({ page }) => {
+  const errs = watchErrors(page);
+  await ready(page);
+  await login(page, 'goodpass1', 'new');
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  await logoutKeep(page);
+
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByRole('button', { name: 'पासवर्ड भूल गए?' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'नया पासवर्ड बनाइए' })).toBeVisible();
+  // The email typed at the login is kept.
+  await expect(page.getByLabel('ईमेल')).toHaveValue('dad@test.local');
+  await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
+  await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('cloud-fake-down'));
+  await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
+  await expect(page.getByRole('status')).toContainText('dad@test.local');
+  await expect(page.getByLabel('कोड')).toBeFocused();
+  await noOverflow(page);
+
+  const save = page.getByRole('button', { name: 'पासवर्ड बदलकर लॉगिन करें' });
+  await page.getByLabel('कोड').fill('999999');
+  await page.getByLabel('नया पासवर्ड', { exact: true }).fill('newpass12');
+  await page.getByLabel('पासवर्ड दोबारा').fill('newpass13');
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('दोनों पासवर्ड एक जैसे नहीं हैं।');
+  await page.getByLabel('पासवर्ड दोबारा').fill('newpass12');
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('कोड सही नहीं है। ईमेल फिर से देखिए।');
+  await page.getByLabel('कोड').fill('123456');
+  await save.click();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  await logoutKeep(page);
+
+  await login(page, 'goodpass1');
+  await expect(page.getByRole('alert')).toHaveText('ईमेल या पासवर्ड सही नहीं है।');
+  await page.getByLabel('पासवर्ड', { exact: true }).fill('newpass12');
+  await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
+  expect(errs).toEqual([]);
 });
