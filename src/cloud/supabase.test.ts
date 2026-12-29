@@ -32,6 +32,8 @@ function stub() {
       signOut: vi.fn(async () => ({ error: null })),
       signUp: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
       signInWithPassword: vi.fn(async () => ({ data: { user: null, session: null }, error: null as unknown })),
+      resetPasswordForEmail: vi.fn(async () => ({ data: {}, error: null as unknown })),
+      verifyOtp: vi.fn(async () => ({ data: { user: ME as unknown, session: {} as unknown }, error: null as unknown })),
       updateUser: vi.fn(async () => ({ data: { user: null }, error: null as unknown })),
     },
     rpc: vi.fn(async () => ({ data: [{ id: 'c1', name: 'Tigers', coach_name: 'Ravi', code: 'ABCDE' }], error: null })),
@@ -255,4 +257,28 @@ test('logging out the other phones asks the server for scope others, and an erro
   client.auth.signOut.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } } as never);
   await expect(cloud.signOutOthers()).rejects.toThrow();
   expect(cloud.account()).toEqual(ME);
+});
+
+test('a forgotten password: the code is checked before the password is set, and a half-done reset logs nobody in', async () => {
+  const { client, cloud } = stub();
+  await cloud.sendReset(' a@b.co ');
+  expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.co');
+  client.auth.resetPasswordForEmail.mockResolvedValueOnce({ data: {}, error: { message: 'x', code: 'over_email_send_rate_limit' } });
+  await expect(cloud.sendReset('a@b.co')).rejects.toThrow('wait');
+
+  client.auth.verifyOtp.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'x', code: 'otp_expired' } });
+  await expect(cloud.resetPassword('a@b.co', '000000', 'newpass12')).rejects.toThrow('bad code');
+  expect(client.auth.updateUser).not.toHaveBeenCalled();
+
+  expect(await cloud.resetPassword('a@b.co', '123456', 'newpass12')).toEqual(ME);
+  expect(client.auth.verifyOtp).toHaveBeenLastCalledWith({ email: 'a@b.co', token: '123456', type: 'recovery' });
+  expect(client.auth.updateUser).toHaveBeenCalledWith({ password: 'newpass12' });
+
+  client.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: { message: 'x', code: 'same_password' } });
+  expect(await cloud.resetPassword('a@b.co', '123456', 'newpass12')).toEqual(ME);
+  expect(client.auth.signOut).not.toHaveBeenCalled();
+
+  client.auth.updateUser.mockResolvedValueOnce({ data: { user: null }, error: { message: 'x', code: 'weak_password' } });
+  await expect(cloud.resetPassword('a@b.co', '123456', 'password')).rejects.toThrow('code used');
+  expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 });
