@@ -1,6 +1,7 @@
 // The board screen (PRD 6.3): the board, and under it the coach (face and last words) and four buttons.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pick } from '../../content/i18n/index.ts';
+import { giftText } from '../Envelope.tsx';
 import { useApp } from '../ctx.tsx';
 import { ArrowShape } from '../bits.tsx';
 import { CoachFace } from '../CoachFace.tsx';
@@ -194,7 +195,7 @@ export function BoardScreen() {
   // A step of today's class reads "{idea} · {step}" (spec 2026-12-27); a lesson its title.
   const clsId = session.opts.cls && s.cls?.id;
   const title = !goal ? '' : clsId ? `${LESSONS[clsId]?.text[lang].title ?? ''} · ${tr('ui.cls.step.' + session.opts.cls)}`
-    : testing ? tr('ui.wlc.testTitle') : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
+    : session.opts.gift ? giftText(session.opts.gift, tr).title : testing ? tr('ui.wlc.testTitle') : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
   const rush = session.rushInfo;

@@ -358,6 +358,13 @@ describe('spoken doubts', () => {
     expect(results[0]).toMatchObject({ kind: 'safety' });
     expect(results[0]!.cls).toBeUndefined();
   });
+  test('the safety message from an envelope game does not count the gift as done', async () => {
+    const { s, results } = setup({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+    await s.begin({ mode: 'free', gift: 'pawns' });
+    await s.hear('my dad hits me');
+    expect(results[0]).toMatchObject({ kind: 'safety' });
+    expect(results[0]!.gift).toBeUndefined();
+  });
   test('a first lesson starts with its task, not a hello', async () => {
     const st = { ...fresh(), ready: true, greeted: false };
     const { s, said } = setup(st);

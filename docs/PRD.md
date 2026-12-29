@@ -27,7 +27,9 @@ One codebase produces a web app and an Android app. iOS is planned but blocked b
 3. A chess academy can give it to students for practice between classes and see what each student struggles with.
 
 ### Not in version 1
-Online play between people, chat between users, video lessons, tournaments, in-app purchase, adverts, leaderboards, clock games, training our own AI model.
+Online play between people, chat between users, video lessons, tournaments between people, in-app purchase, adverts, leaderboards, training our own AI model.
+
+Clock games and practice tournaments against the coach were on this list until 30 December 2026, when the owner added them (6.2a).
 
 ### Honest positioning
 Do not put "AI" in the app name or promise "ask it anything". Do not promise "become an expert". Say "from first move to strong club player". Do not use the name, voice or likeness of any real player as a coach. Historic games may be named factually ("Morphy, Opera Game, 1858").
@@ -161,15 +163,23 @@ Accept: under 30 seconds with no typing on the "I know my level" path; the test 
 ### 6.2 Home
 Four tabs: आज (Today), सीखें, खेलें, मैं. Today is today's class (`src/core/klass.ts`, spec 2026-12-27 sections 3 and 5):
 - **Coach's three lines:** अभी (the part and its lessons done), लक्ष्य (what this part gives), कैसे (one class a day and the lessons left). Only computed facts, never a promised rating or date. कैसे also carries, when there is one, the weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the class is done. (`src/core/route.ts`, `src/core/plan.ts`)
-- **Idea card:** "आज का विचार", the lesson's title, one line on the idea (`ideas.<id>`), minutes left and "k / n हो गए".
+- **The week:** Monday to Sunday, a tick on each day something was played. A missed day is only empty: no warning, no lost reward.
+- **Idea card:** "आज का विचार", the lesson's title, one line on the idea (`ideas.<id>`), minutes left, "k / n हो गए", and the sealed envelope with the steps left before it opens.
 - **One main button,** "आगे: {step}" (or "अपना खेल जारी रखें" when a game is saved), right under the idea card.
 - **The steps,** in a fixed order, each only when it has content: दोहराना (up to 3 due mistakes), समझिए (the lesson), आप बताइए (4 guided positions of the idea, or of the opening's line), अभ्यास (6 puzzles of the idea), खेल (a coach game, from a position of the idea when it has one; a saved game is resumed), समीक्षा और गृहकार्य (the game's first slip and homework). Each row runs its step. Only sessions started from the class move it on. A class carries over to the next day until finished. Puzzles that cannot load skip their steps with a note.
+- **The envelope (आज का लिफ़ाफ़ा):** opens when the class is finished and always holds something to play: the finish of a famous game (`src/content/famous.json`, 8), a puzzle a little above the learner's rating, or a game from खेल का मैदान. A beginner who has not met checkmate gets the game that fits the lesson. The order is fixed, never luck, never sold. An unopened one waits. (`src/core/gift.ts`, spec 2026-12-30 daily journey)
+- **Tomorrow's clue (कल का सुराग):** a riddle about the next class's lesson (`clues.<id>`), taken from the coach's picks, with the line that the coach may change it.
 - **Finished:** "आज की क्लास पूरी", the homework card (3 puzzles of the idea, or the lesson again) and "और खेलें".
 - **"सारे सबक देखें"** under the main button opens the Learn tab: a numbered list of all lessons in the learner's order, each with its idea and stars, and "आप यहाँ हैं" on the next one. On top are the coach's three picks with their reasons (`src/core/picks.ts`, spec 2026-12-29 coach picks) and how the learner is playing; today's class is made from the first pick. A lesson is "हो गया" when done and "पक्का" when practised well and its mistake has not come back. The newest coach games are analysed by themselves on Home and here. A learner who starts after the basics finds them last; one comes as a class only when their games show its mistake.
 
 The rating is on Profile, not on Home.
 Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and Puzzles.
 Accept: one main button per screen; every lesson can be opened, none is locked.
+
+### 6.2a The way to beating the coach, and competitions (decided 30 December 2026, not built yet)
+Two later parts of the daily journey, each with its own design note and the owner's yes before code:
+1. **Beat the coach (कोच को हराओ):** a ladder of coaches; the next opens after 3 wins in 5 games without help. "पूरी ताकत" plays the engine's best move every time, so it is not the goal; new steps come between "मुश्किल" and it. Its rating of 1600 (`COACH_RATING`) is too low and must be measured, with the new steps, before any number is shown.
+2. **Competition preparation (मुकाबले की तैयारी):** the date typed by the learner, days left, the day's preparation, a clock game against the coach (no help, no take back), and a practice tournament of three games against coaches. Nothing between people.
 
 ### 6.3 Board (the heart of the product)
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
@@ -234,7 +244,7 @@ Accept: works at 360 px; every control reachable by keyboard with a label; an ol
 Search by name in English; move through the line on the board; button "Learn with the coach" where we have a written lesson, otherwise "Play from here". While a free game is being played, the coach may name the opening once it is recognised.
 
 ### 6.8 Progress
-Profile is short, on one page. At the top: the avatar, the name, the level with its points bar, and the change button. Then "इस हफ़्ते" (days, lessons, games) and the next badge to earn. Below are rows, closed until opened; a row with nothing in it is hidden:
+Profile is short, on one page. At the top: the avatar, the name, the level with its points bar, and the change button. Then "इस हफ़्ते" (days, lessons, games), "मैंने क्या सीखा" (the lessons by the day each was last finished, हो गया or पक्का, the newest 7 days) and the next badge to earn. Below are rows, closed until opened; a row with nothing in it is hidden:
 - all badges, including the four boss badges (6.6a)
 - past games
 - game rating
@@ -496,7 +506,7 @@ Ten games from before 1930, moves from two independent sources that agree, repla
 ## 11. Data
 
 ### 11.1 Local (Phases 1 to 4)
-Settings, lesson stars, slips `{fen, played, best, box, due}`, day log, skill counts, current game, and the last 20 finished games with the child's first attempts and, once reviewed, their analysis (per profile; deleted with the profile). See `prototype/site/store.js`. No name and no account are needed, and nothing leaves the device unless a logged-in adult saves the profile online (11.3).
+Settings, lesson stars, the class's envelope and the ones opened, slips `{fen, played, best, box, due}`, day log, skill counts, current game, and the last 20 finished games with the child's first attempts and, once reviewed, their analysis (per profile; deleted with the profile). See `prototype/site/store.js`. No name and no account are needed, and nothing leaves the device unless a logged-in adult saves the profile online (11.3).
 
 ### 11.2 Supabase (Phase 5)
 

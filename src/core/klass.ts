@@ -9,6 +9,7 @@ import { LESSONS, LESSON_THEME, lesson as lessonOf } from './lessons.ts';
 import { due, order } from './srs.ts';
 import { begun, picks } from './picks.ts';
 import { uciMove } from './judge.ts';
+import { giveGift } from './gift.ts';
 
 export const ORDER: StepKind[] = ['warm', 'learn', 'ask', 'practice', 'game', 'wrap'];
 export const STEP_MIN: Record<StepKind, number> = { warm: 3, learn: 4, ask: 5, practice: 5, game: 8, wrap: 2 };
@@ -67,6 +68,13 @@ export function classFor(s: AppState, d: number): ClassView {
   return { id: c.id, theme, line, steps, now: steps.find(x => !x.done)?.kind ?? null, finished: c.end !== undefined, resume: !!s.game };
 }
 
+/** The next class's lesson as things stand now, or null when no other lesson is left to pick. A game played before then can change it. */
+export function tomorrow(s: AppState, view: ClassView, d: number): string | null {
+  if (!view.finished) return picks(s).find(p => p.id !== view.id)?.id ?? null;
+  // classFor writes the class it makes, so it works on a copy.
+  return classFor({ ...s, cls: s.cls && { ...s.cls } }, d + 1).id;
+}
+
 /** A step of the class is done. The wrap step finishes the class and sets its homework. */
 export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: number; moment?: ClassState['moment']; gameId?: string } = {}): void {
   const c = s.cls;
@@ -75,7 +83,7 @@ export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: 
   if (extra.ask !== undefined) c.ask = extra.ask;
   // A class game brings its own moment, or none: a moment from an earlier class game must not stay beside it.
   if ('gameId' in extra || 'moment' in extra) { c.moment = extra.moment; c.gameId = extra.gameId; }
-  if (kind === 'wrap') { c.end = d; s.hw = homeworkFor(c.id); }
+  if (kind === 'wrap') { c.end = d; s.hw = homeworkFor(c.id); giveGift(s, c.id, d); }
 }
 
 /**
@@ -83,6 +91,7 @@ export function markStep(s: AppState, kind: StepKind, d: number, extra: { ask?: 
  * lesson for learn, a set for ask and practice, a coach game for game. Homework counts results started outside the class.
  */
 export function markFromResult(s: AppState, r: Result, d: number): void {
+  if (r.gift) { if (s.gift?.id === r.gift) s.gift.done = true; return; }
   const c = s.cls;
   if (r.cls && c && c.end === undefined) {
     if (r.cls === 'warm' && r.kind === 'fix') markStep(s, 'warm', d);
