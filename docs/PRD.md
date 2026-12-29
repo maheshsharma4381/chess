@@ -152,6 +152,7 @@ Design: `docs/superpowers/specs/2026-12-27-coaching-room-design.md` section 7 (e
 2. **Choice:** "छोटा टेस्ट शुरू करें (लगभग 2 मिनट)", or the link "मुझे अपना स्तर पता है".
    - **The test:** six positions from `src/content/placement.json` (CC0 puzzles, one learner move each), no teaching, a "पता नहीं" button. The number right sets the first stage, the coach strength, how much the coach talks and the first puzzle rating. The result says "आप यहाँ से शुरू करेंगे: {stage}", then "पहली क्लास शुरू करें". Back or Escape during the test returns to this step.
    - **Level list:** new / knows the moves / plays often / plays well. Nothing is chosen at first, and "पहला सबक शुरू करें" waits for a choice.
+   - After the test or a choice the coach shows three computed lines: अभी, लक्ष्य, कैसे (spec 2026-12-29 coach route).
 3. The first lesson is the first class's learn step.
 
 No name is asked: a fun name and an avatar are given, and can be changed on Profile. The voice test is in Settings; the board shows a one-time tip for Speak.
@@ -159,12 +160,12 @@ Accept: under 30 seconds with no typing on the "I know my level" path; the test 
 
 ### 6.2 Home
 Four tabs: आज (Today), सीखें, खेलें, मैं. Today is today's class (`src/core/klass.ts`, spec 2026-12-27 sections 3 and 5):
-- **Coach line:** only a computed fact. The weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the class is done, or that it is ready with its minutes.
+- **Coach's three lines:** अभी (the part and its lessons done), लक्ष्य (what this part gives), कैसे (one class a day and the lessons left). Only computed facts, never a promised rating or date. कैसे also carries, when there is one, the weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the class is done. (`src/core/route.ts`, `src/core/plan.ts`)
 - **Idea card:** "आज का विचार", the lesson's title, one line on the idea (`ideas.<id>`), minutes left and "k / n हो गए".
 - **One main button,** "आगे: {step}" (or "अपना खेल जारी रखें" when a game is saved), right under the idea card.
 - **The steps,** in a fixed order, each only when it has content: दोहराना (up to 3 due mistakes), समझिए (the lesson), आप बताइए (4 guided positions of the idea, or of the opening's line), अभ्यास (6 puzzles of the idea), खेल (a coach game, from a position of the idea when it has one; a saved game is resumed), समीक्षा और गृहकार्य (the game's first slip and homework). Each row runs its step. Only sessions started from the class move it on. A class carries over to the next day until finished. Puzzles that cannot load skip their steps with a note.
 - **Finished:** "आज की क्लास पूरी", the homework card (3 puzzles of the idea, or the lesson again) and "और खेलें".
-- **Learning path line** to the Learn tab.
+- **"सारे सबक देखें"** under the main button opens the Learn tab: a numbered list of all lessons in the learner's order, each with its idea and stars, and "आप यहाँ हैं" on the next one. A learner who starts after the basics finds them last; they do not come as classes.
 
 The rating is on Profile, not on Home.
 Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and Puzzles.

@@ -39,6 +39,7 @@ test('the test places a strong player in the middlegame', async ({ page }) => {
   }
   await expect(page.locator('h1')).toHaveText('आप यहाँ से शुरू करेंगे: मिडिलगेम', { timeout: 20_000 });
   await expect(page.locator('#main')).toContainText('छह में से 6 सही');
+  await expect(page.locator('.route')).toContainText('पहला: फोर्क।');
   await page.getByRole('button', { name: 'पहली क्लास शुरू करें', exact: true }).click();
   await expect(page.locator('#lessonbar h2')).toHaveText('फोर्क · समझिए');
 });
@@ -73,4 +74,31 @@ test('I know my level still works in under 30 seconds', async ({ page }) => {
   await onboard(page);
   await piece(page, 'a1', 'wr');
   expect(Date.now() - t0).toBeLessThan(30_000);
+});
+
+test('choosing a level says where we are, the goal and how; the list marks the place and leaves the basics last', async ({ page }) => {
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
+  await expect(page.locator('.route')).toHaveCount(0);
+  await page.locator('.opts button').nth(0).click();
+  await expect(page.locator('.route')).toContainText('पहला: रूक।');
+  await page.locator('.opts button').nth(3).click();
+  await expect(page.locator('.route')).toContainText('एंडगेम: 7 में से 0 सबक हुए।');
+  // On a small phone the three lines and the button come into view by themselves
+  await expect(page.locator('.route')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
+  await expect(page.locator('#lessonbar h2')).toContainText('समझिए');
+  await page.keyboard.press('Escape');
+  await page.locator('nav.tabs button').nth(0).click();
+  await page.getByRole('button', { name: /सारे सबक देखें/ }).click();
+  await expect(page.locator('#main h1')).toBeFocused();
+  await expect(page.locator('.lessons li')).toHaveCount(40);
+  await expect(page.locator('.lessons .here')).toHaveCount(1);
+  await expect(page.locator('.lessons button').first()).toHaveClass('here');
+  await expect(page.locator('.path h3').last()).toContainText('मोहरों की चाल');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

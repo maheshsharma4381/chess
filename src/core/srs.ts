@@ -1,6 +1,6 @@
 // Learner progress on the device (PRD 5, 11.1): lesson order and stars, saved mistakes that come back
 // after 1, 3, 7 and 21 days, day log, streak, week and strength per part of the game.
-import type { AppState, Color, GamePhase, Slip } from './types.ts';
+import type { AppState, Color, GamePhase, Slip, Stage } from './types.ts';
 import { STAGES, lessonsIn } from './lessons.ts';
 
 const GAP = [0, 1, 3, 7, 21];
@@ -39,10 +39,11 @@ export function restore(saved: unknown): AppState {
   return { ...base, ...s, puzzles: { ...base.puzzles, ...(s.puzzles || {}) }, rating: { ...base.rating, ...(s.rating || {}) }, rush: { ...base.rush, ...(s.rush || {}) } };
 }
 
-export const order = (s: AppState): string[] => {
-  const st = [...STAGES.slice(s.start), ...STAGES.slice(0, s.start)];
-  return st.flatMap(lessonsIn);
-};
+/** The parts in the learner's order: from where they start, then the earlier ones, with the basics last. */
+export const stagesFor = (s: AppState): Stage[] =>
+  s.start ? [...STAGES.slice(s.start), ...STAGES.slice(1, s.start), STAGES[0]!] : STAGES;
+/** The lessons that come as classes. Someone who starts after the basics knows how the pieces move, so those are left out. */
+export const order = (s: AppState): string[] => (s.start ? stagesFor(s).slice(0, -1) : STAGES).flatMap(lessonsIn);
 export const nextLesson = (s: AppState): string | null => order(s).find(k => !s.done[k]) ?? null;
 
 const day = (s: AppState, d: number) => (s.log[d] ??= { lessons: 0, games: 0, fixed: 0, moves: 0 });
