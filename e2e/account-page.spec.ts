@@ -173,6 +173,7 @@ test('a forgotten password: a code by email, a new password, and only that one w
   await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
   await expect(page.getByRole('status')).toContainText('dad@test.local');
   await expect(page.getByLabel('कोड')).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('cloud-fake-mail-lang'))).toBe('hi');
   await noOverflow(page);
 
   const save = page.getByRole('button', { name: 'पासवर्ड बदलकर लॉगिन करें' });
@@ -195,4 +196,16 @@ test('a forgotten password: a code by email, a new password, and only that one w
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect(errs).toEqual([]);
+});
+
+test('the code for a new password is asked for in the chosen language', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('cloud-fake', '1'); localStorage.setItem('cloud-fake-noemail', '1'); });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.locator('#login-email').fill('dad@test.local');
+  await page.getByRole('button', { name: /forgot/i }).click();
+  await page.locator('.login-form .main').click();
+  await expect(page.locator('#reset-code')).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('cloud-fake-mail-lang'))).toBe('en');
 });

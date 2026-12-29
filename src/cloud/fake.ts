@@ -117,9 +117,10 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
       if (next === current) throw new Error('same');
       db.passwords[e] = next; write(db);
     },
-    async sendReset(email) {
+    async sendReset(email, lang) {
       if (store.getItem('cloud-fake-down') === '1') throw new Error('offline');
       if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('bad email');
+      store.setItem('cloud-fake-mail-lang', lang);
     },
     async resetPassword(email, code, next) {
       const e = email.trim().toLowerCase(), db = read();

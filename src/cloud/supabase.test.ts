@@ -261,10 +261,10 @@ test('logging out the other phones asks the server for scope others, and an erro
 
 test('a forgotten password: the code is checked before the password is set, and a half-done reset logs nobody in', async () => {
   const { client, cloud } = stub();
-  await cloud.sendReset(' a@b.co ');
-  expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.co');
+  await cloud.sendReset(' a@b.co ', 'en');
+  expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.co', { redirectTo: 'https://maheshsharma4381.github.io/chess/?lang=en' });
   client.auth.resetPasswordForEmail.mockResolvedValueOnce({ data: {}, error: { message: 'x', code: 'over_email_send_rate_limit' } });
-  await expect(cloud.sendReset('a@b.co')).rejects.toThrow('wait');
+  await expect(cloud.sendReset('a@b.co', 'hi')).rejects.toThrow('wait');
 
   client.auth.verifyOtp.mockResolvedValueOnce({ data: { user: null, session: null }, error: { message: 'x', code: 'otp_expired' } });
   await expect(cloud.resetPassword('a@b.co', '000000', 'newpass12')).rejects.toThrow('bad code');

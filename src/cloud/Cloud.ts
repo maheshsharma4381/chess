@@ -1,6 +1,6 @@
 // The only way the app talks to the server (spec 2026-12-27 login and coach, section 9).
 // supabase.ts is the real one; fake.ts keeps the same rules for unit and e2e tests.
-import type { Color } from '../core/types.ts';
+import type { Color, Lang } from '../core/types.ts';
 import type { Avatar } from '../data/store.ts';
 import type { Summary } from '../core/summary.ts';
 import type { CoachHw } from '../core/homework.ts';
@@ -30,8 +30,8 @@ export interface Cloud {
   /** Checks the current password by logging in again, then sets the new one.
    * Errors: 'bad login' (current is wrong), 'weak', 'same' (the new one is the old one). */
   changePassword(current: string, next: string): Promise<void>;
-  /** Emails a 6-digit code for a new password. Says nothing about whether the email has an account. Error 'wait': asked again too soon. */
-  sendReset(email: string): Promise<void>;
+  /** Emails a 6-digit code for a new password, in the learner's language. Says nothing about whether the email has an account. Error 'wait': asked again too soon. */
+  sendReset(email: string, lang: Lang): Promise<void>;
   /** Checks the code, sets the new password and logs in. Errors: 'bad code' (try again), 'code used' (the code was right but the
    * password was not set: a new code is needed, and nobody is logged in). */
   resetPassword(email: string, code: string, next: string): Promise<Account>;
