@@ -2,8 +2,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fakeCloud, fakeVoice, noOverflow, onboard, openRow, tab, watchErrors } from './helpers.ts';
 
-const ADULT = 'मैं 18 साल या उससे बड़ा/बड़ी हूँ।';
-const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता (18+)' });
+const ADULT = 'मैं 18+ हूँ।';
+const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता' });
 
 async function ready(page: Page) {
   await fakeVoice(page);
@@ -20,9 +20,11 @@ async function ready(page: Page) {
 async function login(page: Page, pw: string, mode: 'new' | 'in' = 'in') {
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await page.getByLabel(ADULT).check();
-  if (mode === 'new') await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  if (mode === 'new') await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
+  if (mode === 'new') await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
   await page.getByLabel('पासवर्ड', { exact: true }).fill(pw);
+  if (mode === 'new') await page.getByLabel('पासवर्ड दोबारा').fill(pw);
   await page.getByRole('button', { name: mode === 'new' ? 'खाता बनाइए' : 'लॉगिन करें', exact: true }).click();
 }
 
@@ -62,7 +64,7 @@ test('मेरा खाता: change the password, and only the new one logs 
   await next.fill('goodpass1');
   await change.click();
   await expect(page.getByRole('alert')).toHaveText('नया पासवर्ड पुराने से अलग रखिए।');
-  await page.getByLabel('पासवर्ड दिखाइए').check();
+  await page.getByRole('button', { name: 'पासवर्ड दिखाइए' }).click();
   await expect(next).toHaveAttribute('type', 'text');
   await next.fill('newpass12');
   await change.click();
@@ -140,10 +142,13 @@ test('login: "पासवर्ड भूल गए?" says how to change it, si
   await expect(page.getByLabel('ईमेल')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toHaveCount(0);
   await expect(page.getByText('या', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await page.getByRole('button', { name: 'पासवर्ड भूल गए?' }).click();
   await expect(page.getByRole('status')).toContainText('अभी ईमेल से नया पासवर्ड भेजने की सुविधा नहीं है।');
-  // Making a new account has no "forgot" button.
-  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  // Making a new account has no "forgot" button, and says to keep the password safe.
+  await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
+  await page.getByLabel(ADULT).check();
+  await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
+  await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await expect(page.getByRole('button', { name: 'पासवर्ड भूल गए?' })).toHaveCount(0);
 });

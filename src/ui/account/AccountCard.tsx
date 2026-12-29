@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { useApp } from '../ctx.tsx';
 import { useCloud } from './useCloud.ts';
 
-/** r•••@gmail.com: the coach and anyone looking over a shoulder never see the whole address. */
-export const maskEmail = (e: string) => { const at = e.indexOf('@'); return at < 1 ? '•••' : `${e[0]}•••${e.slice(at)}`; };
+import { maskEmail } from './mask.ts';
 
 export function AccountCard() {
   const { tr, lang, go, me, profiles } = useApp();

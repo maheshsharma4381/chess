@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { MIN_PASSWORD } from '../../cloud/Cloud.ts';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page } from '../bits.tsx';
-import { maskEmail } from './AccountCard.tsx';
+import { maskEmail } from './mask.ts';
+import { PasswordField } from './PasswordField.tsx';
 import { useCloud } from './useCloud.ts';
 
 /** The password errors the Cloud names, and what this page says for each. */
@@ -30,17 +31,13 @@ function Password() {
       setErr(tr(PW_ERRORS[(x as Error).message] ?? 'ui.account.netFail'));
     } finally { setBusy(false); }
   };
-  const type = show ? 'text' : 'password';
   return (
     <section className="card" aria-labelledby="pw-h">
       <h2 id="pw-h">{tr('ui.account.pwH')}</h2>
       <form className="login-form" onSubmit={e => { e.preventDefault(); void change(); }}>
-        <label htmlFor="pw-now">{tr('ui.account.pwNow')}</label>
-        <input id="pw-now" type={type} autoComplete="current-password" value={now} onChange={e => setNow(e.target.value)} />
-        <label htmlFor="pw-new">{tr('ui.account.pwNew')}</label>
-        <input id="pw-new" type={type} autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} />
+        <PasswordField id="pw-now" label={tr('ui.account.pwNow')} value={now} onChange={setNow} autoComplete="current-password" show={show} onShow={setShow} />
+        <PasswordField id="pw-new" label={tr('ui.account.pwNew')} value={next} onChange={setNext} autoComplete="new-password" show={show} />
         <p className="hint">{tr('ui.account.pwHint')}</p>
-        <label className="tick"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /><span>{tr('ui.account.showPw')}</span></label>
         <button className="main" disabled={busy || !now || !next}>{tr('ui.account.pwDo')}</button>
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
         {err && <p className="err" role="alert">{err}</p>}

@@ -33,7 +33,7 @@ async function ready(page: Page) {
   await tab(page, 'मैं').click();
 }
 
-const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता (18+)' });
+const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता' });
 
 test('no server in the build: no account card', async ({ page }) => {
   await ready(page);
@@ -49,22 +49,26 @@ test('while email codes are off: a new account by email and password, then the s
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Google से लॉगिन' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toHaveCount(0);
-  await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await noOverflow(page);
 
   // A new account: too short a password says so, before anything is sent.
-  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
+  const next = page.getByRole('button', { name: 'आगे बढ़िए' });
+  await expect(next).toBeDisabled();
+  await page.getByLabel('मैं 18+ हूँ।').check();
+  await next.click();
+  await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await page.getByLabel('पासवर्ड', { exact: true }).fill('short');
+  await page.getByLabel('पासवर्ड दोबारा').fill('short');
   const make = page.getByRole('button', { name: 'खाता बनाइए' });
-  await expect(make).toBeDisabled();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
   await make.click();
   await expect(page.getByRole('alert')).toHaveText('पासवर्ड कम से कम 8 अक्षर का रखिए।');
   // The password can be shown, to check it before making the account.
-  await page.getByLabel('पासवर्ड दिखाइए').check();
+  await page.getByRole('button', { name: 'पासवर्ड दिखाइए' }).click();
   await expect(page.getByLabel('पासवर्ड', { exact: true })).toHaveAttribute('type', 'text');
   await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
+  await page.getByLabel('पासवर्ड दोबारा').fill('goodpass1');
   await make.click();
   await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   await expect(page.getByText('d•••@test.local')).toBeVisible();
@@ -76,13 +80,15 @@ test('while email codes are off: a new account by email and password, then the s
 
   // The same email again as new says to log in; a wrong password says so; the right one logs in.
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
-  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
   await page.getByLabel('पासवर्ड', { exact: true }).fill('otherpass1');
+  await page.getByLabel('पासवर्ड दोबारा').fill('otherpass1');
   await page.getByRole('button', { name: 'खाता बनाइए' }).click();
   await expect(page.getByRole('alert')).toHaveText('इस ईमेल से खाता पहले से है। लॉगिन कीजिए।');
-  await page.getByRole('button', { name: 'पहले से खाता है? लॉगिन कीजिए' }).click();
+  await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'लॉगिन', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('ईमेल या पासवर्ड सही नहीं है।');
@@ -97,10 +103,12 @@ test('a server that wants the email confirmed first says where to look, and make
   await page.addInitScript(() => { localStorage.setItem('cloud-fake-noemail', '1'); localStorage.setItem('cloud-fake-confirm', '1'); });
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
-  await page.getByRole('button', { name: 'नया खाता बनाइए' }).click();
+  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
+  await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
   await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
+  await page.getByLabel('पासवर्ड दोबारा').fill('goodpass1');
   await page.getByRole('button', { name: 'खाता बनाइए' }).click();
   await expect(page.getByText('dad@test.local पर भेजा गया लिंक खोलकर खाता पक्का कीजिए, फिर लॉगिन कीजिए।')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
@@ -116,14 +124,14 @@ test('log in with Google and by email code, log out, delete', async ({ page }) =
   // Both ways in wait for the 18+ tick.
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'लॉगिन करें' })).toBeVisible();
-  await expect(page.getByText('सिर्फ़ 18 साल या उससे बड़े लोगों के लिए')).toBeVisible();
   const googleBtn = page.getByRole('button', { name: 'Google से लॉगिन' });
   await expect(googleBtn).toBeDisabled();
   await page.getByLabel('ईमेल').fill('mum@test.local');
   await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toBeDisabled();
-  await expect(page.getByText('आपकी आवाज़ कभी नहीं।')).toBeVisible();
+  await page.getByText('नियम और शर्तें').click();
+  await expect(page.getByText('आपकी आवाज़ कभी सेव नहीं होती।')).toBeVisible();
   await noOverflow(page);
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   await googleBtn.click();
 
   await expect(page.getByRole('heading', { name: 'खाता', exact: true })).toBeVisible();
@@ -143,7 +151,7 @@ test('log in with Google and by email code, log out, delete', async ({ page }) =
 
   // The email code: a wrong one says so, the right one logs in.
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   await page.getByLabel('ईमेल').fill('mum@test.local');
   await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
   await expect(page.getByText('mum@test.local पर 6 अंकों का कोड भेजा है।')).toBeVisible();
@@ -177,7 +185,7 @@ test('a new phone: logging in brings the progress back and drops the empty start
   await patch(a, 40);
   await tab(a, 'मैं').click();
   await a.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await a.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await a.getByLabel('मैं 18+ हूँ।').check();
   await a.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(a.getByText(/^✓ ऑनलाइन सेव है/)).toBeVisible();
 
@@ -187,8 +195,8 @@ test('a new phone: logging in brings the progress back and drops the empty start
   await fakeVoice(b);
   await b.setViewportSize({ width: 360, height: 740 });
   await b.goto('/');
-  await b.getByRole('button', { name: 'पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।' }).click();
-  await b.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await b.getByLabel('मैं 18+ हूँ।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await state(b)).xp).toBe(40);
@@ -210,8 +218,8 @@ test('a phone opened the next day takes the newer progress from the other phone,
   await fakeCloud(b); await secondPhone(b); await fakeVoice(b);
   await b.setViewportSize({ width: 360, height: 740 });
   await b.goto('/');
-  await b.getByRole('button', { name: 'पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।' }).click();
-  await b.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await b.getByLabel('मैं 18+ हूँ।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await state(b, 'chess-coach-2')).xp).toBe(40);
@@ -245,7 +253,7 @@ const G = 'u:google@test.local';
 
 async function google(page: Page) {
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).first().click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
 }
@@ -290,7 +298,7 @@ test('profiles are linked one by one, never to another account, and removed from
   await logoutKeep(page);
   await expect(page.getByText('पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।')).toHaveCount(0);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   await page.getByLabel('ईमेल').fill('b@test.local');
   await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
   await page.getByLabel('कोड').fill('123456');
@@ -317,8 +325,8 @@ test('profiles are linked one by one, never to another account, and removed from
   const b = await two.newPage();
   await fakeVoice(b);
   await b.goto('/');
-  await b.getByRole('button', { name: 'पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।' }).click();
-  await b.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
+  await b.getByLabel('मैं 18+ हूँ।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await profileList(b)).map(p => p.id)).toEqual([second]);
@@ -347,7 +355,7 @@ test('a login cut short by the internet: the error offers a retry, and the retry
   await fakeCloud(page);
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   // The internet drops between Google's answer and the saving.
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
@@ -366,7 +374,7 @@ test('a login cut short (the Android app closed during it) finishes the next tim
   await fakeCloud(page);
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18 साल या उससे बड़ा/बड़ी हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ।').check();
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(page.getByRole('button', { name: 'फिर कोशिश कीजिए' })).toBeVisible();

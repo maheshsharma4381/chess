@@ -14,6 +14,8 @@ import { clearPending } from './pending.ts';
 export type SaveState = 'saved' | 'later' | 'idle';
 /** sessionStorage keys: the class code from an invite, and where to go once a login is done. Both survive Google's round trip. */
 export const JOIN = 'join', AFTER_LOGIN = 'after-login';
+/** sessionStorage key: the Welcome's "नया खाता बनाइए" opens the login on its new-account tab. */
+export const LOGIN_MODE = 'login-mode';
 /** Which profiles stay on the phone when more than four would: the choices, how many fit, and the answer. */
 export type Pick = (choices: Profile[], room: number) => Promise<string[]>;
 
@@ -92,7 +94,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
   useEffect(() => {
     let live = true;
     const stop = () => { clearInterval(timer); removeEventListener('online', load); };
-    const load = () => { void loadCloud().then(c => { if (live) { stop(); setCloud(c); } }, () => {}); };
+    const load = () => { void loadCloud().then(c => { if (live) { stop(); setCloud(c); setAccount(c?.account() ?? null); } }, () => {}); };
     const timer = setInterval(load, 30_000);
     addEventListener('online', load);
     load();
