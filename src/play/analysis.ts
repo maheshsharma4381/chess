@@ -53,6 +53,14 @@ function addReviewSlips(r: GameRecord, { moves, fens }: Review, state: AppState)
   r.slipsAdded = true;
 }
 
+const turns = new WeakMap<GameRecord, Promise<void>>();
+/** One run at a time on a record: a new one waits until the last one, cancelled or not, has let go. */
+export function inTurn(r: GameRecord, run: () => Promise<void>): Promise<void> {
+  const next = (turns.get(r) ?? Promise.resolve()).catch(() => { /* reported by whoever started it */ }).then(run);
+  turns.set(r, next);
+  return next;
+}
+
 /** Fills r.evals and attempts' after lines, skipping what is already there. Resolves when done or cancelled. */
 export async function analyseGame(engine: Engine, r: GameRecord, o: RunOptions): Promise<void> {
   const needed = positionsToAnalyse(r);

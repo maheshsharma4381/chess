@@ -2,10 +2,9 @@
 // Opening it runs the analysis, which goes on from where an earlier visit stopped; then the coach goes through the
 // key moments, and the summary follows.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GameRecord } from '../../core/types.ts';
 import { gameById } from '../../core/games.ts';
 import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
-import { analyseGame, rebuildAt } from '../../play/analysis.ts';
+import { analyseGame, inTurn, rebuildAt } from '../../play/analysis.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, type Arrow } from '../bits.tsx';
 import { MoveList } from '../review/MoveList.tsx';
@@ -15,14 +14,6 @@ import { Summary } from '../review/Summary.tsx';
 import { useCoach } from '../review/useCoach.ts';
 import { stepFrom, type View } from '../review/coach.ts';
 import { SYMBOLS } from '../review/marks.ts';
-
-const turns = new WeakMap<GameRecord, Promise<void>>();
-/** One run at a time on a record: a new one waits until the last one, cancelled or not, has let go. */
-function inTurn(r: GameRecord, run: () => Promise<void>): Promise<void> {
-  const next = (turns.get(r) ?? Promise.resolve()).catch(() => { /* reported by whoever started it */ }).then(run);
-  turns.set(r, next);
-  return next;
-}
 
 const BAD: Mark[] = ['inaccuracy', 'mistake', 'blunder'];
 const squares = (uci: string): [string, string] => [uci.slice(0, 2), uci.slice(2, 4)];

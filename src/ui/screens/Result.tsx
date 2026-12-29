@@ -1,5 +1,6 @@
 import { LESSONS } from '../../core/lessons.ts';
-import { due, nextLesson } from '../../core/srs.ts';
+import { due } from '../../core/srs.ts';
+import { picks } from '../../core/picks.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { useOpenRush } from '../useOpenRush.ts';
@@ -36,7 +37,7 @@ export function ResultScreen() {
   let body, row, board = <MiniBoard />;
 
   if (r.kind === 'lesson') {
-    const L = LESSONS[r.id]!, n = nextLesson(s), rec = !!L.line && !r.recall;
+    const L = LESSONS[r.id]!, n = picks(s).find(p => p.id !== r.id)?.id, rec = !!L.line && !r.recall;
     body = <>
       <Stars n={r.stars} label={tr('ui.starsLabel', { n: r.stars })} />
       <h1>{tr('ui.learned', { title: title(r.id) })}</h1>

@@ -539,7 +539,7 @@ export class Session {
   /** Add the finished game to the kept games and return its id. */
   private keep(side: Color | null, opp: GameRecord['opp'], winner: Color | null): string {
     const id = newGameId();
-    addGame(this.S, { id, date: today(), ...this.startPart(), pgn: this.g.pgn(), side, opp, result: winner ?? 'draw', attempts: [...this.attempts] });
+    addGame(this.S, { id, date: today(), at: Date.now(), ...this.startPart(), pgn: this.g.pgn(), side, opp, result: winner ?? 'draw', attempts: [...this.attempts] });
     return id;
   }
 

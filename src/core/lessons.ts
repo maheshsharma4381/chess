@@ -1,6 +1,7 @@
 // Lesson content lives in src/content/lessons.json (PRD 10.1). This module types and indexes it.
 import data from '../content/lessons.json' with { type: 'json' };
 import type { Lesson, Stage } from './types.ts';
+import type { Theme } from '../content/puzzles.ts';
 
 export const STAGES: Stage[] = ['basics', 'opening', 'middlegame', 'endgame'];
 export const STAGE_PIECE: Record<Stage, string> = { basics: 'wp', opening: 'wn', middlegame: 'wr', endgame: 'wq' };
@@ -13,4 +14,14 @@ export const lesson = (id: string): Lesson => {
   const l = LESSONS[id];
   if (!l) throw new Error('No lesson ' + id);
   return l;
+};
+
+/** The puzzle theme of each lesson's idea; null when the puzzles have none. The chess expert checks this table. */
+export const LESSON_THEME: Record<string, Theme | null> = {
+  rook: null, bishop: null, queen: null, king: null, knight: null, pawn: null, check: null, checkmate: 'mateIn1', stalemate: null,
+  castling: null, values: 'hangingPiece', enpassant: null,
+  italian: null, london: null, queens: null, caro: null, ruylopez: null, scotch: null, french: null, sicilian: null, kingsindian: null,
+  fork: 'fork', pin: 'pin', backrank: 'backRankMate', opera: 'mateIn2', sacrifice: 'mateIn2', skewer: 'skewer', discovered: 'discoveredAttack',
+  deflection: 'mateIn2', weakf7: 'mateIn1', defender: 'hangingPiece', openfile: 'mateIn2', smothered: 'mateIn2',
+  opposition: 'pawnEndgame', lucena: 'rookEndgame', queenmate: 'mateIn1', tworooks: 'mateIn1', rookmate: 'mateIn1', square: 'pawnEndgame', breakthrough: 'pawnEndgame'
 };

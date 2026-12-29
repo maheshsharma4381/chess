@@ -35,6 +35,7 @@ import { ClassApp } from './coach/ClassApp.tsx';
 import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
 import { resumePending } from './account/pending.ts';
 import { Live } from './account/useLive.ts';
+import { useAutoAnalysis } from './useAutoAnalysis.ts';
 import { Offline } from './screens/Offline.tsx';
 
 // Loaded when first opened, so it adds nothing to the first load. It can fail to load, offline on the web.
@@ -317,6 +318,8 @@ export function App({ platform }: { platform: Platform }) {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
     voiceOk, micOk, engine: platform.engine, reviewId, openReview, reviewView, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
   };
+
+  useAutoAnalysis({ on: s.ready && !coach && (route === 'home' || route === 'learn'), s, engine: platform.engine, busy: () => session.active, pin });
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);
   useEffect(() => {

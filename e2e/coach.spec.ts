@@ -71,7 +71,7 @@ test('the lesson shows its goal and progress, and the Speak tip shows once', asy
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 740, height: 360 });
   await tab(page, 'सीखें').click();
-  await page.getByRole('button', { name: /^रूक,/ }).click();
+  await page.locator('.path').getByRole('button', { name: /^रूक,/ }).click();
   await piece(page, 'a1', 'wr');
   await expect(page.locator('#goal')).toHaveText(/0\/3$/);
   await expect(tip).toHaveCount(0);
