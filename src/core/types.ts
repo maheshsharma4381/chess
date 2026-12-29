@@ -130,6 +130,10 @@ export interface AppState extends Settings {
   cls?: ClassState;
   /** Homework from the last finished class. */
   hw?: Homework;
+  /** The envelope from the last finished class (core/gift.ts): what it holds, the day it came or was opened, and whether it was played. */
+  gift?: { id: string; d: number; open?: true; done?: true };
+  /** Every envelope opened so far, oldest first. */
+  gifts?: string[];
   /** Mistakes retired from the notebook after five right answers. */
   kept?: number;
   /** The games of खेल का मैदान (spec 2026-12-27 fun games). */

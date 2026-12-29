@@ -25,6 +25,7 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | @capacitor-community/speech-recognition | Phone's own speech recogniser on Android | MIT | https://github.com/capacitor-community/speech-recognition |
 | Lichess chess-openings (`src/content/openings.json`) | Opening names and moves | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | Lichess open game database, the first 6 million games of November 2026 counted into move trees (`src/content/explorer/*.json`, built by `scripts/build-explorer.ts`) | How often each opening move is played, by level | CC0 1.0 | https://database.lichess.org/#standard_games |
+| Eight historic games, moves only (`src/content/famous.json`) | The envelope after a class | Facts, no licence needed; the stories are our own words | Checked with chess.js: each is legal and ends in mate |
 | Lichess puzzle database (`public/puzzles/*.json`) | Puzzles, 400 per theme | CC0 1.0 | https://database.lichess.org/#puzzles |
 | Lichess puzzle database, six of the puzzles above (`src/content/placement.json`, built by `scripts/build-placement.ts`) | Placement test positions | CC0 1.0 | https://database.lichess.org/#puzzles |
 

@@ -2,6 +2,9 @@ import { useState, type ReactNode } from 'react';
 import type { GamePhase, GameRecord } from '../../core/types.ts';
 import { accuracyOf } from '../../core/review.ts';
 import { due, strength, today, week } from '../../core/srs.ts';
+import { learntDays } from '../../core/gift.ts';
+import { firm } from '../../core/picks.ts';
+import { LESSONS } from '../../core/lessons.ts';
 import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
@@ -152,6 +155,26 @@ function PastGames() {
   );
 }
 
+/** The lessons learnt, day by day, and whether each is firm yet. */
+function Learnt() {
+  const { s, lang, tr } = useApp();
+  const days = learntDays(s), d = today();
+  if (!days.length) return null;
+  // A day number is in local time, so it is read back as UTC.
+  const date = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return (
+    <section className="card learnt" aria-labelledby="ln-h">
+      <h2 id="ln-h">{tr('ui.day.learnt')}</h2>
+      <ol>
+        {days.map(x => <li key={x.d}>
+          <span>{x.d === d ? tr('ui.day.today') : x.d === d - 1 ? tr('ui.day.yesterday') : date.format(x.d * 864e5)}</span>
+          <ul>{x.ids.map(id => <li key={id}><strong>{LESSONS[id]!.text[lang].title}</strong><em data-firm={firm(s, id) ? '' : undefined}>{tr(firm(s, id) ? 'ui.picks.firm' : 'ui.picks.did')}</em></li>)}</ul>
+        </li>)}
+      </ol>
+    </section>
+  );
+}
+
 /** A folded row on Profile: closed until asked for. */
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return <details className="fold card"><summary>{title}</summary><div className="fold-in">{children}</div></details>;
@@ -188,6 +211,7 @@ export function Profile() {
           ))}
         </dl>
       </section>
+      <Learnt />
       {next && <section className="card next-badge" aria-labelledby="nb-h">
         <h2 id="nb-h">{tr('ui.nextBadge')}</h2>
         <div className="nb"><BadgeIcon id={next} earned={false} /><span><strong>{tr(`badges.${next}.name`)}</strong>{tr(`badges.${next}.how`)}</span></div>

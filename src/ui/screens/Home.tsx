@@ -2,7 +2,9 @@
 import { useMemo } from 'react';
 import type { StepKind } from '../../core/types.ts';
 import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
-import { ASK_N, PRACTICE_N, linePositions } from '../../core/klass.ts';
+import { ASK_N, PRACTICE_N, linePositions, tomorrow } from '../../core/klass.ts';
+import { weekOf } from '../../core/gift.ts';
+import { raw } from '../../content/i18n/index.ts';
 import { due, streak, today } from '../../core/srs.ts';
 import { coachLine, lastWeakness } from '../../core/plan.ts';
 import { useApp } from '../ctx.tsx';
@@ -10,6 +12,7 @@ import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
 import { RouteLines } from '../RouteLines.tsx';
+import { Envelope, Sealed } from '../Envelope.tsx';
 import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
 export function Home() {
@@ -48,6 +51,13 @@ export function Home() {
     {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
   </section>;
 
+  const nextId = tomorrow(s, view, d), wd = raw<string[]>(lang, 'ui.wd');
+  const clue = nextId && <section className="clue" aria-labelledby="clue-h">
+    <h2 id="clue-h">{tr('ui.day.clue')}</h2>
+    <p>{tr('clues.' + nextId)}</p>
+    <small>{tr('ui.day.may')}</small>
+  </section>;
+
   const allLessons = <button className="all-lessons" onClick={() => go('learn')}>
     {tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}<span aria-hidden="true">→</span>
   </button>;
@@ -64,12 +74,19 @@ export function Home() {
           {tr('ui.streakDays', { n: k })}
         </span>}
       </header>
+      <ol className="wkdays" aria-label={tr('ui.day.week')}>
+        {weekOf(d).map(x => <li key={x} data-on={s.log[x] ? '' : undefined} aria-current={x === d ? 'date' : undefined}>
+          {wd[(x + 4) % 7]}<b aria-hidden="true">{s.log[x] ? '✓' : ''}</b>{s.log[x] && <span className="sr">{tr('ui.day.on')}</span>}
+        </li>)}
+      </ol>
       <div className="say home-coach">
         <CoachFace state="" label={tr('ui.coach.face')} />
         <div className="bubble"><RouteLines state={s} more={said} /></div>
       </div>
       {/* The coach's homework comes before today's lesson (spec 2026-12-27 login and coach). */}
       <HomeworkCards />
+      {/* The class is done: its envelope is the next thing to do, so it comes first. */}
+      {view.finished && <Envelope />}
       <section className="idea" aria-labelledby="idea-h">
         <p className="kicker">{tr('ui.cls.idea')}</p>
         <h2 id="idea-h">{title}</h2>
@@ -79,6 +96,7 @@ export function Home() {
           {!view.finished && <span>{tr('ui.cls.about', { m: left })}</span>}
           <span>{tr('ui.cls.progress', { k: doneN, n: view.steps.length })}</span>
         </p>
+        {!view.finished && <Sealed left={view.steps.length - doneN} />}
       </section>
       <p className="note" role="status">{note}</p>
       {view.finished ? <>
@@ -86,6 +104,7 @@ export function Home() {
           <span className="pmark" aria-hidden="true">✓</span>
           <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr('ui.cls.doneSub', { title })}</p></div>
         </section>
+        {clue}
         {s.hw && hwCard}
         <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
         {allLessons}
@@ -113,6 +132,9 @@ export function Home() {
         </ol>
         {/* Homework from the last class stays until it is done, also beside the next day's class. */}
         {hwOpen && hwCard}
+        {/* One from an earlier class waits here until it is opened and played. */}
+        <Envelope />
+        {clue}
       </>}
     </Page>
   );

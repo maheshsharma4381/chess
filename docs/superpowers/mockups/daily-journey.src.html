@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><title>Chess Coach: roz ka safar</title>
+<meta name="claude:search" content="A clickable phone sketch of a Hindi chess coaching app: today's class with a sealed envelope that opens after it, tomorrow's clue, a ladder for beating the coach, tournament preparation and a day by day record. Tap the buttons to walk through a day.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&display=swap">
+<style>/*PIECES*/
+:root{color-scheme:light;--paper:#FAF7F0;--room:#F1ECE1;--card:#fff;--line:#E7E1D3;--line2:#CFC6B3;--ink:#1B2A41;--soft:#5A6578;--teal:#0F766E;--tealD:#0B5C56;--tint:#E3F1EE;--amber:#B45309;--amberT:#FDF3DC;--amberF:#F5B83D;--ok:#15803D;--coral:#B3390C}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--teal);color:var(--ink);font:17px/1.5 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+button{font:600 17px/1.3 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1040px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:64px;align-items:center;min-height:100vh;padding:28px 24px}
+.about{color:#fff;display:grid;gap:18px}.about h1{font-size:44px;line-height:1.15;font-weight:800;text-wrap:balance}.about li{padding:10px 0;border-top:1px solid #ffffff55}.about b{display:block;font-size:20px}
+.phone{background:var(--paper);border-radius:34px;height:min(800px,calc(100vh - 56px));display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
+main{overflow-y:auto;padding:20px 16px 24px;display:grid;gap:14px;align-content:start}
+.top{display:flex;justify-content:space-between;align-items:end}.soft{color:var(--soft);font-size:15px}
+.phone h2{font-size:29px;line-height:1.2;font-weight:800}.phone h3{font-size:20px;line-height:1.35}
+.pill{background:var(--amberT);color:var(--amber);border-radius:99px;padding:3px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:14px;color:var(--soft)}
+.week i{display:grid;place-items:center;width:30px;height:30px;margin:2px auto 0;border-radius:50%;border:2px solid var(--line2);font:700 15px/1 Mukta}
+.week .d i{background:var(--ok);border-color:var(--ok);color:#fff}.week .t{color:var(--teal);font-weight:700}.week .t i{border-color:var(--teal);box-shadow:0 0 0 3px var(--tint)}
+.today{background:var(--ink);color:#fff;border-radius:18px;padding:18px;display:grid;gap:12px}.today .k{color:var(--amberF);font-weight:700;font-size:15px}.today h3{font-size:30px;line-height:1.25}
+.env{position:relative;height:118px;border-radius:10px;background:#F0C97A;overflow:hidden;width:100%;display:block;transition:transform .15s}
+.env svg{position:absolute;inset:0;width:100%;height:100%}.env span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:15px;color:#4a2b07;font-weight:700}
+.env:enabled{box-shadow:0 0 0 3px var(--amberF)}.env:disabled{cursor:default}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.bar i{height:8px;border-radius:9px;background:#ffffff33}.bar .d{background:var(--amberF)}
+.go{background:var(--teal);color:#fff;border-radius:12px;min-height:56px;width:100%;font-size:19px;box-shadow:0 3px 0 var(--tealD);padding:10px 14px}.go:active{transform:translateY(2px)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.next{border:2px dashed var(--line2);background:transparent}
+.face{display:flex;gap:10px;align-items:center}.face svg{width:48px;flex:none}.face p{flex:1;background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:8px 12px;font-size:16px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:4px solid var(--ink);border-radius:8px;overflow:hidden}
+.board button{min-height:0;padding:0;background:#eeeed6 center/96% no-repeat;border-radius:0}.board .k{background-color:#6e9452}.board .on{box-shadow:inset 0 0 0 4px var(--amberF)}
+.board button:focus-visible{outline-offset:-3px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.step>i{width:44px;height:44px;background:center/contain no-repeat}.step small{display:block;color:var(--soft);font-size:15px;line-height:1.4}.step em{font-style:normal;font-weight:700;font-size:15px}
+.step.now{background:var(--tint);border:2px solid var(--teal)}.step.top{background:transparent;border-style:dashed}
+.big{font-size:52px;line-height:1;font-weight:800;color:#fff}.days{background:var(--teal);color:#fff;border-radius:18px;padding:18px;display:grid;gap:4px}
+.todo li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line)}.todo li:first-child{border:0}
+.todo i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font:700 14px/1 Mukta}.todo .d i{background:var(--ok);border-color:var(--ok);color:#fff}.todo small{display:block;color:var(--soft);font-size:15px;line-height:1.4}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:5px 6px}
+nav button{font-size:14px;color:var(--soft);display:grid;justify-items:center;padding:5px 0;border-radius:10px}nav svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav [aria-current]{color:var(--teal);background:var(--tint);font-weight:700}
+@media(max-width:860px){body{background:var(--paper)}.wrap{display:block;padding:0}.about{display:none}.phone{border-radius:0;box-shadow:none;height:100dvh}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:p .35s ease-out}@keyframes p{from{transform:translateY(18px);opacity:0}}}
+</style></head><body>
+<div class="wrap"><section class="about"><h1>रोज़ कुछ नया, और एक दिन कोच को हराना</h1><ul>
+<li><b>आज</b>क्लास पूरी कीजिए, लिफ़ाफ़ा खुलेगा। कल का सुराग भी यहीं है।</li><li><b>सीखें</b>कोच को हराने की सीढ़ियाँ।</li><li><b>खेलें</b>मुकाबले की तैयारी, दिन गिनकर।</li><li><b>मैं</b>किस दिन क्या सीखा।</li></ul></section>
+<div class="phone"><main id="m" tabindex="-1"></main><nav id="n" aria-label="टैब"></nav></div></div>
+<script>{
+const $=i=>document.getElementById(i),FACE='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#f1c79b"/><path d="M3 23C3 9 13 2 24 2s21 7 21 21c-4-8-12-11-21-11S7 15 3 23z" fill="#3b2a20"/><g fill="none" stroke="#3b2a20" stroke-width="1.6"><circle cx="16.5" cy="25" r="5"/><circle cx="31.5" cy="25" r="5"/><path d="M21.5 25h5"/></g><circle cx="16.5" cy="25" r="1.7" fill="#3b2a20"/><circle cx="31.5" cy="25" r="1.7" fill="#3b2a20"/><path d="M18 34q6 5 12 0" fill="none" stroke="#7a3b2a" stroke-width="2" stroke-linecap="round"/></svg>';
+const say=t=>`<div class="face">${FACE}<p role="status">${t}</p></div>`;
+const TABS=[['आज','M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],['सीखें','M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zm0 0v14'],['खेलें','M12 3a3 3 0 0 1 2 5l2 8H8l2-8a3 3 0 0 1 2-5zM7 20h10M8 16h8'],['मैं','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 4-6 8-6s7 1 8 6']];
+const STEPS=['समझिए','आप बताइए','अभ्यास','कोच से खेल'];
+let tab=0,k=1,open=false,pick='',win=false,msg='सफ़ेद की चाल है। दो चाल में मात ढूँढिए।',pos;
+const reset=()=>{pos={};'4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4'.split('/').forEach((r,y)=>{let x=0;for(const c of r)if(c>'0'&&c<'9')x+=+c;else pos['abcdefgh'[x++]+(8-y)]=(c<'a'?'w':'b')+c.toLowerCase()})};reset();
+const N={k:'किंग',q:'क्वीन',r:'रूक',b:'बिशप',n:'घोड़ा',p:'प्यादा'};
+const board=()=>'<div class="board">'+[8,7,6,5,4,3,2,1].flatMap(r=>[...'abcdefgh'].map((f,i)=>{const q=f+r,p=pos[q];return `<button data-q="${q}" class="${(i+r)%2?'k':''} ${pick===q?'on':''}" aria-label="${q}${p?', '+(p[0]==='w'?'सफ़ेद ':'काला ')+N[p[1]]:''}"${p?` style="background-image:var(--${p})"`:''}></button>`})).join('')+'</div>';
+const week=()=>'<ol class="week">'+['सो','मं','बु','गु','शु','श','र'].map((d,i)=>{const done=i===0||(i===1&&k===4);return `<li class="${done?'d':''} ${i===1?'t':''}">${d}<i>${done?'✓':i===1?'आज':''}</i></li>`}).join('').replace('>आज</i>','>•</i>')+'</ol>';
+const env=()=>`<button class="env" data-a="open"${k<4?' disabled':''}><svg viewBox="0 0 320 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h320L160 70z" fill="#E0AE4C"/><path d="M0 0l160 70L320 0" fill="none" stroke="#B9822A" stroke-width="2"/></svg><svg viewBox="0 0 320 118" aria-hidden="true"><circle cx="160" cy="58" r="21" fill="#B3390C"/><path d="M151 68h18l-3-5v-7l4-6h-4v3h-3v-3h-6v3h-3v-3h-4l4 6v7z" fill="#FDF3DC"/></svg><span>${k<4?`${4-k} कदम बाद खुलेगा`:'छूकर खोलिए'}</span></button>`;
+const V=[
+()=>`<div class="top"><div><p class="soft">मंगलवार</p><h2>नमस्ते, उड़ता बाज़</h2></div><span class="pill">${k===4?2:1} दिन</span></div>${week()}`+
+(open?`<section class="pop" style="display:grid;gap:12px"><h3>आज का लिफ़ाफ़ा: 1858 की मशहूर मात</h3><p class="soft">पेरिस के ओपेरा में मॉर्फ़ी ने यही चाल खेली थी। आप ढूँढ पाएँगे?</p>${board()}${say(msg)}</section>`:
+`${say(k===4?'आज की क्लास पूरी। अब लिफ़ाफ़ा आपका है।':'कल आपने पिन सीखा था। आज फोर्क से मेरे दो मोहरे एक साथ पकड़िए।')}<section class="today"><p class="k">आज</p><h3>फोर्क</h3><div class="bar" role="img" aria-label="4 में से ${k} कदम पूरे">${STEPS.map((_,i)=>`<i class="${i<k?'d':''}"></i>`).join('')}</div>${env()}</section>${k<4?`<button class="go" data-a="step">आगे: ${STEPS[k]}</button>`:''}`)+
+(!open||win?`<section class="box next pop"><p class="soft">कल का सुराग</p><h3>एक मोहरा हटेगा, और पीछे छुपा हमला खुल जाएगा।</h3><p class="soft">आज के खेल में कोई बड़ी गलती दिखी, तो पहले उसका सबक आएगा।</p></section>`:'')+(win?'<button class="go" data-a="again">नमूना फिर से देखें</button>':''),
+()=>`<h2>कोच को हराओ</h2>${say('आप तीसरी सीढ़ी पर हैं। बिना मदद 5 में से 3 खेल जीतिए, अगली सीढ़ी खुलेगी।')}<ol style="display:grid;gap:8px">${[['bk','कोच, पूरी ताकत','कंप्यूटर की पूरी ताकत। सीखने के लिए खेलिए।','','top'],['bq','उस्ताद कोच','जीते तो आपने कोच को हरा दिया।','लक्ष्य',''],['br','तेज़ कोच','छोटी गलती भी पकड़ता है।','',''],['bb','मुश्किल कोच','बिना मदद: 5 में से 2 जीते','2 / 3','now'],['bn','ठीक ठाक कोच','अक्सर फोर्क छोड़ देता है।','जीत लिया',''],['bp','आसान कोच','मोहरे खुले छोड़ता है।','जीत लिया','']].map(([p,t,s,e,c])=>`<li class="step ${c}"><i style="background-image:var(--${p})"></i><span><b>${t}</b><small>${s}</small></span><em style="color:${e==='जीत लिया'?'var(--ok)':'var(--teal)'}">${e}</em></li>`).join('')}</ol><button class="go" data-a="demo">मुश्किल कोच से खेलें</button>`,
+()=>`<h2>मुकाबले की तैयारी</h2><section class="days"><p>ज़िला मुकाबला, 17 जनवरी</p><p><span class="big">19</span> दिन बाकी</p></section><section class="box"><h3>आज की तैयारी</h3><ul class="todo">${[['d','सफ़ेद की ओपनिंग: इटैलियन गेम','पहली 6 चालें याद हैं'],['','काले की ओपनिंग: कारो कान','आज दो बार खेलिए'],['','घड़ी के साथ एक खेल','10 मिनट, बिना मदद, चाल वापस नहीं'],['','मोहरा छुआ तो चलना है','मुकाबले का नियम, अभी से आदत']].map(([c,t,s])=>`<li class="${c}"><i>${c?'✓':''}</i><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ul></section><button class="go" data-a="demo">घड़ी वाला खेल शुरू करें</button><section class="box next"><h3>इस रविवार: अभ्यास मुकाबला</h3><p class="soft">कोच के तीन रूपों से तीन खेल, और आखिर में आपका स्कोर।</p></section>`,
+()=>`<h2>मैंने क्या सीखा</h2><section class="box"><ul class="todo">${[...(k===4?[['d','आज: फोर्क','अभ्यास 6 में से 5 सही']]:[['','आज: फोर्क',`4 में से ${k} कदम पूरे`]]),['d','सोमवार: पिन','पक्का: 6 में से 5 सही, खेल में गलती नहीं लौटी'],['d','शनिवार: आखिरी लाइन की मात','हो गया, अब इसे पक्का करना है'],['d','शुक्रवार: कैसल','पक्का']].map(([c,t,s])=>`<li class="${c}"><i>${c?'✓':''}</i><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ul></section><section class="box"><h3>आपका खेल</h3><p>पिछले 5 खेलों में सही चालें <b>71% से 78%</b> हुईं।</p></section><section class="box next"><p class="soft">कल का सुराग</p><h3>एक मोहरा हटेगा, और पीछे छुपा हमला खुल जाएगा।</h3></section>`];
+const draw=top=>{$('m').innerHTML=V[tab]()+'<p class="soft">यह नमूना है। नाम, तारीख और गिनती असली नहीं हैं।</p>';$('n').innerHTML=TABS.map(([t,d],i)=>`<button data-t="${i}"${i===tab?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${t}</button>`).join('');if(top)$('m').scrollTop=0};
+const move=(a,b)=>{pos[b]=pos[a];delete pos[a]};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {a,t,q}=b.dataset;
+if(t){tab=+t;return draw(1)}
+if(a==='demo'){b.textContent='नमूने में यह खेल नहीं चलता';return}
+if(a==='step'){k++;return draw(1)}if(a==='open'){open=true;return draw(1)}
+if(a==='again'){k=1;open=win=false;msg='सफ़ेद की चाल है। दो चाल में मात ढूँढिए।';reset();return draw(1)}
+if(!q||win)return;const mv=pick+q,first=!!pos.b3;
+if(first&&mv==='b3b8'){pick='';move('b3','b8');msg='क्वीन दे दी! अब मुझे मारना ही पड़ेगा।';draw();return setTimeout(()=>{move('d7','b8');msg='क्वीन गई, पर d लाइन खुल गई। अब मात दीजिए।';draw()},900)}
+if(!first&&mv==='d1d8'&&pos.b8==='bn'){pick='';move('d1','d8');win=true;msg='चेकमेट! यही चाल मॉर्फ़ी ने खेली थी।';return draw()}
+if(pos[q]?.[0]==='w')pick=q;else if(pick){pick='';msg=first?'यह नहीं। सोचिए, कौन सी चाल मेरे किंग को चेक देती है?':'अब d लाइन देखिए। वहाँ कौन खड़ा है?'}draw()});
+draw()}</script></body></html>

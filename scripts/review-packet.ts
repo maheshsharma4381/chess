@@ -1,5 +1,5 @@
 // Builds the printable review packet for the outside chess coach and Hindi teacher (PRD section 14):
-// all 40 lessons and the coach's answers to 50 real mistakes, each with a board, the exact app text in Hindi and English,
+// all 40 lessons, the coach's answers to 50 real mistakes, the goals, and which mistake leads to which lesson, each with a board, the exact app text in Hindi and English,
 // and boxes for right / wrong / correction. Writes packet.html and packet.pdf to the folder given (default review-packet/).
 // Run after review-mistakes:  node scripts/review-packet.ts [out-folder]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,6 +7,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Chess } from 'chess.js';
 import { chromium } from 'playwright';
+import { t } from '../src/content/i18n/index.ts';
+import { LESSON_THEME } from '../src/core/lessons.ts';
+import { FAMOUS } from '../src/core/gift.ts';
+import { GAMES_N, WEAK_LESSON } from '../src/core/picks.ts';
+import { PRACTICE_N } from '../src/core/klass.ts';
 
 type Text = { title: string; steps: string[]; win: string };
 type Lesson = { id: string; stage: string; side: 'w' | 'b'; goal: string; fen?: string; best?: string; line?: string[]; text: { hi: Text; en: Text } };
@@ -75,7 +80,7 @@ function lessonCard(l: Lesson, i: number): string {
   return `<section class="card">
   <h3><span class="num">L${i + 1}</span> ${esc(l.text.hi.title)} · ${esc(l.text.en.title)} <small>${STAGE[l.stage] ?? l.stage} · id ${l.id}</small></h3>
   <div class="row">${board(pos, l.side === 'b')}<div class="side"><p class="ans">${answer}</p>
-  <table><tr><th></th><th>हिंदी</th><th>English</th></tr>${steps}
+  <table><tr><th></th><th>हिंदी</th><th>English</th></tr><tr><th>In the list</th><td lang="hi">${esc(t('hi', 'ideas.' + l.id))}</td><td>${esc(t('en', 'ideas.' + l.id))}</td></tr><tr><th>Clue the day before</th><td lang="hi">${esc(t('hi', 'clues.' + l.id))}</td><td>${esc(t('en', 'clues.' + l.id))}</td></tr>${steps}
   <tr class="win"><th>After the win</th><td lang="hi">${esc(l.text.hi.win)}</td><td>${esc(l.text.en.win)}</td></tr></table></div></div>
   ${check('Chess')}${check('हिंदी')}
 </section>`;
@@ -94,6 +99,23 @@ function mistakeCard(m: Mistake): string {
   ${check('Chess')}${check('Useful for a child?')}${check('हिंदी')}
 </section>`;
 }
+
+// Part C: what the coach says a part is for, which lesson follows a mistake, and the rules for the picks.
+const title = (id: string) => { const l = lessons.find(x => x.id === id)!; return `${esc(l.text.hi.title)} · ${esc(l.text.en.title)}`; };
+const tick = '<td class="tick">☐ सही ☐ गलत</td><td class="note"></td>';
+const pair = (key: string) => `<td lang="hi">${esc(t('hi', key))}</td><td>${esc(t('en', key))}</td>`;
+const goals = ['basics', 'opening', 'middlegame', 'endgame', 'stars', 'play'].map(g => `<tr><th>${STAGE[g] ?? (g === 'stars' ? 'सारे सबक होने पर · All lessons done' : 'हर सबक में तीन स्टार पर · Three stars in all')}</th>${pair('ui.route.goals.' + g)}${tick}</tr>`).join('');
+const weak = Object.entries(WEAK_LESSON).map(([id, lesson], i) => `<tr><th>C${i + 1}</th>${pair('review.weak.' + id)}<td><b>${title(lesson)}</b></td>${tick}</tr>`).join('');
+const themes = lessons.filter(l => LESSON_THEME[l.id]).map(l => `<tr><td><b>${title(l.id)}</b></td><td>${esc(t('hi', 'ui.pzThemes.' + LESSON_THEME[l.id]))} · ${esc(t('en', 'ui.pzThemes.' + LESSON_THEME[l.id]))}</td>${tick}</tr>`).join('');
+const RULES: [string, string][] = [
+  [`${PRACTICE_N} में से 4 पहेलियाँ पहली बार में सही हों, और वही गलती खेल में न लौटे, तो सबक "पक्का"।`, `A lesson is "firm" when 4 of ${PRACTICE_N} practice puzzles are right first time and the mistake does not come back in games.`],
+  [`आखिरी ${GAMES_N} जाँचे खेलों में से 2 में, या सबसे नए खेल में, जो मुख्य गलती हो, पहले उसी का सबक आता है।`, `The main mistake in 2 of the last ${GAMES_N} checked games, or in the newest one, brings its lesson first.`],
+  ['उसके बाद खेल के सबसे कमज़ोर हिस्से का सबक आता है, अगर उसमें 85% से कम चालें सही हों।', 'Next comes a lesson from the weakest part of the game, if under 85% of the moves there were good.'],
+  ['जो अभी मोहरों की चाल सीख रहा है, उसे फोर्क या पिन जैसे सबक नहीं दिए जाते, चाहे खेल में वह गलती हो।', 'Someone still learning how the pieces move is not sent to forks or pins, whatever happens in their games.'],
+  ['जो इसके आगे से शुरू करता है, उसे मोहरों की चाल वाले सबक तभी मिलते हैं जब खेल में उनकी गलती दिखे।', 'Someone who starts later gets the basics lessons only when their games show that mistake.']
+];
+const famous = FAMOUS.map(id => `<tr><td lang="hi"><b>${esc(t('hi', `famous.${id}.title`))}</b><br>${esc(t('hi', `famous.${id}.line`))}<br>${esc(t('hi', `famous.${id}.after`))}</td><td><b>${esc(t('en', `famous.${id}.title`))}</b><br>${esc(t('en', `famous.${id}.line`))}<br>${esc(t('en', `famous.${id}.after`))}</td>${tick}</tr>`).join('');
+const rules = RULES.map(([h, e]) => `<tr><td lang="hi">${h}</td><td>${e}</td>${tick}</tr>`).join('');
 
 const today = new Date().toISOString().slice(0, 10);
 const html = `<!DOCTYPE html><html lang="en" data-set="matte"><head><meta charset="utf-8"><title>Chess Coach review packet</title><style>
@@ -124,6 +146,7 @@ th{background:#f4f0ea;font-weight:700;width:17mm;font-size:8.5pt} tr:first-child
 .check{display:flex;gap:4mm;align-items:baseline;margin-top:1.5mm;font-size:9pt} .check b{width:30mm}
 .fix{flex:1;border-bottom:1px solid #999;min-height:5mm;color:#6b625a}
 .cover p,.cover li{font-size:11pt} .cover ul{padding-left:5mm}
+.wide{margin:0 0 5mm} .wide tr{break-inside:avoid} .wide th{width:auto} .wide td[lang=hi]{width:auto} .tick{white-space:nowrap} .note{width:38mm} .free{height:45mm;border:1px solid #999;border-radius:4px}
 .lead{font-size:12pt;color:#4a433c}
 </style></head><body>
 <section class="cover">
@@ -132,6 +155,11 @@ th{background:#f4f0ea;font-weight:700;width:17mm;font-size:8.5pt} tr:first-child
 <p>Chess Coach is a chess app for children (8 to 14) and adults in India. A computer program speaks to the student in Hindi or English.
 This packet holds <b>every word the app says</b> in its ${lessons.length} lessons, and its answers to ${mistakes.length} real mistakes. Nothing here was written for the packet; it is copied out of the app.</p>
 <h3>How to check (जाँच कैसे करें)</h3>
+<ul lang="hi">
+<li><b>शतरंज कोच:</b> हर कार्ड में देखिए कि शतरंज की बात सही है या नहीं, और <i>सही</i> या <i>गलत</i> पर निशान लगाइए। गलत हो तो <i>सुधार</i> में सही बात लिखिए।</li>
+<li><b>Part A</b> में ${lessons.length} सबक हैं, <b>Part B</b> में ${mistakes.length} असली गलतियों पर कोच के जवाब, और <b>Part C</b> में यह कि किस गलती पर कौन सा सबक आता है।</li>
+<li>समय कम हो, तो पहले <b>Part C</b> और <b>Part B</b> देखिए।</li>
+</ul>
 <ul>
 <li><b>Chess coach:</b> for each card, tick <i>सही / right</i> if the chess in the sentence is true, or <i>गलत / wrong</i> if anything in it is false. For the mistakes, also tick whether it would help a child of 8 to 14 see the idea.</li>
 <li><b>Hindi teacher:</b> read only the हिंदी column. Is it simple, polite (आप), and natural when spoken aloud? Write a better sentence under <i>सुधार / correction</i>.</li>
@@ -146,6 +174,21 @@ This packet holds <b>every word the app says</b> in its ${lessons.length} lesson
 ${lessons.map(lessonCard).join('\n')}
 <h2>Part B · The coach's answers to ${mistakes.length} real mistakes (गलतियाँ)</h2>
 ${mistakes.map(mistakeCard).join('\n')}
+<h2>Part C · Goals, and which lesson comes when (लक्ष्य, और कब कौन सा सबक)</h2>
+<h3>1. लक्ष्य · What the coach says each part is for</h3>
+<table class="wide"><tr><th>हिस्सा / part</th><th>हिंदी</th><th>English</th><th>जाँच</th><th>सुधार / correction</th></tr>${goals}</table>
+<h3>2. गलती → सबक · Which lesson follows a mistake</h3>
+<p class="ans">जब यह गलती खेलों में दिखे, तो क्या यही सबक सबसे सही है? नहीं, तो कौन सा? · When the games show this mistake, is this the best lesson for it? If not, which one?</p>
+<table class="wide"><tr><th></th><th>कोच की सलाह</th><th>The coach's advice</th><th>सबक / lesson</th><th>जाँच</th><th>सुधार / correction</th></tr>${weak}</table>
+<h3>3. सबक → पहेलियाँ · The puzzles that practise each lesson</h3>
+<table class="wide"><tr><th>सबक / lesson</th><th>पहेलियाँ / puzzles</th><th>जाँच</th><th>सुधार / correction</th></tr>${themes}</table>
+<h3>4. नियम · The rules</h3>
+<table class="wide"><tr><th>हिंदी</th><th>English</th><th>जाँच</th><th>सुधार / correction</th></tr>${rules}</table>
+<h3>5. मशहूर खेल · Famous games: are the names, years and stories right?</h3>
+<table class="wide"><tr><th>हिंदी</th><th>English</th><th>जाँच</th><th>सुधार / correction</th></tr>${famous}</table>
+<h3>6. कोई और बात · Anything else</h3>
+<p class="ans">कौन सा सबक छूट गया है? अच्छे खिलाड़ियों के लिए आगे क्या जोड़ें? · Which lesson is missing? What should come next for strong players?</p>
+<div class="free"></div>
 </body></html>`;
 
 mkdirSync(out, { recursive: true });

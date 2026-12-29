@@ -1,3 +1,6 @@
+import { Chess } from 'chess.js';
+import { famousPuzzle } from '../../core/gift.ts';
+import { uciMove } from '../../core/judge.ts';
 import { LESSONS } from '../../core/lessons.ts';
 import { due } from '../../core/srs.ts';
 import { picks } from '../../core/picks.ts';
@@ -8,6 +11,7 @@ import { useClass } from '../useClass.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 import { useOpenFun } from '../useOpenFun.ts';
 import { cardText } from '../cardText.ts';
+import { giftText } from '../Envelope.tsx';
 import { starOpen } from '../../core/fun/progress.ts';
 
 /** Pieces of the new-record confetti, scattered by a fixed pattern: where each starts, when, how long and how far it falls. */
@@ -146,6 +150,17 @@ export function ResultScreen() {
       <button onClick={() => go('home')}>{tr('ui.cls.back')}</button>
       {cls.note && <p className="note" role="status">{cls.note}</p>}
     </div>;
+  }
+  // From the class's envelope: a famous game tells how it really ended; then back to today.
+  if (r.gift) {
+    const [kind, id] = r.gift.split(':');
+    if (kind === 'famous') {
+      body = <>{r.kind === 'set' && r.right > 0 && confetti}<p className="tag">{tr('ui.gift.title')}</p><h1>{giftText(r.gift, tr).title}</h1><p>{tr(`famous.${id}.after`)}</p></>;
+      const p = famousPuzzle(id!), g = new Chess(p.fen);
+      for (const m of p.moves) g.move(uciMove(m));
+      board = <MiniBoard fen={g.fen()} side={new Chess(p.fen).turn() === 'w' ? 'b' : 'w'} />;
+    }
+    row = <div className="row"><button className="main" onClick={() => go('home')}>{tr('ui.gift.back')}</button></div>;
   }
   const badges = 'badges' in r && r.badges && (
     <>

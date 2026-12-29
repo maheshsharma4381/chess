@@ -58,6 +58,8 @@ export interface Options {
   reviewId?: string;
   /** Started from today's class for this step: the result carries it, and only such results move the class on. */
   cls?: StepKind;
+  /** Started from the class's envelope (core/gift.ts): the result carries it. */
+  gift?: string;
   /** `fix`: at most this many due positions (the class warm-up). */
   max?: number;
   /** A class set: guided "you tell me" positions, or practice puzzles, one after another. */
@@ -85,8 +87,8 @@ export type Outcome =
   | { kind: 'safety'; text: string }
   | { kind: 'set'; step: 'ask' | 'practice'; right: number; total: number; badges?: string[] }
   | { kind: 'test'; right: boolean[] };
-/** A result, and the class step its session was started for. */
-export type Result = Outcome & { cls?: StepKind };
+/** A result, and the class step or the envelope its session was started for. */
+export type Result = Outcome & { cls?: StepKind; gift?: string };
 
 export type Mood = 'idle' | 'talk' | 'think';
 
@@ -192,7 +194,7 @@ export class Session {
 
   private get S() { return this.d.state; }
   /** Every result goes out here, tagged with the class step its session was started for. */
-  private report(r: Outcome) { this.d.done(this.opts.cls ? { ...r, cls: this.opts.cls } : r); }
+  private report(r: Outcome) { const { cls, gift } = this.opts; this.d.done({ ...r, ...(cls && { cls }), ...(gift && { gift }) }); }
   private get lang(): Lang { return this.S.lang; }
   private wait(ms: number) { return (this.d.wait ?? realWait)(ms); }
   private now() { return (this.d.now ?? Date.now)(); }
