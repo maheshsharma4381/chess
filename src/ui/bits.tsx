@@ -120,7 +120,7 @@ export function Tabs({ here }: { here: Tab | null }) {
 
 /** A page with a back button (when it is not a tab itself) and the tab bar. */
 export function Page({ here, onBack, children }: { here: Route; onBack?: () => void; children: ReactNode }) {
-  const { tr, back } = useApp();
+  const { tr, back, s } = useApp();
   const tab = tabOf(here);
   return (
     <>
@@ -128,7 +128,8 @@ export function Page({ here, onBack, children }: { here: Route; onBack?: () => v
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{tr('ui.back')}
       </button>}
       <main id="main" className="page">{children}</main>
-      <Tabs here={tab} />
+      {/* Before the profile is set up (a login or an invite from the Welcome), the tabs would lead nowhere. */}
+      {s.ready && <Tabs here={tab} />}
     </>
   );
 }

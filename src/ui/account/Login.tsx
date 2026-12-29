@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { raw } from '../../content/i18n/index.ts';
 import type { Profile } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
-import { Avatar, Page } from '../bits.tsx';
-import { AFTER_LOGIN, JOIN, useCloud } from './useCloud.ts';
+import { Avatar, Page, Seg } from '../bits.tsx';
+import { AFTER_LOGIN, JOIN, LOGIN_MODE, useCloud } from './useCloud.ts';
+import { PasswordField } from './PasswordField.tsx';
 import { joinCode } from '../../core/invite.ts';
 import type { Route } from '../ctx.tsx';
 import { bindPending, clearPending, markPending, resumePending } from './pending.ts';
@@ -13,6 +14,8 @@ import { MIN_PASSWORD } from '../../cloud/Cloud.ts';
 
 /** The password errors the Cloud names, and what the login says for each. */
 const PW_ERRORS: Record<string, string> = { taken: 'ui.account.taken', weak: 'ui.account.weak', 'bad login': 'ui.account.badLogin', 'bad email': 'ui.account.badEmail' };
+
+const MODES: ('in' | 'new')[] = ['in', 'new'];
 
 interface Asking { choices: Profile[]; room: number; done(ids: string[]): void }
 
@@ -36,15 +39,26 @@ function PickProfiles({ ask }: { ask: Asking }) {
 }
 
 export function Login() {
-  const { tr, lang, go } = useApp();
+  const { tr, lang, go, s, update } = useApp();
   const { cloud, account, afterLogin, setNote } = useCloud();
   const [adult, setAdult] = useState(false);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   // Email and password, while codes by email are off: logging in, or making a new account.
-  const [mode, setMode] = useState<'in' | 'new'>('in');
+  const [mode, setMode] = useState<'in' | 'new'>(() => {
+    const m = sessionStorage.getItem(LOGIN_MODE);
+    sessionStorage.removeItem(LOGIN_MODE);
+    return m === 'new' ? 'new' : 'in';
+  });
+  // A new account is made in two short steps: the email (or Google) first, then the password.
+  const [step, setStep] = useState<'email' | 'pw'>('email');
+  const moved = useRef(false);
+  const toStep = (x: 'email' | 'pw') => { moved.current = true; setStep(x); setErr(''); };
+  useEffect(() => { if (moved.current) document.getElementById(step === 'pw' ? 'login-pw' : 'login-email')?.focus(); }, [step]);
   const [pw, setPw] = useState('');
+  // A new account asks for the password twice: with no reset by email yet, a typo would lock the adult out.
+  const [pw2, setPw2] = useState('');
   const [showPw, setShowPw] = useState(false);
   // The server wants the new account's email confirmed before it logs in.
   const [mailed, setMailed] = useState('');
@@ -67,7 +81,11 @@ export function Login() {
     void cloud.classByCode(c).then(k => { if (live && k) setCoach(k.coachName); }, () => {});
     return () => { live = false; };
   }, [cloud]);
-  const next = () => { const to = (sessionStorage.getItem(AFTER_LOGIN) ?? 'profile') as Route; sessionStorage.removeItem(AFTER_LOGIN); go(to); };
+  const next = () => {
+    // A login from the Welcome with no ready profile: the welcome goes on at its test-or-level step.
+    if (!s.ready) update(x => { x.greeted = true; });
+    const to = (sessionStorage.getItem(AFTER_LOGIN) ?? 'profile') as Route; sessionStorage.removeItem(AFTER_LOGIN); go(to);
+  };
 
   const finish = async () => {
     try {
@@ -123,12 +141,14 @@ export function Login() {
   const byPassword = () => {
     const e = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(e)) { setErr(tr('ui.account.badEmail')); return; }
+    if (mode === 'new' && step === 'email') { toStep('pw'); return; }
     if (mode === 'new' && pw.length < MIN_PASSWORD) { setErr(tr('ui.account.weak')); return; }
+    if (mode === 'new' && pw !== pw2) { setErr(tr('ui.account.pwMismatch')); return; }
     void run(async () => {
       markPending();
       try {
         if (mode === 'in') await cloud.signIn(e, pw);
-        else if (!await cloud.signUp(e, pw)) { clearPending(); setMode('in'); setPw(''); setMailed(e); return; }
+        else if (!await cloud.signUp(e, pw)) { clearPending(); setMode('in'); setStep('email'); setPw(''); setMailed(e); return; }
       } catch (x) {
         const known = PW_ERRORS[(x as Error).message];
         if (!known) throw x;
@@ -137,11 +157,15 @@ export function Login() {
       await finish();
     });
   };
-  const flip = () => { setMode(m => m === 'new' ? 'in' : 'new'); setErr(''); setMailed(''); setForgot(false); };
+  const pickMode = (m: 'in' | 'new') => { setMode(m); setStep('email'); setErr(''); setMailed(''); setForgot(false); setPw2(''); };
+  // The 18+ tick only where an account can be made: a new account, Google, and email codes. A password login is an account made with it.
+  const needTick = mode === 'new' || withGoogle || withEmail;
+  const making = mode === 'new' && !withEmail, second = making && step === 'pw';
   const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
-    <Page here="login">
-      <h1>{tr('ui.account.login')}</h1>
+    <Page here="login" onBack={second ? () => toStep('email') : undefined}>
+      <div className="login">
+      <h1>{tr(making ? 'ui.account.newAccount' : 'ui.account.login')}</h1>
       <p className="lead">{tr('ui.account.sub')}</p>
       {coach && <p className="k2-for">{tr('ui.klass2.forClass', { coach })}</p>}
       {asking ? <PickProfiles ask={asking} /> : account && stuck ? <>
@@ -149,29 +173,34 @@ export function Login() {
         <button className="main wide" disabled={busy} onClick={() => void run(finish)}>{tr('ui.account.retry')}</button>
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
       </> : <>
-        <label className="tick">
+        {!withEmail && <Seg value={mode} values={MODES} labels={[tr('ui.account.tabIn'), tr('ui.account.tabNew')]} label={tr('ui.account.tabs')} onPick={pickMode} />}
+        {needTick && !second && <label className="tick">
           <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
           <span>{tr('ui.account.adult')}</span>
-        </label>
-        {coach && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
-        {withGoogle && <>
-          <button className="main wide" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
+        </label>}
+        {coach && !second && <p className="k2-parent">{tr('ui.klass2.parent')}</p>}
+        {withGoogle && !second && <>
+          <button className="wide google" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
           <p className="or" aria-hidden="true">{tr('ui.account.or')}</p>
         </>}
         {!withEmail ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); byPassword(); }}>
             {mailed && <p role="status">{tr('ui.account.checkMail', { email: mailed })}</p>}
-            <label htmlFor="login-email">{tr('ui.account.email')}</label>
-            <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-            <label htmlFor="login-pw">{tr('ui.account.password')}</label>
-            <input id="login-pw" type={showPw ? 'text' : 'password'} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} />
-            {mode === 'new' && <p className="hint">{tr('ui.account.pwHint')}</p>}
-            <label className="tick"><input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /><span>{tr('ui.account.showPw')}</span></label>
-            <button className="main" disabled={!adult || busy || !email.trim() || !pw}>{tr(mode === 'new' ? 'ui.account.create' : 'ui.account.verify')}</button>
+            {second ? <>
+              <p className="login-as"><span>{email.trim()}</span><button type="button" className="link" disabled={busy} onClick={() => toStep('email')}>{tr('ui.account.change')}</button></p>
+              {/* Lets a password manager save the new password with its email. */}
+              <input type="email" autoComplete="username" value={email.trim()} readOnly hidden />
+            </> : <>
+              <label htmlFor="login-email">{tr('ui.account.email')}</label>
+              <input id="login-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+            </>}
+            {(!making || second) && <PasswordField id="login-pw" label={tr('ui.account.password')} value={pw} onChange={setPw} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} show={showPw} onShow={setShowPw} />}
+            {second && <p className="hint">{tr('ui.account.pwHint')}</p>}
+            {second && <PasswordField id="login-pw2" label={tr('ui.account.pwAgain')} value={pw2} onChange={setPw2} autoComplete="new-password" show={showPw} />}
+            <button className="main" disabled={(making && !adult) || busy || !email.trim() || ((!making || second) && !pw) || (second && !pw2)}>{tr(making && !second ? 'ui.account.next' : making ? 'ui.account.create' : 'ui.account.verify')}</button>
             {mode === 'in' && <button type="button" className="plain" onClick={() => setForgot(true)}>{tr('ui.account.forgot')}</button>}
             {mode === 'in' && forgot && <p className="hint" role="status">{tr('ui.account.forgotN')}</p>}
-            <button type="button" className="plain" disabled={busy} onClick={flip}>{tr(mode === 'new' ? 'ui.account.haveAccount' : 'ui.account.newAccount')}</button>
-            <p className="hint">{tr('ui.account.pwKeep')}</p>
+            {second && <p className="hint">{tr('ui.account.pwKeep')}</p>}
           </form>
         ) : !sent ? (
           <form className="login-form" onSubmit={e => { e.preventDefault(); send(); }}>
@@ -192,11 +221,12 @@ export function Login() {
         )}
         {busy && <p aria-live="polite">{tr('ui.account.busy')}</p>}
         {err && <p className="err" role="alert">{err}</p>}
-        <section className="card what" aria-labelledby="what-h">
-          <h2 id="what-h">{tr('ui.account.what')}</h2>
+        <details className="fold what">
+          <summary>{tr('ui.account.what')}</summary>
           <ul>{what.map((x, k) => <li key={k}>{x}</li>)}</ul>
-        </section>
+        </details>
       </>}
+      </div>
     </Page>
   );
 }

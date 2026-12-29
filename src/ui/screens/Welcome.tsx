@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LANGS, type Lang } from '../../core/types.ts';
 import { today } from '../../core/srs.ts';
 import { classFor } from '../../core/klass.ts';
@@ -7,7 +7,10 @@ import { PLACEMENT, placementFrom } from '../../core/placement.ts';
 import { raw, t } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachFace } from '../CoachFace.tsx';
-import { useCloud } from '../account/useCloud.ts';
+import { DemoBoard } from '../DemoBoard.tsx';
+import { LOGIN_MODE, useCloud } from '../account/useCloud.ts';
+import { hasServer } from '../../cloud/load.ts';
+import { maskEmail } from '../account/mask.ts';
 
 const STAGES = ['basics', 'opening', 'middlegame', 'endgame'];
 
@@ -29,13 +32,19 @@ export function useTestVoice() {
 
 export function Welcome() {
   const { s, lang, tr, update, start, voice, me, profiles, editProfile, cancelAdd, result, go } = useApp();
-  const { cloud } = useCloud();
+  const { cloud, account } = useCloud();
   // The placement test's result comes back here; leaving the test comes back to the choice.
+  // A login from here marks the profile greeted, so the welcome goes on at the choice too.
   const tested = result?.kind === 'test' ? result.right : null;
   const [step, setStep] = useState<0 | 'choice' | 'level' | 'placed'>(tested ? 'placed' : s.greeted ? 'choice' : 0);
+  const login = (mode: 'in' | 'new') => { if (mode === 'new') sessionStorage.setItem(LOGIN_MODE, 'new'); else sessionStorage.removeItem(LOGIN_MODE); go('login'); };
+  // The buttons wait until it is known who is logged in, so they never change under a finger. Offline or slow, 2 seconds is enough.
+  const [server] = useState(hasServer);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setWaited(true), 2000); return () => clearTimeout(id); }, []);
+  const known = !server || !!cloud || waited;
   const [pick, setPick] = useState<number | null>(null);
   const levels = raw<{ t: string; n: string }[]>(lang, 'ui.levels');
-  const why = raw<string[]>(lang, 'ui.wlc.why');
   const hello = () => {
     // A tap is a user gesture, so the browser lets the coach speak here (PRD 13: it says it is a computer program).
     voice.stop(); void voice.speak(t(lang, 'coach.hello'), { lang, rate: s.rate }).catch(() => {});
@@ -67,21 +76,26 @@ export function Welcome() {
   });
   const cancel = cancelAdd && <button type="button" className="plain" onClick={() => void cancelAdd()}>{tr('ui.cancelAdd')}</button>;
   return (
-    <main id="main" className="page wlc">
+    <main id="main" className={step === 0 ? 'page wlc wlc-home' : 'page wlc'}>
       {step === 0 && <>
         <div className="wlc-top"><LangButtons /></div>
+        <DemoBoard />
         <div className="wlc-hi">
-          <span className="big-face"><CoachFace state="" label={tr('ui.coach.face')} /></span>
           <h1>{tr('ui.wlc.title')}</h1>
           <p className="lead">{tr('ui.wlc.lead')}</p>
         </div>
-        <ul className="why">{why.map((x, k) => <li key={k}><b aria-hidden="true">{k + 1}</b><span>{x}</span></li>)}</ul>
-        <div className="wlc-end">
-          <button className="main" onClick={hello}>{tr('ui.wlc.start')}</button>
-          <p className="small">{tr('ui.wlc.local')}</p>
-          {cloud && <button type="button" className="plain" onClick={() => go('login')}>{tr('ui.account.before')}</button>}
+        {/* With a server, an account comes first (spec 2026-12-29 login first): an adult at home logs in once on the child's phone. */}
+        {server && !account ? <div className={known ? 'wlc-end' : 'wlc-end wait'}>
+          <button className="main" onClick={() => login('new')}>{tr('ui.wlc.signUp')}</button>
+          <button className="wlc-in" onClick={() => login('in')}>{tr('ui.wlc.logIn')}</button>
+          <p className="small">{tr('ui.wlc.family')}</p>
+          <button type="button" className="link" onClick={hello}>{tr('ui.wlc.noAccount')}</button>
           {cancel}
-        </div>
+        </div> : <div className="wlc-end">
+          <button className="main" onClick={hello}>{tr('ui.wlc.start')}</button>
+          <p className="small">{account ? tr('ui.wlc.as', { email: maskEmail(account.email) }) : tr('ui.wlc.local')}</p>
+          {cancel}
+        </div>}
       </>}
       {step === 'choice' && <>
         <div className="wlc-top">

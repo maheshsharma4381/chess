@@ -26,10 +26,14 @@ export const googleOn = (store: Pick<Storage, 'getItem'> | undefined, flag: stri
 export const emailLogin = () => emailOn(globalThis.localStorage, import.meta.env.VITE_EMAIL_LOGIN as string | undefined);
 export const googleLogin = () => googleOn(globalThis.localStorage, import.meta.env.VITE_GOOGLE_LOGIN as string | undefined);
 
+const server = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefined, key: import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined });
+/** Known at once, before the client has loaded: whether this build has a server (or the e2e fake) to load. */
+export const hasServer = (): boolean => globalThis.localStorage?.getItem('cloud-fake') === '1' || !!(server().url && server().key);
+
 export const loadCloud = makeLoader(async () => {
   // e2e turns the fake on, the same way it fakes the voice.
   if (globalThis.localStorage?.getItem('cloud-fake') === '1') return (await import('./fake.ts')).fakeCloud();
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined, key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const { url, key } = server();
   if (url && key) return (await import('./supabase.ts')).supabaseCloud(url, key);
   return null;
 });
