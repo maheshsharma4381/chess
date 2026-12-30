@@ -12,13 +12,17 @@ import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
 import { useOpenFun } from '../useOpenFun.ts';
 import { cardText } from '../cardText.ts';
 import { giftText } from '../Envelope.tsx';
+import { LadderFace } from '../LadderFace.tsx';
+import { Dots, useCoachNames, WorstMove } from './Ladder.tsx';
+import { NEED, OPEN, winsIn } from '../../core/ladder.ts';
 import { starOpen } from '../../core/fun/progress.ts';
 
 /** Pieces of the new-record confetti, scattered by a fixed pattern: where each starts, when, how long and how far it falls. */
 const CONFETTI = Array.from({ length: 16 }, (_, i) => ({ x: (i * 37) % 96, d: (i * 53) % 420, t: 1500 + ((i * 71) % 700), y: 200 + ((i * 89) % 160) }));
 
 export function ResultScreen() {
-  const { s, lang, tr, result: r, start, go, openReview } = useApp();
+  const { s, lang, tr, result: r, start, go, openReview, openCoach } = useApp();
+  const names = useCoachNames();
   const { open, busy, missing } = useOpenPuzzle();
   const rush = useOpenRush();
   const cls = useClass();
@@ -119,6 +123,26 @@ export function ResultScreen() {
   } else if (r.kind === 'safety') {
     body = <><h1>{tr('ui.name')}</h1><p>{r.text}</p></>;
     row = <div className="row">{home}</div>;
+  } else if (r.ladder) {
+    // A game of the ladder: how far along it is; a loss shows its costly move and the lesson for it.
+    const x = r.ladder, name = names[x.n]!, next = x.n + 1, lost = r.won === false && x.worst;
+    body = <>
+      {x.passed && confetti}
+      <h1>{x.passed ? tr('ui.ladder.passed', { name }) : r.won == null ? tr('ui.draw') : r.won ? tr('ui.won') : tr('ui.ladder.lost', { name })}</h1>
+      {x.counted && <Dots last={x.last} />}
+      {x.passed ? <p>{next < OPEN ? tr('ui.ladder.next', { name: names[next] }) : tr('ui.ladder.allDone')}</p>
+        : x.counted && <p>{tr('ui.ladder.more', { name, n: NEED - winsIn(x.last) })}</p>}
+      {lost && <WorstMove x={lost} />}
+    </>;
+    row = <div className="row">
+      {x.passed ? <button className="main" onClick={() => next < OPEN ? openCoach(next) : go('ladder')}>{next < OPEN ? tr('ui.ladder.nextB', { name: names[next] }) : tr('ui.ladder.all')}</button>
+        : <button className={lost ? undefined : 'main'} onClick={() => start({ mode: 'free', ladder: x.n, from: 'ladder-coach' })}>{tr('ui.ladder.again')}</button>}
+      {gameId && <button onClick={() => openReview(gameId, 'result')}>{tr('ui.review')}</button>}
+      {!x.passed && <button onClick={() => openCoach(x.n)}>{tr('ui.ladder.backTo', { name })}</button>}
+    </div>;
+    board = x.passed ? <div className="lwin"><LadderFace n={x.n} /></div>
+      : lost ? <MiniBoard fen={lost.fen} side={r.side} arrows={[[...lost.played, 'var(--coral)'], [...lost.best, 'var(--teal)']]} />
+      : <MiniBoard fen={r.fen} side={r.side} />;
   } else {
     const d = due(s).length, rt = r.rating;
     body = <>

@@ -1573,3 +1573,86 @@ describe('opening practice (spec 2026-12-29 opening explorer)', () => {
     expect(bookReplies).not.toHaveBeenCalled();
   });
 });
+
+describe('the ladder (spec 2026-12-30 coach ladder)', () => {
+  const st = (): AppState => ({ ...fresh(), ready: true, greeted: true, lang: 'en' });
+  /** Records how the engine is asked. */
+  const spy = (script: Record<string, Line[]> = {}) => {
+    const asks: { fen: string; o: { lines: number; depth?: number; ms?: number; fresh?: boolean } }[] = [], e = fakeEngine(script);
+    return { asks, e: { ...e, analyse: (fen: string, o: (typeof asks)[0]['o']) => { asks.push({ fen, o }); return e.analyse(fen, o); } } as ReturnType<typeof fakeEngine> };
+  };
+  const wr = (pgn: string, side: 'w' | 'b', ladder = 0) => ({ pgn, side, ladder, noHelp: true });
+
+  test('the coach plays by its measured depth, over every move, with a clean memory; and says who it is', async () => {
+    const { asks, e } = spy(), { s, state, said } = setup(st(), e);
+    await s.begin({ mode: 'free', ladder: 2 });
+    expect(s.ladder).toBe(2);
+    expect(said[0]).toMatch(/Bittu.*white/i);
+    await s.play('e2', 'e4'); await flush();
+    expect(asks.filter(a => a.o.fresh).map(a => a.o)).toEqual([{ lines: 60, depth: 1, fresh: true }]);
+    expect(asks.find(a => a.o.fresh)!.fen).toContain(' b ');
+    expect(state.ladder!.game).toMatchObject({ ladder: 2, side: 'w', noHelp: true, rated: false });
+    expect(state.game).toBeNull();
+  });
+  test('no hint, no take back, no easing, whatever the settings say; the level stays', async () => {
+    const { s, state, said } = setup(st());
+    await s.begin({ mode: 'free', ladder: 0 });
+    expect([s.canHint, s.canUndo]).toEqual([false, false]);
+    for (const x of ['make it easier', 'this is too hard']) { said.length = 0; await s.hear(x); expect(said.join(' '), x).toMatch(/same strength/); }
+    expect(state.level).toBe(1);
+  });
+  test('a free or class game that is waiting is not touched, and nothing is kept before the first move', async () => {
+    const state = st(); state.game = { pgn: '1. d4 d5', side: 'w' };
+    const { s } = setup(state);
+    await s.begin({ mode: 'free', ladder: 0 });
+    expect(state.ladder?.game).toBeUndefined();
+    await s.play('e2', 'e4'); await flush();
+    expect(state.game).toEqual({ pgn: '1. d4 d5', side: 'w' });
+  });
+  test('the second game is with black: the coach moves first, and an untouched game is not kept', async () => {
+    const state = st(); state.ladder = { won: [], last: 'l', n: 1 };
+    const { s } = setup(state);
+    await s.begin({ mode: 'free', ladder: 0 }); await flush();
+    expect(s.side).toBe('b'); expect(s.turn).toBe('b');
+    expect(state.ladder.game).toBeUndefined();
+  });
+  test('leaving while the coach thinks does not take the move back', async () => {
+    const { s, state } = setup(st(), fakeEngine(), { wait: () => new Promise(() => {}) });
+    await s.begin({ mode: 'free', ladder: 0 });
+    void s.play('e2', 'e4'); s.stop();
+    expect(state.ladder!.game!.pgn).toContain('e4');
+  });
+  test('a win counts, changes no rating and no win tally, and the third opens the next coach', async () => {
+    const state = st(); state.ladder = { won: [], last: 'ww', n: 2, game: wr('1. f3 e5 2. g4', 'b') };
+    const { s, results } = setup(state);
+    await s.begin({ mode: 'free', resume: state.ladder.game }); await flush();
+    await s.play('d8', 'h4'); await flush();
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, ladder: { n: 0, counted: true, passed: true, last: 'www' } });
+    expect((results[0] as { rating?: unknown }).rating).toBeUndefined();
+    expect(state.ladder.won).toHaveLength(1); expect(state.ladder.game).toBeUndefined();
+    expect(state.rating.games).toBe(0); expect(state.wins).toEqual([0, 0, 0, 0]);
+    expect(state.games[0]).toMatchObject({ opp: 'ladder', ladder: 0, side: 'b', result: 'b' });
+  });
+  test('a game left on its last move still gets its result', async () => {
+    const state = st(); state.ladder = { won: [], last: '', n: 1, game: wr('1. f3 e5 2. g4 Qh4#', 'b') };
+    const { s, results } = setup(state);
+    await s.begin({ mode: 'free', resume: state.ladder.game }); await flush();
+    expect(results[0]).toMatchObject({ won: true }); expect(state.ladder.last).toBe('w');
+  });
+  test('a loss brings the costliest move, its number and its computed reason, also after leaving and coming back', async () => {
+    // After 1. e4 e5 2. Qh5 Nc6 the queen takes on e5 and is lost.
+    const L = (cp: number, ...pv: string[]): Line => ({ cp, pv });
+    const before = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w', after = 'r1bqkbnr/pppp1ppp/2n5/4Q3/4P3/8/PPPP1PPP/RNB1KBNR b';
+    const state = st(); state.ladder = { won: [], last: '', n: 0, game: wr('1. e4 e5 2. Qh5 Nc6', 'w') };
+    const { s } = setup(state, fakeEngine({ [before]: [L(40, 'g1f3', 'g8f6')], [after]: [L(850, 'c6e5')] }));
+    await s.begin({ mode: 'free', resume: state.ladder.game }); await flush();
+    await s.play('h5', 'e5'); await flush();
+    expect(state.ladder.game!.worst).toMatchObject({ played: ['h5', 'e5'], best: ['g1', 'f3'], move: 3, fact: { id: 'hangs' } });
+    const worst = state.ladder.game!.worst!;
+    // Leave, come back in another session, and be mated.
+    state.ladder.game = { ...wr('1. f3 e5 2. g4 Qh4#', 'w'), worst };
+    const b = setup(state); await b.s.begin({ mode: 'free', resume: state.ladder.game }); await flush();
+    expect(b.results[0]).toMatchObject({ won: false, ladder: { last: 'l', worst: { move: 3 } } });
+    expect(state.ladder.lost).toEqual(worst);
+  });
+});

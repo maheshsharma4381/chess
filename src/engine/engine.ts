@@ -1,7 +1,11 @@
 // The only way the app talks to a chess engine (PRD 4 "Engine rule", PRD 7). Swap the engine by swapping this implementation.
 import type { Line } from '../core/types.ts';
 
-export interface AnalyseOptions { lines: number; ms?: number; depth?: number }
+export interface AnalyseOptions {
+  lines: number; ms?: number; depth?: number;
+  /** Forget earlier searches first: a coach that looks one move ahead must not profit from the deep search made for the learner. */
+  fresh?: boolean;
+}
 export interface Engine {
   analyse(fen: string, o: AnalyseOptions): Promise<Line[]>;
   /** Cancel the running search and drop queued ones (they resolve with []). */
@@ -53,6 +57,7 @@ export function uciEngine(port: UciPort): Engine {
         }, (o.depth ? 30_000 : (o.ms ?? 400)) + WATCHDOG_MS);
         function finish(l: Line[]) { clearTimeout(timer); done(l); }
         current = { out: [], done: finish };
+        if (o.fresh) port.post('setoption name Clear Hash');
         port.post('setoption name MultiPV value ' + Math.max(1, o.lines));
         port.post('position fen ' + fen);
         port.post(o.depth ? 'go depth ' + o.depth : 'go movetime ' + (o.ms ?? 400));

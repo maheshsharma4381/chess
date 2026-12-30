@@ -1,5 +1,7 @@
 // Shared types for the pure logic in src/core. No React, no browser calls.
 
+import type { Fact } from './facts.ts';
+
 export type Lang = 'hi' | 'en';
 export const LANGS: Lang[] = ['hi', 'en'];
 export type Color = 'w' | 'b';
@@ -47,7 +49,26 @@ export interface SkillCount { moves: number; slips: number }
 export interface Attempt { ply: number; uci: string; san: string; after?: Line[] | null }
 
 /** A game in progress. `start` is the FEN it began from, when not the normal position. */
-export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number; attempts?: Attempt[]; start?: string }
+export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number; attempts?: Attempt[]; start?: string;
+  /** Ladder games only: the coach (0 = the first), and the learner's costliest move so far. */
+  ladder?: number; worst?: Worst }
+
+/** The learner's costliest move of a ladder game. `fact` is the computed reason, when one was found. */
+export interface Worst { fen: string; played: [Square, Square]; best: [Square, Square]; move: number; loss: number; fact?: Fact }
+
+/** The ladder of coaches (core/ladder.ts). */
+export interface Ladder {
+  /** The day each coach was beaten; its length is the coach whose turn it is. */
+  won: number[];
+  /** The last games against that coach, oldest first, at most five: w, l or d. */
+  last: string;
+  /** Ladder games finished, to take turns with the colours. */
+  n: number;
+  /** The unfinished ladder game. It has a place of its own, so a class or free game never replaces it. */
+  game?: SavedGame;
+  /** The mistake of the last lost game, until the next win. */
+  lost?: Worst;
+}
 
 /** A finished game, kept for review. */
 export interface GameRecord {
@@ -60,8 +81,10 @@ export interface GameRecord {
   pgn: string;
   /** The child's side; null in a friend game. */
   side: Color | null;
-  /** Coach level 0..3 the child chose, or 'friend'. */
-  opp: number | 'friend';
+  /** Coach level 0..3 the child chose, a coach of the ladder, or 'friend'. */
+  opp: number | 'friend' | 'ladder';
+  /** Which coach of the ladder, 0 = the first. */
+  ladder?: number;
   result: 'w' | 'b' | 'draw';
   /** When it ended (ms); games kept before 29 Dec 2026 have only the day. */
   at?: number;
@@ -150,6 +173,7 @@ export interface AppState extends Settings {
   updated?: number;
   /** The online copy's time when this phone last pulled or saved it (ms); see `decide` in core/sync.ts. */
   synced?: number;
+  ladder?: Ladder;
 }
 
 export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }

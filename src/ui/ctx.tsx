@@ -7,7 +7,7 @@ import type { Tab } from './nav.ts';
 import type { View } from './review/coach.ts';
 import type { Avatar, Profile, ProfileList } from '../data/store.ts';
 
-export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings' | 'review' | 'notebook' | 'wrap' | 'games' | 'cards' | 'login' | 'account' | 'class-menu' | 'join' | 'class-new' | 'coach-class' | 'coach-student' | 'live';
+export type Route = 'welcome' | 'home' | 'learn' | 'play' | 'puzzles' | 'profile' | 'board' | 'result' | 'prefs' | 'licences' | 'privacy' | 'openings' | 'review' | 'notebook' | 'wrap' | 'games' | 'cards' | 'login' | 'account' | 'class-menu' | 'join' | 'class-new' | 'coach-class' | 'coach-student' | 'live' | 'ladder' | 'ladder-coach';
 
 export interface Ctx {
   s: AppState;
@@ -43,6 +43,9 @@ export interface Ctx {
   result: Result | null;
   /** Bumped on every session change, so the board re-renders. */
   tick: number;
+  /** The coach of the ladder on the 'ladder-coach' screen, and opening one. */
+  coachN: number;
+  openCoach(n: number): void;
   erase(): Promise<void>;
   /** The game on the review screen. */
   reviewId: string | null;

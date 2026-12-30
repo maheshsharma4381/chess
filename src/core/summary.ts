@@ -1,12 +1,12 @@
 // What a coach sees of a student in the online class (spec 2026-12-27 login and coach, section 6).
 // A small summary built from the saved state; the coach never reads the state itself.
-import type { AppState, GamePhase } from './types.ts';
+import type { AppState, GamePhase, GameRecord } from './types.ts';
 import type { FactId } from './facts.ts';
 import { strength, today } from './srs.ts';
 import { weekWeakness, type Parts } from './card.ts';
 
 export interface DaySum { d: number; lessons: number; games: number; puzzles: number; fixed: number; active: boolean }
-export interface GameLine { date: number; opp: number | 'friend'; result: 'win' | 'loss' | 'draw'; acc: number | null }
+export interface GameLine { date: number; opp: GameRecord['opp']; ladder?: number; result: 'win' | 'loss' | 'draw'; acc: number | null }
 export interface Summary { v: 1; days: DaySum[]; rating: number | null; games: number; puzzle: number; parts: Parts; weak: FactId | null; weakN: number; last: GameLine[]; lastActive: number | null }
 
 /** The newest active day up to `d`, from the whole log. */
@@ -28,7 +28,7 @@ export function buildSummary(s: AppState, d = today()): Summary {
     return { ...x, active: x.lessons + x.games + x.puzzles + x.fixed + (l?.fun || 0) > 0 };
   });
   const last: GameLine[] = s.games.filter(g => g.opp !== 'friend' && g.side).slice(0, 5).map(g => ({
-    date: g.date, opp: g.opp,
+    date: g.date, opp: g.opp, ...(g.ladder !== undefined && { ladder: g.ladder }),
     result: g.result === 'draw' ? 'draw' : g.result === g.side ? 'win' : 'loss',
     acc: g.accuracy?.[g.side!] ?? null
   }));

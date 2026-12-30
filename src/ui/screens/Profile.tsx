@@ -124,7 +124,7 @@ function Graph() {
 /** The kept games, newest first; each opens its review. */
 function PastGames() {
   const { s, lang, tr, openReview } = useApp();
-  const levels = raw<string[]>(lang, 'ui.strs');
+  const levels = raw<string[]>(lang, 'ui.strs'), names = raw<string[]>(lang, 'ui.ladder.names');
   // `date` is a day number in local time, so it is read back as UTC.
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const result = (g: GameRecord) => g.result === 'draw' ? tr('ui.draw')
@@ -144,7 +144,7 @@ function PastGames() {
           {s.games.map(g => (
             <li key={g.id}>
               <button onClick={() => openReview(g.id, 'profile')}>
-                <span>{g.opp === 'friend' ? tr('review.vsFriend') : tr('review.vsCoach', { level: levels[g.opp] })} · {result(g)}</span>
+                <span>{g.opp === 'friend' ? tr('review.vsFriend') : g.opp === 'ladder' ? names[g.ladder!] : tr('review.vsCoach', { level: levels[g.opp] })} · {result(g)}</span>
                 <small>{[day.format(g.date * 864e5), accuracy(g)].filter(Boolean).join(' · ')}</small>
               </button>
             </li>

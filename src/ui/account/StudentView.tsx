@@ -88,7 +88,7 @@ export function StudentView() {
           <h2 id="k2-games">{tr('ui.klass2.lastGames')}</h2>
           {!s.last.length ? <p>{tr('ui.klass2.noGames')}</p> : <ul className="list games">
             {s.last.map((g, i) => (
-              <li key={i}><span>{tr('review.vsCoach', { level: typeof g.opp === 'number' ? levels[g.opp] : '' })} · {tr(g.result === 'win' ? 'ui.won' : g.result === 'loss' ? 'ui.lost' : 'ui.draw')}</span>
+              <li key={i}><span>{g.ladder !== undefined ? raw<string[]>(lang, 'ui.ladder.names')[g.ladder] : tr('review.vsCoach', { level: typeof g.opp === 'number' ? levels[g.opp] : '' })} · {tr(g.result === 'win' ? 'ui.won' : g.result === 'loss' ? 'ui.lost' : 'ui.draw')}</span>
                 <small>{[fmt.format(g.date * 864e5), g.acc != null && tr('review.accuracy', { n: g.acc })].filter(Boolean).join(' · ')}</small></li>
             ))}
           </ul>}
