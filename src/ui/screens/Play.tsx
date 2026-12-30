@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, Seg } from '../bits.tsx';
+import { LadderFace } from '../LadderFace.tsx';
+import { Dots, useCoachNames } from './Ladder.tsx';
+import { ladderOf, OPEN } from '../../core/ladder.ts';
 
 export function Play() {
   const { s, lang, tr, update, start, go } = useApp();
@@ -10,6 +13,7 @@ export function Play() {
   const [strOpen, setStrOpen] = useState(false);
   const [friend, setFriend] = useState(false);
   const strs = raw<string[]>(lang, 'ui.strs');
+  const L = ladderOf(s), up = L.won.length, names = useCoachNames(), at = L.game?.ladder ?? Math.min(up, OPEN - 1);
   return (
     <Page here="play">
       <h1>{tr('ui.tabs.play')}</h1>
@@ -39,6 +43,11 @@ export function Play() {
           </button>
         </details>
       </section>
+      <button className="tile ltile" onClick={() => go('ladder')}>
+        <LadderFace n={at} />
+        <span><strong>{tr('ui.ladder.title')}</strong>{L.game ? tr('ui.ladder.tileOpen', { name: names[at] }) : up >= OPEN ? tr('ui.ladder.tileDone') : tr('ui.ladder.tile', { name: names[at] })}
+          {!L.game && up < OPEN && <Dots last={L.last} />}</span>
+      </button>
       <div className="duo">
         <button className="tile" aria-expanded={friend} aria-controls="friend-panel" onClick={() => setFriend(o => !o)}>
           <i className="wn" aria-hidden="true" /><span><strong>{tr('ui.play.friend')}</strong>{tr('ui.play.friendN')}</span>

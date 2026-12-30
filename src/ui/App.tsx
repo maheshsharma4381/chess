@@ -14,6 +14,8 @@ import { AppCtx, type Ctx, type Route } from './ctx.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
 import { Wrap } from './screens/Wrap.tsx';
+import { Ladder, LadderCoach } from './screens/Ladder.tsx';
+import { ladderOf, OPEN } from '../core/ladder.ts';
 import { Games } from './screens/Games.tsx';
 import { Cards } from './screens/Cards.tsx';
 import { Notebook } from './screens/Notebook.tsx';
@@ -53,7 +55,7 @@ const StudentView = lazy(() => import('./account/StudentView.tsx').then(m => ({ 
 const LiveView = lazy(() => import('./account/LiveView.tsx').then(m => ({ default: m.LiveView }), offline));
 const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach'];
 const readHash = (): Route => {
   // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
   if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
@@ -170,7 +172,7 @@ export function App({ platform }: { platform: Platform }) {
     if (routeRef.current === 'welcome' && cancelRef.current) { void cancelRef.current(); return true; }
     // Giving up on "try it yourself" also goes back to the review.
     const board = routeRef.current === 'board';
-    const to = board && session.opts.reviewId ? 'review' : board && session.opts.from === 'games' ? 'games' : backFrom(routeRef.current, origin.current, reviewFrom.current);
+    const to = board && session.opts.reviewId ? 'review' : board && session.opts.from ? session.opts.from : backFrom(routeRef.current, origin.current, reviewFrom.current);
     if (!to) return false;
     session.stop(); go(to); return true;
   }, [session, go]);
@@ -215,7 +217,7 @@ export function App({ platform }: { platform: Platform }) {
     session.stop();
     profileId.current = p.current;
     replaceState(state.current, x);
-    setProfiles(p); setResult(null); setReviewId(null); setVersion(v => v + 1);
+    setProfiles(p); setResult(null); setReviewId(null); setCoachN(null); setVersion(v => v + 1);
     origin.current = 'home'; go('home');
   }, [session, go]);
   // Storage that fails leaves the child on the current profile, with nothing overwritten.
@@ -299,6 +301,9 @@ export function App({ platform }: { platform: Platform }) {
   const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
   const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
+  // None opened yet (a reload): the coach whose turn it is.
+  const [coachN, setCoachN] = useState<number | null>(null);
+  const openCoach = useCallback((n: number) => { setCoachN(n); go('ladder-coach'); }, [go]);
   const pin = useCallback(() => {
     const id = profileId.current, same = () => profileId.current === id;
     return { same, save: () => { if (same()) update(); } };
@@ -316,7 +321,8 @@ export function App({ platform }: { platform: Platform }) {
   const me: Child = profiles.list.find(p => p.id === profiles.current) ?? { id: '', name: t(s.lang, 'ui.player', { n: 1 }), avatar: { piece: 'n', colour: 'gold' } };
   const ctx: Ctx = {
     s, update, lang: s.lang, tr: (p, v) => t(s.lang, p, v), voice: platform.voice, listener: platform.listener,
-    voiceOk, micOk, engine: platform.engine, reviewId, openReview, reviewView, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase
+    voiceOk, micOk, engine: platform.engine, reviewId, openReview, reviewView, pin, route, go, back, origin: origin.current, profiles, me, addProfile, cancelAdd: canCancel ? cancelAdd : null, switchProfile, editProfile, deleteProfile, session, start, result, tick, erase,
+    coachN: coachN ?? Math.min(ladderOf(s).won.length, OPEN - 1), openCoach
   };
 
   useAutoAnalysis({ on: s.ready && !coach && (route === 'home' || route === 'learn'), s, engine: platform.engine, busy: () => session.active, pin });
@@ -331,7 +337,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView, ladder: Ladder, 'ladder-coach': LadderCoach }[route];
   return (
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

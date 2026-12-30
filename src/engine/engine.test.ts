@@ -60,3 +60,13 @@ describe('uciEngine watchdog', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+it('a fresh search first clears what earlier searches left behind', async () => {
+  const posted: string[] = [];
+  let cb: (l: string) => void = () => {};
+  const e = uciEngine({ post: c => { posted.push(c); if (c.startsWith('go')) setTimeout(() => cb('bestmove e2e4'), 0); }, listen: f => { cb = f; } });
+  await e.analyse('fen-a', { lines: 60, depth: 1, fresh: true });
+  await e.analyse('fen-b', { lines: 1, ms: 5 });
+  expect(posted).toEqual(['uci', 'setoption name Clear Hash', 'setoption name MultiPV value 60', 'position fen fen-a', 'go depth 1',
+    'setoption name MultiPV value 1', 'position fen fen-b', 'go movetime 5']);
+});

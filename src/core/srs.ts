@@ -57,7 +57,8 @@ export function finishLesson(s: AppState, id: string, slips: number, d = today()
   return stars;
 }
 
-export function finishGame(s: AppState, d = today()): void { s.game = null; day(s, d).games++; }
+export function countGame(s: AppState, d = today()): void { day(s, d).games++; }
+export function finishGame(s: AppState, d = today()): void { s.game = null; countGame(s, d); }
 
 export function countMove(s: AppState, p: GamePhase, slip: boolean, d = today()): void {
   const k = (s.skill[p] ??= { moves: 0, slips: 0 });

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><title>Coach ko harao</title>
+<meta name="claude:search" content="A clickable phone sketch of a Hindi chess app's ladder: eight coaches up a hill, from a beginner to the teacher at the top. Tap a coach, try a win or a loss, and see the next one open or the ten game final match begin.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--paper:#FAF7F0;--card:#fff;--line:#E7E1D3;--line2:#CFC6B3;--ink:#1B2A41;--soft:#5A6578;--teal:#0F766E;--tealD:#0B5C56;--tint:#E3F1EE;--amber:#B45309;--amberT:#FDF3DC;--amberF:#F5B83D;--ok:#15803D;--coral:#B3390C}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--teal);color:var(--ink);font:17px/1.5 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}h1,h2{font-weight:800;line-height:1.2;text-wrap:balance}h2{font-size:28px}h3{font-size:20px;line-height:1.35}
+button{font:600 17px/1.3 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-height:48px;border-radius:12px}
+button:focus-visible{outline:3px solid var(--amberF);outline-offset:2px}h2:focus{outline:0}
+.wrap{max-width:1000px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:56px;align-items:center;min-height:100%;padding:24px}
+.about{color:#fff;display:grid;gap:18px}.about h1{font-size:44px}.about p{max-width:34em}
+.try{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.try button{border:2px solid #ffffff88;color:#fff;font-size:15px;padding:4px}.try [aria-pressed=true]{background:#fff;color:var(--tealD);border-color:#fff}
+.phone{background:var(--paper);border-radius:34px;height:min(800px,calc(100vh - 48px));overflow:hidden;box-shadow:0 0 0 8px var(--ink)}
+main{height:100%;overflow-y:auto;position:relative}
+.pad{padding:18px 16px 28px;display:grid;gap:14px;align-content:start}
+.soft{color:var(--soft);font-size:15px}
+.hill{position:relative;background:linear-gradient(#1B2A41 0,#1f4a5c 24%,#0F766E 52%,#4d9a83 76%,#a9cfae);color:#fff;padding:20px 16px 30px}
+.hill h2+p{margin-top:4px}.hill>svg{position:absolute;inset:0;width:100%;height:100%}.hill>*:not(svg){position:relative}
+.co{display:flex;gap:12px;align-items:center;width:252px;max-width:78%;margin-top:22px;text-align:left;background:var(--card);color:var(--ink);padding:8px 12px 8px 8px;border-radius:18px;min-height:84px;box-shadow:0 3px 0 #0003}
+li:nth-child(even) .co{margin-left:auto}
+.co svg{width:64px;height:64px;flex:none}.co b{display:block;font-size:19px;line-height:1.25}.co small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}
+.co.now{box-shadow:0 0 0 4px var(--amberF);max-width:88%;width:290px}.co.now svg{width:76px;height:76px}.co.won small{color:var(--ok);font-weight:700}
+.co.later{background:#ffffffd9}.co.later svg{filter:grayscale(1);opacity:.6}
+.co.last{width:100%;max-width:100%;border:3px solid var(--amberF)}.co.last svg{width:84px;height:84px}
+.dots{display:flex;gap:6px;margin-top:4px}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font:700 13px/1 Mukta}.dots .w{background:var(--ok);border-color:var(--ok);color:#fff}.dots .l{background:#fff;border-color:var(--coral);color:var(--coral)}
+.back{justify-self:start;padding:0 14px 0 0;color:var(--teal);min-height:44px}
+.big{display:grid;justify-items:center;text-align:center;gap:6px}.big>svg{width:150px;height:150px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px}
+.box li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}.box li:first-child{border:0}
+.box li i{width:24px;height:24px;margin-top:2px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font:700 13px/1 Mukta}.box .d i{background:var(--ok);border-color:var(--ok);color:#fff}
+.go{background:var(--teal);color:#fff;min-height:56px;width:100%;font-size:19px;box-shadow:0 3px 0 var(--tealD);padding:10px 14px}
+.sim{border:2px dashed var(--line2);border-radius:14px;padding:12px;display:grid;gap:8px}.sim div{display:flex;gap:8px}.sim button{flex:1;border:2px solid var(--line2);background:var(--card)}
+.bad{background:#FCE9DF;border-color:#eab99f}.good{background:var(--tint);border-color:var(--teal)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;background:var(--ink);color:#fff;border-radius:18px;padding:16px 12px}.score svg{width:72px;height:72px}.score strong{font-size:42px;line-height:1;font-weight:800}
+.ten{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.ten i{height:44px;border-radius:10px;border:2px solid var(--line2);display:grid;place-items:center;font:700 16px/1 Mukta;background:var(--card)}.ten .w{background:var(--ok);border-color:var(--ok);color:#fff}.ten .h{background:var(--amberT);border-color:var(--amberF);color:var(--amber)}.ten .l{border-color:var(--coral);color:var(--coral)}
+.top{background:var(--ink);color:#fff;min-height:100%;padding:28px 20px;display:grid;gap:16px;align-content:center;justify-items:center;text-align:center}.top>svg{width:190px;height:190px}.top h2{font-size:34px}.top .soft{color:#d5dbe6}
+.faces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.faces svg{width:52px;height:52px}
+@media(max-width:860px){body{display:block;background:var(--teal)}.wrap{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;padding:0;height:100%}.about{padding:8px 10px;gap:0}.about h1,.about p{display:none}.try button{min-height:44px}.phone{border-radius:0;box-shadow:none;height:100%}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:p .35s ease-out}@keyframes p{from{transform:translateY(18px);opacity:0}}}
+</style></head><body>
+<div class="wrap"><section class="about"><h1>पहाड़ की चोटी पर वही कोच, जिसने सिखाया</h1><p>आठ कोच, हर एक पिछले से मज़बूत। कोई जानबूझकर नहीं हारता। चोटी वाला मैच जीतना मतलब खेल सच में उस स्तर का हो गया।</p><div class="try" id="t" role="group" aria-label="नमूने की हालत"></div><p>यह नमूना है: जीत हार असली नहीं। कोच के नाम भी बदले जा सकते हैं।</p></section>
+<div class="phone"><main id="m" tabindex="-1"></main></div></div>
+<script>{
+const $=i=>document.getElementById(i);
+// name, short line, how it plays, lesson that helps, skin, hair colour, hair kind, shirt
+const C=[
+['गोलू','अभी सीख रहा है','बिना ज़्यादा सोचे चलता है और मोहरे खुले छोड़ देता है।','चेकमेट','#f1c79b','#2b1d14','cap','#F5B83D'],
+['मिनी','सामने का मोहरा मार लेती है','खुला मोहरा दिखे तो अक्सर मार लेती है, पर कई बार चूक भी जाती है।','मोहरों की कीमत','#d9a273','#1f1512','pony','#c9788a'],
+['बिट्टू','मुफ़्त मोहरा कम छोड़ता है','खुला मोहरा कम ही छोड़ता है, पर आपका जवाब नहीं सोचता।','फोर्क','#c68a5c','#15100d','curl','#54779c'],
+['तारा दीदी','आपका जवाब भी सोचती हैं','अपनी चाल के बाद आपका जवाब भी देखती हैं।','पिन','#e8b98a','#3a2418','long','#8468a8'],
+['कबीर भैया','कम चूकते हैं','तारा दीदी जितना ही आगे देखते हैं, पर गलती कम करते हैं।','किंग पर हमला','#b87a4e','#17110e','beard','#0F766E'],
+['राधा मैम','जवाब का जवाब सोचती हैं','आपके जवाब के बाद अपनी अगली चाल भी सोचकर चलती हैं।','','#dba679','#2a1c18','bun','#B3390C'],
+['जोसेफ़ सर','बहुत कम गलती करते हैं','और गहरा सोचते हैं। छोटी गलती भी पकड़ लेते हैं।','','#a96c43','#8d8d8d','side','#1B2A41'],
+['आपके कोच','चोटी का मैच','सबसे गहरा सोचते हैं, और कभी ढील नहीं देते।','','#f1c79b','#3b2a20','me','#0F766E']];
+const face=i=>{const [n,,,,s,h,k,c]=C[i],me=k==='me';
+const back={pony:`<path d="M36 14q11 3 8 19-7-2-9-12z" fill="${h}"/>`,long:`<path d="M6 22C5 6 14 3 24 3s19 3 18 19l1 20H5z" fill="${h}"/>`,bun:`<circle cx="24" cy="5" r="6" fill="${h}"/>`,curl:[8,15,24,33,40].map((x,j)=>`<circle cx="${x}" cy="${[16,9,7,9,16][j]}" r="7" fill="${h}"/>`).join('')}[k]||'';
+const top={cap:`<path d="M7 19C8 8 15 5 24 5s16 3 17 14z" fill="${c}"/><path d="M24 17h23q0 5-6 4H24z" fill="#B45309"/>`,side:`<path d="M6 27C3 9 13 4 26 4s18 9 16 22q-2-10-9-14Q20 18 9 17z" fill="${h}"/>`,curl:`<path d="M8 20Q14 11 24 12t16 8Q38 7 24 7T8 20z" fill="${h}"/>`}[k]||`<path d="M6 23C6 10 13 5 24 5s18 5 18 18c-4-7-11-9-18-9S10 16 6 23z" fill="${h}"/>`;
+const low={beard:`<path d="M8 27q2 17 16 17t16-17q-3 6-8 5-8-3-16 0-5 1-8-5z" fill="${h}"/>`,side:`<path d="M15 34q9-7 18 0-9 1-18 0z" fill="${h}"/>`}[k]||'';
+const eyes=[17,31].map(x=>`<circle cx="${x}" cy="25" r="1.9" fill="#1b1310"/>`).join('');
+return `<svg viewBox="0 0 48 48" role="img" aria-label="${n}"><defs><clipPath id="c"><circle cx="24" cy="24" r="24"/></clipPath></defs><g clip-path="url(#c)"><path d="M0 0h48v48H0z" fill="${me?'#FDF3DC':'#E3F1EE'}"/>${back}<path d="M4 50q3-10 20-10t20 10z" fill="${c}"/><path d="M19 36h10v7q-5 3-10 0z" fill="${s}"/><path d="M19 38q5 4 10 0v2q-5 4-10 0z" fill="#0002"/><ellipse cx="24" cy="25" rx="16" ry="16.5" fill="${s}"/>${top}${low}${eyes}${me||k==='bun'?'<g fill="none" stroke="#3b2a20" stroke-width="1.5"><circle cx="17" cy="25" r="5"/><circle cx="31" cy="25" r="5"/><path d="M22 25h4"/></g>':''}<path d="M19 34q5 4 10 0" fill="none" stroke="${k==='beard'?'#f3d9c4':'#7a3b2a'}" stroke-width="1.8" stroke-linecap="round"/></g></svg>`.replaceAll('"c"','"c'+i+'"').replace('#c)','#c'+i+')')};
+const PRE=[['नया',0,''],['बीच में',3,'wlw'],['चोटी पर',7,''],['जीत के बाद',8,'']];
+let cur,games,view,note,ten,pre=1;
+const load=i=>{pre=i;cur=PRE[i][1];games=[...PRE[i][2]];view=i===3?'top':'hill';note='';ten=i===2?[...'wlhw']:[]};load(1);
+const wins=()=>games.slice(-5).filter(x=>x==='w').length,pts=()=>ten.reduce((a,x)=>a+(x==='w'?1:x==='h'?.5:0),0);
+const num=n=>String(n).replace('.5','½').replace(/^0½/,'½');
+const dots=()=>'<span class="dots" role="img" aria-label="पिछले खेल: '+wins()+' जीते">'+Array.from({length:5},(_,i)=>{const g=games.slice(-5)[i];return `<i class="${g||''}">${g==='w'?'✓':g==='l'?'✕':''}</i>`}).join('')+'</span>';
+const V={
+hill:()=>`<section class="hill"><svg viewBox="0 0 360 1000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260L90 150l60 60L236 60l124 190v750H0z" fill="#ffffff12"/><path d="M0 560q120-150 210-40t150-50v530H0z" fill="#0002"/><path d="M0 830q90-90 190-30t170-40v240H0z" fill="#ffffff1c"/></svg><h2 tabindex="-1">कोच को हराओ</h2><p>${cur>7?'आपने चोटी जीत ली।':cur===7?'सातों कोच जीत लिए। अब चोटी का मैच।':'5 में से 3 खेल जीतिए, बिना मदद। अगला कोच खुलेगा।'}</p><ol>${[7,6,5,4,3,2,1,0].map(i=>{const st=i<cur?'won':i===cur?'now':'later';return `<li><button class="co ${st} ${i===7?'last':''}" data-c="${i}">${face(i)}<span><b>${C[i][0]}</b><small>${st==='won'?'✓ हरा दिया':st==='now'?C[i][1]:i===7?'10 खेल का मैच, चोटी पर':C[i][1]}</small>${st==='now'&&i<7?dots():''}</span></button></li>`}).join('')}</ol><p style="margin-top:20px;color:var(--ink);font-size:15px">यह नमूना है: नाम, जीत और हार असली नहीं।</p></section>`,
+one:i=>{const st=i<cur?'won':i===cur?'now':'later',[n,,how,les]=C[i];return `<div class="pad"><button class="back" data-a="hill">← सारे कोच</button><div class="big">${face(i)}<h2 tabindex="-1">${n}</h2><p>${how}</p></div>${note}${st==='now'?`<section class="box"><h3>पिछले 5 खेल: ${wins()} जीते, 3 चाहिए</h3>${dots()}<p class="soft">मदद, संकेत और चाल वापस नहीं। मदद वाला खेल भी खेल सकते हैं, पर वह गिना नहीं जाएगा।</p></section>`:''}${st==='later'?`<section class="box"><h3>अभी बंद है</h3><p>पहले ${C[i-1][0]} को हराइए।</p></section>`:''}<section class="box"><h3>इन्हें हराने के लिए</h3><p>${les?`सबक: <b>${les}</b>`:'इस स्तर के गहरे सबक तैयार हो रहे हैं।'}</p></section>${st==='later'?'':`<button class="go" data-a="${st==='now'?'play':'nope'}">${st==='won'?'फिर से खेलें':n+' से खेलें'}</button>`}${st==='now'?'<div class="sim"><p class="soft">नमूना: खेल का नतीजा चुनकर देखिए</p><div><button data-r="w">जीत गए</button><button data-r="l">हार गए</button></div></div>':''}</div>`},
+final:()=>{const p=pts(),left=10-ten.length,done=left===0||p+left<6||p>=6;return `<div class="pad"><button class="back" data-a="hill">← सारे कोच</button><h2 tabindex="-1">चोटी का मैच</h2><div class="score"><span><strong>${num(p)}</strong><br>आप</span><span>${ten.length} / 10 खेल</span><span>${face(7)}<br><b>${num(ten.length-p)}</b></span></div>${ten.length?`<ol class="ten" aria-label="दस खेल">${Array.from({length:10},(_,i)=>{const g=ten[i];return `<li><i class="${g||''}">${g==='w'?'जीत':g==='l'?'हार':g==='h'?'बराबर':i+1}</i></li>`}).join('')}</ol>`:''}${done&&p<6?`<section class="box bad"><h3>इस बार नहीं हुआ</h3><p>6 अंक चाहिए थे। अगला मैच एक महीने बाद। तब तक कोच आपकी हारी हुई बाज़ियों से सबक चुनेंगे।</p></section>`:`<section class="box"><h3>जीतने के लिए 6 अंक</h3><p class="soft">जीत 1 अंक, बराबरी आधा। हर खेल घड़ी के साथ, बिना मदद। बीच में छोड़ा खेल हार गिना जाएगा। रोज़ एक या दो खेल काफ़ी हैं।</p></section><section class="box"><h3>मैच से पहले ये तीनों</h3><ul><li class="d"><i>✓</i><span>सातों कोच हरा दिए</span></li><li class="d"><i>✓</i><span>हर सबक पक्का</span></li><li class="d"><i>✓</i><span>एंडगेम की परीक्षा पास</span></li></ul></section><button class="go" data-a="nope">खेल ${ten.length+1} शुरू करें</button><div class="sim"><p class="soft">नमूना: इस खेल का नतीजा चुनिए</p><div><button data-r="w">जीत</button><button data-r="h">बराबर</button><button data-r="l">हार</button></div></div>`}</div>`},
+top:()=>`<section class="top pop">${face(7)}<h2 tabindex="-1">आपने अपने कोच को हरा दिया</h2><p>“मैंने एक भी चाल में ढील नहीं दी थी। यह जीत पूरी तरह आपकी है।”</p><div class="faces">${[0,1,2,3,4,5,6].map(face).join('')}</div><p class="soft">अब असली मुकाबलों में खेलिए। आपकी असली रेटिंग वहीं बनेगी।</p><button class="go" data-a="hill">सारे कोच देखें</button></section>`};
+const draw=()=>{$('t').innerHTML=PRE.map(([n],i)=>`<button data-p="${i}" aria-pressed="${i===pre}">${n}</button>`).join('');
+$('m').innerHTML=typeof view==='number'?(view===7&&cur===7?V.final():V.one(view)):V[view]();
+const n=view==='hill'&&$('m').querySelector('.now');$('m').scrollTop=n?n.offsetTop+n.offsetParent.offsetTop-$('m').clientHeight/2+40:0;
+if(view!=='hill')$('m').querySelector('h2').focus({preventScroll:true})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {p,c,a,r}=b.dataset;
+if(p){load(+p);return draw()}
+if(c){view=+c;note='';return draw()}
+if(a==='hill'){view='hill';return draw()}
+if(a){b.textContent='नमूने में खेल नहीं चलता, नीचे नतीजा चुनिए';if(a==='nope'&&view!==7)b.textContent='नमूने में खेल नहीं चलता';return}
+if(!r)return;
+if(view===7){ten.push(r);if(pts()>=6){cur=8;pre=3;view='top'}return draw()}
+games.push(r);
+if(wins()>=3){const n=C[cur][0];cur++;games=[];view=cur;note=`<section class="box good pop"><h3>${n} को हरा दिया!</h3><p>अब ${C[cur][0]} की बारी।</p></section>`;if(cur===7){pre=2;ten=[]}}
+else note=r==='w'?`<section class="box good pop"><h3>जीत गए!</h3><p>${3-wins()} जीत और चाहिए।</p></section>`:`<section class="box bad pop"><h3>यह बाज़ी यहाँ से हाथ से गई</h3><p>16वीं चाल पर आपका रूक खुला रह गया था। पहले <b>मोहरों की कीमत</b> का सबक दोहराइए, फिर दोबारा खेलिए।</p><button class="go" data-a="nope">5 मिनट का सबक खोलें</button></section>`;
+draw()});
+draw()}</script></body></html>

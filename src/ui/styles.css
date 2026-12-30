@@ -616,3 +616,24 @@ h1 .live-pill { font-size: 15px }
 .op-pc { text-align: right; font-variant-numeric: tabular-nums }
 .op-replies small { color: var(--soft); font-weight: 600 } .op-replies .op-good { color: var(--ok) } .op-replies .op-weak { color: var(--coral) }
 .op-note { margin: 0; color: var(--soft); font-size: 15px }
+/* कोच को हराओ (spec 2026-12-30 coach ladder): the hill, the page of one coach, and the dots of the last five games. */
+.lface { display: block; border-radius: 50%; flex: none } .face .lface { width: 100%; height: 100% }
+.ldots { display: flex; gap: 6px; margin-top: 4px }
+.ldots i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; font: 700 13px/1 Mukta, sans-serif; background: var(--card); color: var(--soft) }
+.ldots [data-r=w] { background: var(--ok); border-color: var(--ok); color: #fff } .ldots [data-r=l] { border-color: var(--coral); color: var(--coral) }
+.ltile .lface { width: 60px; height: 60px } .ltile { margin: 10px 0 }
+.hill { position: relative; overflow: hidden; border-radius: 18px; padding: 20px 16px 28px; color: #fff; background: linear-gradient(#1B2A41, #1f4a5c 24%, #0F766E 52%, #0B5C56) }
+.hill > svg { position: absolute; inset: 0; width: 100%; height: 100% } .hill > :not(svg) { position: relative } .page .hill > p { margin-top: 6px; color: #fff }
+.hill ol { list-style: none; margin: 0 auto; padding: 0; max-width: 560px }
+.lco { display: flex; justify-content: flex-start; gap: 12px; width: 252px; max-width: 80%; min-height: 84px; margin-top: 20px; padding: 8px 12px 8px 8px; text-align: left; font-weight: 400; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 3px 0 #0003 }
+.hill li:nth-child(even) .lco { margin-left: auto }
+.lco .lface { width: 64px; height: 64px } .lco b { display: block; font-size: 19px; line-height: 1.25 } .lco small { display: block; font-size: 14px; line-height: 1.35; color: var(--soft) }
+.lco[data-st=now] { width: 292px; max-width: 90%; box-shadow: 0 0 0 4px var(--amber-f) } .lco[data-st=now] .lface { width: 76px; height: 76px }
+.lco[data-st=won] small { color: var(--ok); font-weight: 700 }
+.lco:is([data-st=later], [data-st=soon]) .lface { filter: grayscale(1); opacity: .6 }
+.lco[data-last] { width: 100%; max-width: 100%; border: 3px solid var(--amber-f) }
+.lone { display: grid; justify-items: center; text-align: center; gap: 6px; margin-bottom: 16px } .lone .lface { width: 132px; height: 132px } .lone h1 { font-size: 32px }
+.lstack { display: grid; gap: 14px; max-width: 520px; margin: 0 auto } .lstack .small { color: var(--soft); font-size: 15px }
+.lbox { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card) } .lbox h2 { font-size: 20px } .page :is(.lone, .lbox) p:not(.small) { color: var(--ink) }
+.lbox.bad { background: var(--coral-t); border-color: var(--coral) }
+.lwin { justify-self: center } .lwin .lface { width: min(230px, 56vw); height: auto; box-shadow: 0 0 0 8px var(--amber-f) }

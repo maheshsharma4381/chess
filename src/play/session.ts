@@ -1,16 +1,17 @@
 // The board screen's brain: lessons, free games, friend games, "My mistakes", puzzles and Puzzle Rush. No React and no browser calls here;
 // the engine and the voice come in through deps, so this can be tested with fakes.
 import { Chess, type Move } from 'chess.js';
-import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame, Stage, StepKind } from '../core/types.ts';
+import type { AppState, Attempt, Color, GameRecord, Lang, Lesson, Line, SavedGame, Stage, StepKind, Worst } from '../core/types.ts';
 import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/judge.ts';
 import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
-import { explain, factText, pieceWord, spokenMove } from '../core/explain.ts';
+import { explain, factText, FALLBACK, pieceWord, spokenMove } from '../core/explain.ts';
 import { intent as readIntent, type Intent } from '../core/intent.ts';
 import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
-import { finishLesson, finishGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
+import { finishLesson, finishGame, countGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
 import { addGame, newGameId } from '../core/games.ts';
 import { tally } from '../core/homework.ts';
+import { COACHES, coachMove, ladderFor, linesFor, nextSide, recordLadder, type LadderResult } from '../core/ladder.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
 import { XP, newBadges } from '../core/rewards.ts';
 import { RUSH, rushStart, rushTarget, pickRush, endRush } from '../core/rush.ts';
@@ -68,8 +69,10 @@ export interface Options {
   test?: Puzzle[];
   /** A game from खेल का मैदान. */
   mini?: Mini;
-  /** Started from the Games page: the board's exit goes back there. */
-  from?: 'games';
+  /** Started from the Games page or a coach of the ladder: the board's exit goes back there. */
+  from?: 'games' | 'ladder-coach';
+  /** `free` against this coach of the ladder: no help, no easing, no rating (spec 2026-12-30 coach ladder). */
+  ladder?: number;
   /** Opening practice: the coach answers with real replies at this level while the data lasts (spec 2026-12-29). */
   practice?: { level: Level; side: Color; line?: string[] };
 }
@@ -79,7 +82,7 @@ export type Outcome =
   | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[]; newCard?: string }
   | { kind: 'mini'; game: Mini['game']; piece?: Hero; level?: number; stage?: Stage; won: boolean; stars: number; score?: number; best?: number;
       moves?: number; par?: number; xp: number; party?: boolean; newCard?: string; badges?: string[]; why?: string }
-  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string }
+  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string; ladder?: LadderResult }
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string; flip?: boolean }
@@ -183,6 +186,9 @@ export class Session {
   private helps = 0;
   private rated = false;
   private noHelpGame = false;
+  /** The coach of the ladder being played, and the learner's costliest move so far. */
+  private lad: number | undefined;
+  private worst: Worst | undefined;
   private ended = false;
   /** Weakest level the child chose during this game ("easier", "harder", the picker). Saved with the game. */
   private minLevel = 0;
@@ -206,6 +212,8 @@ export class Session {
   private sync() { this.fen = this.g.fen(); }
   private get friend() { return this.opts.mode === 'friend'; }
   get isFriend() { return this.friend; }
+  /** The coach of the ladder on the board, or null. */
+  get ladder(): number | null { return this.lad ?? null; }
   /**
    * What the coach of the learner's class may see now (spec 2026-12-27 login and coach, section 6), or null off the board.
    * A friend game sends only that it is one: the friend did not agree to be watched.
@@ -304,8 +312,11 @@ export class Session {
     this.advanced = false;
     this.opts = o;
     const free = o.mode === 'free';
-    this.rated = free && (o.resume ? o.resume.rated === true : !o.fen);
-    this.noHelpGame = free && (o.resume ? !!o.resume.noHelp : !o.fen && this.S.noHelp);
+    const lad = this.lad = free ? o.resume?.ladder ?? o.ladder : undefined;
+    this.worst = o.resume?.worst;
+    // No rating from the ladder until people with known ratings have played its coaches.
+    this.rated = free && lad === undefined && (o.resume ? o.resume.rated === true : !o.fen);
+    this.noHelpGame = free && (lad !== undefined || (o.resume ? !!o.resume.noHelp : !o.fen && this.S.noHelp));
     this.helps = o.resume?.helps ?? 0; this.ended = false;
     this.lesson = o.mode === 'learn' && o.id ? LESSONS[o.id] ?? null : null;
     this.attempts = [...o.resume?.attempts ?? []];
@@ -326,6 +337,7 @@ export class Session {
     if (o.mode === 'fix' || (o.mode === 'free' && o.fen)) this.side = o.side ?? (this.g.turn() as Color);
     if (o.mode === 'friend') this.side = this.g.turn() as Color;
     if (o.mode === 'free' && o.practice && !o.fen && !o.resume) this.side = o.practice.side;
+    if (lad !== undefined && !o.resume) this.side = nextSide(this.S);
     this.bookNote = null; this.bookOut = false; this.saidBookEnd = false;
     if (o.resume) { this.g = new Chess(); try { this.g.loadPgn(o.resume.pgn); } catch { this.g = new Chess(o.resume.fen); } this.side = o.resume.side; }
     this.seenPhase = phase(this.g.fen(), this.g.history().length);
@@ -346,6 +358,11 @@ export class Session {
         await this.line('pzStart', { side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
       })();
     }
+    if (lad !== undefined) {
+      // Left between the last move and the result: the result still counts.
+      if (this.g.isGameOver()) return this.finish();
+      if (!o.resume) void this.line('ladder.start', { name: this.coachName(lad), side: t(this.lang, 'coach.' + (this.side === 'w' ? 'white' : 'black')) });
+    }
     if (!this.g.isGameOver() && this.g.turn() !== this.side && this.goal() !== 'collect') { this.busy = true; this.emit(); return this.reply(id); }
     this.yourTurn();
     if (o.mode === 'friend') return Promise.resolve();
@@ -353,7 +370,7 @@ export class Session {
     const open = async () => {
       if (id !== this.run || this.g.history().length !== moves) return;
       if (o.mode === 'fix') return this.line(o.reviewId ? 'try.start' : 'fix');
-      if (o.mode === 'free') return o.fen || o.resume ? undefined : this.line('free');
+      if (o.mode === 'free') return o.fen || o.resume || lad !== undefined ? undefined : this.line('free');
       if (this.book()) return this.teach();
       return this.say(this.lesson!.text[this.lang].steps[0]!);
     };
@@ -364,9 +381,19 @@ export class Session {
     try { return new Chess(fen); } catch { return new Chess(fen, { skipValidation: true }); }
   }
 
+  private coachName(n: number) { return raw<string[]>(this.lang, 'ui.ladder.names')[n]!; }
+
+  /** Keep the game as it stands. A ladder game counts from the learner's first move. */
+  private saveGame() {
+    const x: SavedGame = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minLevel: this.minLevel, attempts: [...this.attempts], ...this.startPart() };
+    if (this.lad === undefined) this.S.game = x;
+    else if (this.g.history().length > (this.side === 'w' ? 0 : 1)) ladderFor(this.S).game = { ...x, ladder: this.lad, ...(this.worst && { worst: this.worst }) };
+    this.d.save();
+  }
+
   private yourTurn() {
     this.busy = false; this.tries = 0; this.hints = 0; this.moveStart = this.now();
-    if (this.opts.mode === 'free' && !this.g.isGameOver()) { this.S.game = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minLevel: this.minLevel, attempts: [...this.attempts], ...this.startPart() }; this.d.save(); }
+    if (this.opts.mode === 'free' && !this.g.isGameOver()) this.saveGame();
     this.prep(); this.sync(); this.emit();
     this.cancelIdle();
     if (this.S.adapt && this.opts.mode === 'free' && !this.noHelpGame) {
@@ -400,6 +427,8 @@ export class Session {
     try { m = this.g.move({ from, to, promotion }); } catch { this.busy = false; this.emit(); return; }
     this.noteMove(m); this.sync(); this.emit();
 
+    // Saved before the coach answers, so leaving the board is no way to take a bad move back.
+    if (this.lad !== undefined) this.saveGame();
     if (this.friend) return this.friendMove();
     if (this.mini === 'pawns') return this.pawnMove(m, id);
     if (this.mini === 'king') return this.kingMove(m, fen0, id);
@@ -459,9 +488,13 @@ export class Session {
         const x: Moment = { fen: fen0, played: [m.from, m.to], best: [best.slice(0, 2), best.slice(2, 4)] };
         this.slips++; this.moments.push(x);
         if (this.opts.mode === 'free') addSlip(this.S, x);
+        if (this.lad !== undefined && j.loss > (this.worst?.loss ?? 0)) {
+          const fact = fs.find(f => !FALLBACK.includes(f.id));
+          this.worst = { ...x, move: Math.ceil(this.g.history().length / 2), loss: j.loss, ...(fact && { fact }) };
+        }
       }
       this.d.save();
-      if (this.S.adapt && this.opts.mode === 'free') {
+      if (this.S.adapt && this.opts.mode === 'free' && this.lad === undefined) {
         const recapture = !!m.captured && !!prevMove?.captured && prevMove.to === m.to;
         const top = fs.find(f => !['threat', 'bestMove', 'worstPiece'].includes(f.id));
         const change = M.onMove(this.manner, { ms: took, slip, recapture, fact: top?.id ?? null, san: m.san, great: j.kind === 'great' }, this.now());
@@ -479,7 +512,7 @@ export class Session {
     const goal = this.goal();
     if (goal === 'best' || (goal === 'mate' && this.g.isCheckmate()) || (goal === 'queen' && (this.g.isCheckmate() || m.promotion === 'q'))) return this.complete();
     if (over) return this.finish();
-    if (j.kind === 'great' && this.S.talk !== 'less' && !this.quiet) void this.line('great', { san: spokenMove(m.san, this.lang) });
+    if (j.kind === 'great' && this.lad === undefined && this.S.talk !== 'less' && !this.quiet) void this.line('great', { san: spokenMove(m.san, this.lang) });
     return this.reply(id);
   }
 
@@ -541,7 +574,7 @@ export class Session {
   /** Add the finished game to the kept games and return its id. */
   private keep(side: Color | null, opp: GameRecord['opp'], winner: Color | null): string {
     const id = newGameId();
-    addGame(this.S, { id, date: today(), at: Date.now(), ...this.startPart(), pgn: this.g.pgn(), side, opp, result: winner ?? 'draw', attempts: [...this.attempts] });
+    addGame(this.S, { id, date: today(), at: Date.now(), ...this.startPart(), pgn: this.g.pgn(), side, opp, ...(opp === 'ladder' && { ladder: this.lad }), result: winner ?? 'draw', attempts: [...this.attempts] });
     return id;
   }
 
@@ -588,10 +621,11 @@ export class Session {
     }
     if (!m && this.g.turn() !== this.side && !this.g.isGameOver()) {
       this.mood = 'think'; this.emit();
-      const ls = await this.analyse(this.g.fen(), this.strength() >= 3 ? 1 : 8, 400);
+      const c = this.lad === undefined ? undefined : COACHES[this.lad]!;
+      const ls = c ? await this.d.engine.analyse(this.g.fen(), { lines: linesFor(c), depth: c.depth, fresh: true }) : await this.analyse(this.g.fen(), this.strength() >= 3 ? 1 : 8, 400);
       if (id !== this.run) return;
       this.mood = 'idle';
-      const u = ls.length ? pickReply(ls, this.strength(), () => this.rnd()) : this.g.moves({ verbose: true })[0]?.lan;
+      const u = ls.length ? c ? coachMove(ls, c, () => this.rnd()) : pickReply(ls, this.strength(), () => this.rnd()) : this.g.moves({ verbose: true })[0]?.lan;
       if (u) m = this.g.move(uciMove(u));
     }
     if (m) { this.noteMove(m); this.sync(); this.emit(); }
@@ -610,7 +644,7 @@ export class Session {
       const i = this.lesson!.side === 'w' ? this.step / 2 : (this.step - 1) / 2;
       return this.say(this.lesson!.text[this.lang].steps[Math.floor(i)] ?? '');
     }
-    if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free') return;
+    if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free' || this.lad !== undefined) return;
     if (this.bookNote) {
       const r = this.bookNote; this.bookNote = null;
       return this.line('bookShare', { san: spokenMove(r.san, this.lang), share: r.share });
@@ -643,11 +677,11 @@ export class Session {
     this.busy = true; this.arrow = null; this.mood = 'idle'; this.emit();
     const id = this.run;
     const won = this.g.isCheckmate() ? this.g.turn() !== this.side : null;
-    let rating: RatingChange | undefined, gameId: string | undefined;
+    let rating: RatingChange | undefined, gameId: string | undefined, ladder: LadderResult | undefined;
     if (this.opts.mode === 'free') {
       // Counted at once: leaving before the result screen must not lose a result, and take-back must not replay it.
       this.ended = true;
-      finishGame(this.S);
+      if (this.lad === undefined) finishGame(this.S); else countGame(this.S);
       tally(this.S).coachGames++;
       this.S.xp += XP.game + (won ? XP.win : 0);
       this.noteStrength();
@@ -658,13 +692,15 @@ export class Session {
         rating = rateGame(this.S.rating, COACH_RATING[k]!, won === null ? 0.5 : won ? 1 : 0, this.noHelpGame ? 0 : this.helps, today());
         if (won) this.S.wins[k]!++;
       }
-      gameId = this.keep(this.side, this.minLevel, this.winner());
+      gameId = this.keep(this.side, this.lad === undefined ? this.minLevel : 'ladder', this.winner());
+      if (this.lad !== undefined) ladder = recordLadder(this.S, this.lad, won, this.worst);
       this.d.save();
     }
-    void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
+    if (won !== null && this.lad !== undefined) void this.line(won ? 'ladder.win' : 'ladder.lose', { name: this.coachName(this.lad) });
+    else void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.report({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, rating, badges: this.badges(), gameId });
+    this.report({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, rating, badges: this.badges(), gameId, ...(ladder && { ladder }) });
   }
 
   private nextFix() {
@@ -1274,7 +1310,7 @@ export class Session {
         // Not tagged with a class step: after this message the screen offers no "next step", only the way home.
         this.d.done({ kind: 'safety', text: msg }); return;
       }
-      case 'ease': M.words(this.manner); this.levelShift = Math.max(this.levelShift - 1, -S.level); return this.say(t(L, 'answers.ease'));
+      case 'ease': if (this.lad !== undefined) return this.line('ladder.fixed'); M.words(this.manner); this.levelShift = Math.max(this.levelShift - 1, -S.level); return this.say(t(L, 'answers.ease'));
       case 'lang': S.lang = it.lang; this.d.save(); this.emit(); return this.line('lang');
       case 'lesson': return this.begin({ mode: 'learn', id: it.id });
       case 'stage': {
@@ -1295,6 +1331,7 @@ export class Session {
           case 'repeat': return this.say(this.lastSaid);
           case 'easier': case 'harder':
             if (this.mini === 'boss') return this.line('fun.bossFixed');
+            if (this.lad !== undefined) return this.line('ladder.fixed');
             S.level = Math.max(0, Math.min(3, S.level + (it.cmd === 'harder' ? 1 : -1))); this.d.save(); return this.line(it.cmd);
         }
         return;

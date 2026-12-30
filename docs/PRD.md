@@ -176,10 +176,9 @@ The rating is on Profile, not on Home.
 Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and Puzzles.
 Accept: one main button per screen; every lesson can be opened, none is locked.
 
-### 6.2a The way to beating the coach, and competitions (decided 30 December 2026, not built yet)
-Two later parts of the daily journey, each with its own design note and the owner's yes before code:
-1. **Beat the coach (कोच को हराओ):** a ladder of coaches; the next opens after 3 wins in 5 games without help. "पूरी ताकत" plays the engine's best move every time, so it is not the goal; new steps come between "मुश्किल" and it. Its rating of 1600 (`COACH_RATING`) is too low and must be measured, with the new steps, before any number is shown.
-2. **Competition preparation (मुकाबले की तैयारी):** the date typed by the learner, days left, the day's preparation, a clock game against the coach (no help, no take back), and a practice tournament of three games against coaches. Nothing between people.
+### 6.2a The way to beating the coach, and competitions (decided 30 December 2026)
+1. **Beat the coach (कोच को हराओ), built up to coach 5 of 8:** a tile on Play opens a hill of eight coaches with the app's own coach at the top. Three wins in the last 5 games beat a coach and open the next. No help, no take back, no easing, and the rating does not change; the colours take turns. An unfinished ladder game has a place of its own beside the free game; giving it up is a loss. A lost game shows its costly move, the computed reason and the lesson for it. The board shows the coach's name, "बिना मदद" and the wins so far in the lesson bar's place, and that coach's face. Coaches 6 to 8 say "जल्द आ रहा है" until their lessons exist. No rating is shown for any coach until people with known ratings have played them. "पूरी ताकत" stays outside the ladder. Spec `docs/superpowers/specs/2026-12-30-coach-ladder-design.md`.
+2. Not built, needs its own design note and the owner's yes: **Competition preparation (मुकाबले की तैयारी):** the date typed by the learner, days left, the day's preparation, a clock game against the coach (no help, no take back), and a practice tournament of three games against coaches. Nothing between people.
 
 ### 6.3 Board (the heart of the product)
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.

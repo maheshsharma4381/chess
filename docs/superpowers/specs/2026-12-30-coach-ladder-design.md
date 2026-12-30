@@ -1,4 +1,4 @@
-# The ladder: beating the coach means being an expert (2026-12-30, approved by the owner; step 1 built, not yet in the app)
+# The ladder: beating the coach means being an expert (2026-12-30, approved by the owner; steps 1 and 3 built)
 
 **Why.** The owner: "beating the coach must mean the student has become that expert". So the last coach is a standard, not a prize. It never eases off, and a lucky run must not pass it.
 
@@ -57,7 +57,7 @@ Chance of passing against a 2000 coach, by the learner's true strength (calculat
 
 ## Step 1: the coaches' strength (built 30 December 2026)
 
-`src/core/ladder.ts`: a coach is how many moves ahead it looks (`depth`) and how often it strays from the best move (`stray`). Depth, not seconds, so that the same coach is as strong on a slow phone as on a fast one. Nothing in the app uses it yet.
+`src/core/ladder.ts`: a coach is how many moves ahead it looks (`depth`) and how often it strays from the best move (`stray`). Depth, not seconds, so that the same coach is as strong on a slow phone as on a fast one.
 
 Measured with `scripts/measure-coaches.ts` (450 games, each opening made random by four plies) and `scripts/coach-puzzles.ts` (the same 300 Lichess puzzles for each):
 
@@ -76,3 +76,13 @@ Measured with `scripts/measure-coaches.ts` (450 games, each opening made random 
 - **The puzzle rating is not a playing rating.** It is the only number here that comes from people, but it measures tactics alone, and the puzzles end at 1800, so 1860 and 2022 are stretched beyond them. Coaches 3 to 5 may see tactics better than they play.
 - The engine's own rated settings are no scale: in 464 games its 1320 and 2000 came out 410 points apart, not 680.
 - So coach 8 is **aimed at** 2000, not proven to be 2000. Step 2 (people with known ratings) decides, and may move every number.
+
+## Step 3: the ladder screen and coaches 1 to 5 (built 30 December 2026)
+
+Sketch approved by the owner: `docs/superpowers/mockups/coach-ladder.html`. Built before step 2, so no rating is shown and a ladder game does not change the learner's rating.
+
+- **Clean memory.** The app searches deeply to judge the learner's move, and the engine remembers it. In 25 positions that memory changed coach 3's favourite move in 13. So the engine's memory is cleared before every ladder move (`fresh` in `Engine`); then nothing changed in 25 of 25. Measured again that way (181 games, about 25 a pair): the next coach scores 65, 57, 68 and 76%, so the order holds.
+- **State.** `AppState.ladder`: days won, the last five results, the unfinished game, the last loss's costly move. Rules in `src/core/ladder.ts`.
+- **Leaving is no take-back:** a ladder game is saved as soon as the learner has moved, before the coach answers.
+- **The coach on the board stays quiet:** no praise, opening names or phase remarks, as they would be help.
+- **Limit:** a game left within about a second of a slip is saved with the move, but that slip is not remembered as the costly one. The game review still finds it.

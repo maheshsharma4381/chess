@@ -5,6 +5,9 @@ import { giftText } from '../Envelope.tsx';
 import { useApp } from '../ctx.tsx';
 import { ArrowShape } from '../bits.tsx';
 import { CoachFace } from '../CoachFace.tsx';
+import { LadderFace } from '../LadderFace.tsx';
+import { coachState, ladderOf, winsIn } from '../../core/ladder.ts';
+import { useCoachNames } from './Ladder.tsx';
 import { coachLine } from '../coachLine.ts';
 import { makeSounds } from '../sound.ts';
 import { LESSONS } from '../../core/lessons.ts';
@@ -205,11 +208,13 @@ export function BoardScreen() {
   const clock = fmt(left);
   // A game from खेल का मैदान: its bar in the lesson bar's place (PRD 6.3).
   const bar = session.gameBar;
+  // A game of the ladder: who it is against, and how many wins so far (spec 2026-12-30 coach ladder).
+  const foe = session.ladder, names = useCoachNames();
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
-  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : tr('ui.tabs.' + origin);
+  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
 
   return (
-    <div id="game" data-s={state} className={[goal || rush || bar ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
+    <div id="game" data-s={state} className={[goal || rush || bar || foe !== null ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
       {goal && <div id="lessonbar">
         <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
@@ -237,6 +242,10 @@ export function BoardScreen() {
         {bar.game === 'boss' && <><h2>{tr('ui.fun.bar.boss')}</h2><span className="gb-goal">{tr('ui.fun.boss.' + bar.stage)}</span>
           <span className="gb-n">{bar.left == null ? `${bar.i} / ${bar.total}` : tr('ui.fun.bar.left', { n: bar.left })}</span></>}
       </div>}
+      {foe !== null && <div id="lessonbar" className="gamebar">
+        <h2>{names[foe]}</h2><span className="gb-chip">{tr('ui.ladder.bar')}</span>
+        {coachState(s, foe) === 'now' && <span className="gb-n">{tr('ui.ladder.wins', { n: winsIn(ladderOf(s).last) })}</span>}
+      </div>}
       <div id="stage">
         <div id="plane">
           <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
@@ -263,9 +272,9 @@ export function BoardScreen() {
         </div>
       </div>
       <div id="coach">
-        <CoachFace state={state} label={tr('ui.coach.face')} />
+        {foe === null ? <CoachFace state={state} label={tr('ui.coach.face')} /> : <span className="face" data-s={state}><LadderFace n={foe} label={names[foe]} /></span>}
         <div className="bubble">
-          <p id="cap" aria-live="polite" hidden={typing}>{'key' in line ? tr(line.key) : line.text}</p>
+          <p id="cap" aria-live="polite" hidden={typing}>{'key' in line ? foe !== null && line.key === 'ui.coach.thinking' ? tr('ui.ladder.thinking', { name: names[foe] }) : tr(line.key) : line.text}</p>
           <form id="ask" hidden={!typing} onSubmit={e => {
             e.preventDefault();
             const v = textRef.current!.value.trim(); textRef.current!.value = ''; closeBox();

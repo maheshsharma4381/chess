@@ -32,7 +32,7 @@ function start() {
         const i = parseInfo(l);
         if (i) out[i[0]] = i[1]; else if (l.startsWith('bestmove')) ok(x.pick(out.filter(Boolean), l.split(' ')[1]!));
       };
-      p.stdin.write(`setoption name UCI_LimitStrength value ${!!x.elo}\n${x.elo ? `setoption name UCI_Elo value ${x.elo}\n` : ''}setoption name MultiPV value ${x.lines}\nposition fen ${fen}\ngo ${x.go}\n`);
+      p.stdin.write(`setoption name Clear Hash\nsetoption name UCI_LimitStrength value ${!!x.elo}\n${x.elo ? `setoption name UCI_Elo value ${x.elo}\n` : ''}setoption name MultiPV value ${x.lines}\nposition fen ${fen}\ngo ${x.go}\n`);
     }),
     quit: () => p.kill()
   };
