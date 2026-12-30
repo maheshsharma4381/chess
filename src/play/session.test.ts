@@ -1656,3 +1656,27 @@ describe('the ladder (spec 2026-12-30 coach ladder)', () => {
     expect(state.ladder.lost).toEqual(worst);
   });
 });
+
+describe('the coach test (spec 2026-12-30 coach ladder, step 2)', () => {
+  test('a whole game keeps only its result: no rating, xp, mistakes, games, badges or ladder', async () => {
+    const state: AppState = { ...fresh(), lang: 'en' }, before = JSON.stringify(state);
+    state.trial = { rating: 1650, kind: 'fide', games: [{ n: 5, side: 'w', r: 'w', moves: 20 }], game: { pgn: '1. f3 e5 2. g4', side: 'b', ladder: 6, noHelp: true } };
+    const { s, results } = setup(state);
+    await s.begin({ mode: 'free', resume: state.trial.game, trial: true, from: 'trial' });
+    expect(s.trial).toBe(true);
+    await s.play('d8', 'h4'); await flush();
+    expect(results[0]).toMatchObject({ kind: 'game', won: true, trial: true });
+    expect(state.trial).toEqual({ rating: 1650, kind: 'fide', games: [{ n: 5, side: 'w', r: 'w', moves: 20 }, { n: 6, side: 'b', r: 'w', moves: 2 }] });
+    delete state.trial; expect(JSON.stringify(state)).toBe(before);
+  });
+  test('the colours take turns, the unfinished game waits in its own place, and only the coach uses the engine', async () => {
+    const state: AppState = { ...fresh(), lang: 'en', trial: { rating: 1650, kind: 'fide', games: [] } };
+    const { s, engine } = setup(state);
+    await s.begin({ mode: 'free', ladder: 5, trial: true });
+    expect(s.side).toBe('w');
+    await s.play('e2', 'e4'); await flush();
+    expect(engine.calls).toHaveLength(1);
+    expect(state.trial!.game).toMatchObject({ ladder: 5, side: 'w' });
+    expect([state.game, state.ladder]).toEqual([null, undefined]);
+  });
+});

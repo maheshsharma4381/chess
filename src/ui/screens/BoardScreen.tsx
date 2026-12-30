@@ -69,7 +69,9 @@ export function BoardScreen() {
   // The one-time Speak tip: tapping it, tapping Speak or the learner's first move puts it away for good.
   // The placement test teaches nothing: no Speak, so no questions to the coach, and no tip for it.
   const testing = session.opts.mode === 'test';
-  const tip = !testing && !s.tips.includes('speak');
+  // The coach test too: a spoken command would start something else.
+  const mute = testing || session.trial;
+  const tip = !mute && !s.tips.includes('speak');
   const tipSeen = useCallback(() => { if (!s.tips.includes('speak')) update(x => { x.tips = [...x.tips, 'speak']; }); }, [s, update]);
 
   const play = useCallback((from: string, to: string, byDrag = false) => {
@@ -131,7 +133,7 @@ export function BoardScreen() {
       if (e.target === textRef.current) { if (e.key === 'Escape') closeBox(); return; }
       if (e.key === 'Escape') { e.preventDefault(); return leave(); }
       if ((e.target as HTMLElement)?.closest?.('#tools')) return;
-      if (e.code === 'Space' && !testing) { e.preventDefault(); if (!e.repeat) { if (listening) endMic(); else openMic(); } return; }
+      if (e.code === 'Space' && !mute) { e.preventDefault(); if (!e.repeat) { if (listening) endMic(); else openMic(); } return; }
       const step = ({ ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[e.key];
       if (step) {
         e.preventDefault();
@@ -144,7 +146,7 @@ export function BoardScreen() {
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [all, focus, listening, openMic, endMic, leave, testing]);
+  }, [all, focus, listening, openMic, endMic, leave, mute]);
 
   // ---- drag ----
   useEffect(() => {
@@ -211,7 +213,7 @@ export function BoardScreen() {
   // A game of the ladder: who it is against, and how many wins so far (spec 2026-12-30 coach ladder).
   const foe = session.ladder, names = useCoachNames();
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
-  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
+  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.trial ? tr('ui.trial.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
 
   return (
     <div id="game" data-s={state} className={[goal || rush || bar || foe !== null ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
@@ -244,7 +246,7 @@ export function BoardScreen() {
       </div>}
       {foe !== null && <div id="lessonbar" className="gamebar">
         <h2>{names[foe]}</h2><span className="gb-chip">{tr('ui.ladder.bar')}</span>
-        {coachState(s, foe) === 'now' && <span className="gb-n">{tr('ui.ladder.wins', { n: winsIn(ladderOf(s).last) })}</span>}
+        {!session.trial && coachState(s, foe) === 'now' && <span className="gb-n">{tr('ui.ladder.wins', { n: winsIn(ladderOf(s).last) })}</span>}
       </div>}
       <div id="stage">
         <div id="plane">
@@ -296,7 +298,7 @@ export function BoardScreen() {
         {/* The placement test: "not sure" passes a position on, counted as wrong (spec 2026-12-27, section 7). */}
         {session.opts.mode === 'test' && <button disabled={session.busy} onClick={() => { stopTools(); session.skip(); }}>{tr('ui.dunno')}</button>}
         {tip && <button className="tip" onClick={tipSeen}>{tr('ui.tipSpeak')}</button>}
-        <button className="mic" hidden={testing} aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
+        <button className="mic" hidden={mute} aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
           {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}
         </button>
       </div>
