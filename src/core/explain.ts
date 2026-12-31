@@ -2,7 +2,7 @@
 // If no fact is found the coach says so honestly. Moves are spoken as words, never as notation.
 import type { Lang } from './types.ts';
 import type { Fact, FactId } from './facts.ts';
-import { pick, raw, t } from '../content/i18n/index.ts';
+import { oblique, pick, raw, t } from '../content/i18n/index.ts';
 
 const PIECE_KEYS = ['piece', 'by', 'target', 'pinned', 'behind', 'captured'] as const;
 export const FALLBACK: FactId[] = ['threat', 'bestMove', 'worstPiece'];
@@ -16,7 +16,7 @@ export function spokenMove(san: string, lang: Lang): string {
   const m = s.match(/^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([QRBN]))?$/);
   if (!m) return san;
   const piece = pieceWord((m[1] || 'P').toLowerCase(), lang), to = m[4]!, promo = m[5] ? pieceWord(m[5].toLowerCase(), lang) : '';
-  if (lang === 'hi') return `${piece} ${m[3] ? `से ${to} पर मारना` : `${to} पर`}${promo ? `, और ${promo} बनाना` : ''}`;
+  if (lang === 'hi') return `${m[3] ? `${oblique(piece)} से ${to} पर मारना` : `${piece} ${to} पर`}${promo ? `, और ${promo} बनाना` : ''}`;
   return `${piece} ${m[3] ? 'takes on' : 'to'} ${to}${promo ? ` and becomes a ${promo}` : ''}`;
 }
 

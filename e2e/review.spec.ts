@@ -114,7 +114,8 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   await button(page, 'छोड़ें').click();
   const stopped = (await said(page)).length;
   await expect(button(page, 'कोच से सुनो')).toBeVisible();
-  await expect(caption(page)).toBeEmpty();
+  // The reason for the move on the board stays up.
+  await expect(caption(page)).not.toBeEmpty();
   await expect(page.locator('.movelist')).toBeInViewport();
   await page.waitForTimeout(2000);
   expect((await said(page)).length).toBe(stopped);
@@ -132,19 +133,40 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
-test('"why?" speaks and shows the reason for a move', async ({ page }) => {
+test('every move is explained in words, read aloud on request, and played on', async ({ page }) => {
   await welcome(page);
   await seed(page, [FOOL]);
   await openReview(page);
   await button(page, 'छोड़ें').click();
   await button(page, 'शुरुआत').click();
-  await expect(button(page, 'क्यों?')).toHaveCount(0);
+  await expect(button(page, 'सुनिए')).toHaveCount(0);
+  await expect(caption(page)).toBeEmpty();
+  // Stepping is enough: right or wrong, each move has its reason.
+  for (let i = 0; i < 4; i++) { await button(page, 'अगली चाल').click(); await expect(caption(page)).not.toBeEmpty(); }
+
   await moves(page).filter({ hasText: 'g4' }).click();
+  await expect(caption(page)).toContainText('1 चाल में मात');
+  await expect(caption(page)).toContainText('बेहतर चाल थी प्यादा e3 पर');
   const before = (await said(page)).length;
-  await button(page, 'क्यों?').click();
-  await expect(caption(page)).toContainText('मात');
+  await button(page, 'सुनिए').click();
   await expect.poll(async () => (await said(page)).length).toBeGreaterThan(before);
   expect((await said(page)).at(-1)).toContain('मात');
+
+  // The mistake and its answer, on the board; then back to the move.
+  await button(page, 'देखिए आगे क्या होता').click();
+  await expect(page.locator('.review .now')).toContainText('इस चाल के बाद');
+  await on(page, 'g4', 'wp');
+  await on(page, 'h4', 'bq');
+  await expect(page.locator('.review .now')).toContainText('काला: क्वीन h4 पर');
+  await noOverflow(page);
+  await button(page, 'चाल पर वापस').click();
+  await on(page, 'g2', 'wp');
+  await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
+  // Stepping away ends it too.
+  await button(page, 'देखिए आगे क्या होता').click();
+  await button(page, 'अगली चाल').click();
+  await expect(current(page)).toContainText('Qh4');
+  await expect(page.locator('.review .now')).not.toContainText('इस चाल के बाद');
   // A beginner is not shown the engine's line or number.
   await expect(page.locator('.coach .expert')).toHaveCount(0);
 });

@@ -26,7 +26,7 @@ const fileOf = (s: string) => FILES.indexOf(s[0]!);
 const rankOf = (s: string) => Number(s[1]) - 1;
 const sq = (f: number, r: number): Sq | null => (f >= 0 && f < 8 && r >= 0 && r < 8 ? ((FILES[f]! + (r + 1)) as Sq) : null);
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
-const START: Record<string, Sq[]> = { wn: ['b1', 'g1'], wb: ['c1', 'f1'], bn: ['b8', 'g8'], bb: ['c8', 'f8'], wq: ['d1'], bq: ['d8'] };
+export const START: Record<string, Sq[]> = { wn: ['b1', 'g1'], wb: ['c1', 'f1'], bn: ['b8', 'g8'], bb: ['c8', 'f8'], wq: ['d1'], bq: ['d8'] };
 
 export function load(fen: string): Chess {
   try { return new Chess(fen); } catch { return new Chess(fen, { skipValidation: true }); }
@@ -101,9 +101,9 @@ export function isPassed(g: Chess, s: Sq): boolean {
 }
 
 const onlyKingsAndPawns = (g: Chess) => g.board().every(r => r.every(p => !p || p.type === 'k' || p.type === 'p'));
-const centreDist = (s: string) => Math.max(Math.abs(fileOf(s) - 3.5), Math.abs(rankOf(s) - 3.5)) - 0.5;
+export const centreDist = (s: string) => Math.max(Math.abs(fileOf(s) - 3.5), Math.abs(rankOf(s) - 3.5)) - 0.5;
 const CENTRE = ['d4', 'e4', 'd5', 'e5'];
-const undeveloped = (g: Chess, c: Color) => [...START[c + 'n']!, ...START[c + 'b']!].filter(s => { const p = g.get(s); return p && p.color === c && (p.type === 'n' || p.type === 'b'); }).length;
+export const undeveloped = (g: Chess, c: Color) => [...START[c + 'n']!, ...START[c + 'b']!].filter(s => { const p = g.get(s); return p && p.color === c && (p.type === 'n' || p.type === 'b'); }).length;
 
 /** Kings face each other two squares apart on a file or rank, with `toMove` to move. */
 export function inOpposition(g: Chess): boolean {
@@ -126,7 +126,7 @@ export interface FactInput {
   prev?: { fen: string; move: string };
 }
 
-function play(g: Chess, u: string) { try { return g.move(uciMove(u)); } catch { return null; } }
+export function play(g: Chess, u: string) { try { return g.move(uciMove(u)); } catch { return null; } }
 
 export function facts(x: FactInput): Fact[] {
   const out: Fact[] = [];
@@ -200,7 +200,7 @@ export function facts(x: FactInput): Fact[] {
 const canTakeBack = (m: Move): boolean => load(m.after).moves({ verbose: true }).some(r => r.to === m.to && r.captured);
 
 /** A capture that wins material: the piece taken is worth more than its captor, or nothing can take back. */
-function winsBy(m: Move): boolean {
+export function winsBy(m: Move): boolean {
   if (!m.captured || m.captured === 'k') return false;
   return VALUE[m.captured] > VALUE[m.piece] || !canTakeBack(m);
 }

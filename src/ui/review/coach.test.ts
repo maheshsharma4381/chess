@@ -31,13 +31,13 @@ test('Next from a first try shows the move actually played; otherwise steps stay
   expect(stepFrom({ at: 0, attempt: false }, -1, 5)).toEqual({ at: 0, attempt: false });
 });
 
-test('a good moment with no praise fact says "good" only once', () => {
-  // White is behind all game, so the good move in a hard position is a moment; 1.e4 has nothing to praise.
+test('a good moment says what the move did', () => {
+  // White is behind all game, so the good move in a hard position is a moment.
   const r: GameRecord = {
     id: 'h', date: 1, pgn: '1. e4 e5', side: 'w', opp: 1, result: 'b', attempts: [],
     evals: [[line(-200, 'a2a3')], [line(200, 'a7a6')], [line(-200, 'a2a3')]]
   };
-  expect(momentsOf(r, buildReview(r), 'hi', tr).map(m => m.lines)).toEqual([['आपकी यह चाल अच्छी रही।']]);
+  expect(momentsOf(r, buildReview(r), 'hi', tr).map(m => m.lines)).toEqual([['आपकी यह चाल अच्छी रही।', 'इस चाल से बीच में जगह मिली।']]);
 });
 
 const line = (cp: number, ...pv: string[]): Line => ({ cp, pv });
