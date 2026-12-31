@@ -225,6 +225,15 @@
       "worst": "A big slip on move {n}", "fix": "Fix this move", "bar": "No help", "thinking": "{name} is thinking…", "lost": "This game goes to {name}", "wins": "Won {n}/3",
       "passed": "You beat {name}!", "next": "Next is {name}.", "nextB": "Meet {name}", "more_one": "One more win to beat {name}.", "more_other": "{n} more wins to beat {name}.", "backTo": "Back to {name}"
     },
+    "trial": {
+      "title": "Test the coaches", "intro": "Your real rating tells us how strong each coach is. 6 games are enough, and they need not be in one sitting.",
+      "rules": ["Play seriously, as in a competition.", "No help from another chess app or person.", "There is no clock, but take about 10 to 20 minutes for a game."],
+      "rating": "Your rating", "ratingN": "for example 1650", "kind": "Whose rating", "kinds": ["FIDE", "Chess.com rapid", "Lichess rapid"], "bad": "Type a rating between 100 and 3300.",
+      "save": "Go on", "mine": "Your rating: {n} ({kind})", "change": "Change", "next": "Next game: {name}", "play": "Play {name}", "other": "Pick another coach",
+      "played": "Games played: {n}/{of}", "res": {"w": "won", "l": "lost", "d": "drew"}, "row": "{name}: {res}, {side}, {moves} moves",
+      "enough": "6 games done, thank you! Now send the results. You can play more if you like.",
+      "send": "Send the results", "sendN": "Send them to the person who gave you this link. They hold only the rating and the results, no name or number.", "msg": "Chess coach test", "code": "Code: {code}"
+    },
     "play": {"title": "Play the coach", "sub": "When you slip, the coach stops and explains", "chip": "{level} · change", "start": "Start a game", "cont": "Continue your game", "more": "More options", "friend": "With a friend", "friendN": "On one phone"},
     "coachLine": {"weak": "Last game: {text}", "weakPractice": "Last game: {text} Today we practise that.", "due": "{n} of your old moves are due today.", "done": "Today's class is done. Play another game if you like."},
     "streakDays": "{n} days",

@@ -70,6 +70,16 @@ export interface Ladder {
   lost?: Worst;
 }
 
+/** The coach test (core/trial.ts): games by people whose rating is known. It touches nothing else in the state. */
+export interface Trial {
+  rating?: number; kind: TrialKind;
+  games: TrialGame[];
+  game?: SavedGame;
+}
+export type TrialKind = 'fide' | 'chesscom' | 'lichess';
+/** `n` is the coach (0 = the first), `r` the tester's result, `moves` their own moves. */
+export interface TrialGame { n: number; side: Color; r: 'w' | 'l' | 'd'; moves: number }
+
 /** A finished game, kept for review. */
 export interface GameRecord {
   id: string;
@@ -174,6 +184,7 @@ export interface AppState extends Settings {
   /** The online copy's time when this phone last pulled or saved it (ms); see `decide` in core/sync.ts. */
   synced?: number;
   ladder?: Ladder;
+  trial?: Trial;
 }
 
 export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }

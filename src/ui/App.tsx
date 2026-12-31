@@ -15,6 +15,7 @@ import { Welcome } from './screens/Welcome.tsx';
 import { Home } from './screens/Home.tsx';
 import { Wrap } from './screens/Wrap.tsx';
 import { Ladder, LadderCoach } from './screens/Ladder.tsx';
+import { Trial } from './screens/Trial.tsx';
 import { ladderOf, OPEN } from '../core/ladder.ts';
 import { Games } from './screens/Games.tsx';
 import { Cards } from './screens/Cards.tsx';
@@ -55,7 +56,7 @@ const StudentView = lazy(() => import('./account/StudentView.tsx').then(m => ({ 
 const LiveView = lazy(() => import('./account/LiveView.tsx').then(m => ({ default: m.LiveView }), offline));
 const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach', 'trial'];
 const readHash = (): Route => {
   // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
   if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
@@ -135,6 +136,7 @@ export function App({ platform }: { platform: Platform }) {
     done: r => {
       // "Try it yourself" goes back to its review, not to a result screen.
       if (r.kind === 'fix' && r.reviewId) { setReviewId(r.reviewId); go('review'); return; }
+      if (r.kind === 'game' && r.trial) { go('trial'); return; }
       // A class step's result moves today's class on (and homework counts down) before the result screen reads it.
       markFromResult(state.current, r, today()); save();
       setResult(r); go('result');
@@ -311,10 +313,10 @@ export function App({ platform }: { platform: Platform }) {
 
   // A screen with nothing to show (a reload, or a typed address) is the home screen.
   const empty = (hash === 'board' && !session.active) || (hash === 'result' && !result) || (hash === 'review' && !(reviewId && gameById(s, reviewId)));
-  // Before set-up only the welcome shows, and the board for its placement test.
-  const testing = hash === 'board' && session.active && session.opts.mode === 'test';
+  // Before set-up only the welcome shows, the board for its placement test, and the coach test with its games.
+  const testing = hash === 'board' && session.active && (session.opts.mode === 'test' || session.trial);
   // Login can come before set-up: on a new phone, the progress comes back instead.
-  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : (hash === 'login' || hash === 'join') && cloud.api.cloud ? hash : 'welcome') : empty ? 'home' : hash;
+  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : hash === 'trial' ? hash : (hash === 'login' || hash === 'join') && cloud.api.cloud ? hash : 'welcome') : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;
@@ -337,7 +339,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView, ladder: Ladder, 'ladder-coach': LadderCoach }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView, ladder: Ladder, 'ladder-coach': LadderCoach, trial: Trial }[route];
   return (
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

@@ -33,3 +33,4 @@ test('the notebook lives under Me', () => { expect(tabOf('notebook')).toBe('prof
 test('wrap lives under Today', () => { expect(tabOf('wrap')).toBe('home'); expect(backFrom('wrap', 'home')).toBe('home'); });
 test('the games page lives under Learn', () => { expect(tabOf('games')).toBe('learn'); expect(backFrom('games', 'home')).toBe('learn'); });
 test('the ladder lives under Play, a coach under the ladder', () => { expect(tabOf('ladder-coach')).toBe('play'); expect(backFrom('ladder-coach', 'home')).toBe('ladder'); expect(backFrom('ladder', 'home')).toBe('play'); });
+test('the coach test goes back to Play', () => { expect(backFrom('trial', 'home')).toBe('play'); });

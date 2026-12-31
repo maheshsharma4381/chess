@@ -61,6 +61,13 @@ test('a coach opens a card link, names the student, and sees the class', async (
   expect(errs).toEqual([]);
 });
 
+/** The language in the class kept on the device. */
+const savedLang = (page: Page) => page.evaluate(() => new Promise<string | undefined>((ok, no) => {
+  const r = indexedDB.open('chess-coach', 1);
+  r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('class'); q.onsuccess = () => { r.result.close(); ok(q.result?.lang); }; q.onerror = () => no(q.error); };
+  r.onerror = () => no(r.error);
+}));
+
 test('the coach page switches language and keeps it', async ({ page }) => {
   const hash = hashOf(await studentCard(page));
   const coach = await coachPage(page);
@@ -69,6 +76,8 @@ test('the coach page switches language and keeps it', async ({ page }) => {
   await coach.getByRole('button', { name: 'जोड़ें', exact: true }).click();
   await coach.getByRole('button', { name: 'English', exact: true }).click();
   await expect(coach.getByRole('heading', { name: 'My class' })).toBeVisible();
+  // The page changes at once and saves just after; a reload in between would bring the old language back.
+  await expect.poll(() => savedLang(coach)).toBe('en');
   await coach.reload();
   await expect(coach.getByRole('heading', { name: 'My class' })).toBeVisible();
   await expect(coach.locator('.klass-row')).toHaveCount(1);

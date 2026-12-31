@@ -86,3 +86,9 @@ Sketch approved by the owner: `docs/superpowers/mockups/coach-ladder.html`. Buil
 - **Leaving is no take-back:** a ladder game is saved as soon as the learner has moved, before the coach answers.
 - **The coach on the board stays quiet:** no praise, opening names or phase remarks, as they would be help.
 - **Limit:** a game left within about a second of a slip is saved with the move, but that slip is not remembered as the costly one. The game review still finds it.
+
+## Step 2: the coach test page (built 30 December 2026, waiting for testers)
+
+`#trial`, by its link only, also on a phone that never had the app. The tester types a rating and whose it is (FIDE, Chess.com rapid, Lichess rapid: the three scales differ, so they must not be mixed). The page suggests the coach aimed nearest that rating, then one up after a win and one down after a loss, because close games say the most. Any coach can be picked. Six games are asked; colours take turns; giving up is a loss.
+
+The tester sends the results as a message ending in a code, such as `T1 1650 fide 6w+23 7b-41`: coach 6 with white, won in 23 moves; coach 7 with black, lost in 41. Nothing is sent by the app, and no name is asked. Limits: the rating is taken on trust, and help from another program cannot be seen.
