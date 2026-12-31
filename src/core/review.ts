@@ -1,10 +1,8 @@
-// The game review: marks, accuracy, key moments, where to improve and why, from the saved game and its engine lines. Pure logic.
+// The game review: marks, accuracy, key moments, and where to improve, from the saved game and its engine lines. Pure logic.
 import { Chess } from 'chess.js';
-import { explain, factText, spokenMove, words } from './explain.ts';
-import { facts, goodFacts, PRIORITY, type FactId } from './facts.ts';
-import { t } from '../content/i18n/index.ts';
+import { facts, PRIORITY, type FactId } from './facts.ts';
 import { judge, phase, SLIP_LOSS, toSan, uciMove, win } from './judge.ts';
-import type { Attempt, Color, GamePhase, GameRecord, Lang, Line } from './types.ts';
+import type { Attempt, Color, GamePhase, GameRecord, Line } from './types.ts';
 
 export type Mark = 'great' | 'good' | 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -43,7 +41,7 @@ function replay(r: GameRecord) {
 }
 
 /** The first attempt at each played position. */
-function attemptsOf(r: GameRecord, plies: number): Map<number, Attempt> {
+export function attemptsOf(r: GameRecord, plies: number): Map<number, Attempt> {
   const out = new Map<number, Attempt>();
   for (const a of r.attempts) if (a.ply < plies && !out.has(a.ply)) out.set(a.ply, a);
   return out;
@@ -194,36 +192,6 @@ export function accuracyOf(g: GameRecord): GameRecord['accuracy'] | null {
   if (!g.evals) return null;
   const review = buildReview(g);
   return review.done === review.total ? (g.accuracy = accuraciesOf(review)) : null;
-}
-
-const GOOD_MARKS: Mark[] = ['great', 'good', 'ok'];
-
-/**
- * Why the move at `ply` got its mark, in the mover's view; '' until it is analysed.
- * `attempt` asks about the child's taken-back first try there, when there was one.
- */
-export function whyText(r: GameRecord, rv: Review, ply: number, lang: Lang, attempt = false): string {
-  const move = rv.moves[ply];
-  if (!move) return '';
-  const tried = attempt ? attemptsOf(r, rv.moves.length).get(ply) : undefined;
-  const { mark } = tried ? move.attempt! : move;
-  if (mark === null) return '';
-  // A move with a mark has lines before it.
-  const before = r.evals![ply]!;
-  const after = (tried ? tried.after : r.evals![ply + 1]) ?? null;
-  const last = rv.moves[ply - 1];
-  const prev = last && { fen: rv.fens[ply - 1]!, move: last.uci };
-  const input = { fen: rv.fens[ply]!, move: tried?.uci ?? move.uci, before, after, ply, prev };
-
-  if (GOOD_MARKS.includes(mark)) {
-    const praise = goodFacts(input)[0];
-    return praise ? factText(praise, lang, 'say') : t(lang, 'review.goodMove');
-  }
-  // The engine's reply and its preferred move are not reasons.
-  const { fact, text } = explain(facts(input), lang, 'say', 'bestMove', ['threat', 'bestMove']);
-  if (!fact) return t(lang, 'review.noReason', { best: move.best ? spokenMove(move.best.san, lang) : '' });
-  // The coach's wordings speak to the child about the child's move; any other move is told in the third person.
-  return move.color === r.side ? text : t(lang, `review.side.${fact.id}`, words(fact.vars, lang));
 }
 
 /** How much the child's accuracy rose since the previous fully analysed game they played; null when it did not. */

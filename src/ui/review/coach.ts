@@ -1,5 +1,6 @@
 // What the coach says and shows in a review. Pure: no React and no voice.
-import { whyText, type Mark, type Review } from '../../core/review.ts';
+import type { Mark, Review } from '../../core/review.ts';
+import { tell } from '../../core/why.ts';
 import type { Color, GameRecord, Lang, Line } from '../../core/types.ts';
 
 type Tr = (path: string, v?: Record<string, string | number | undefined>) => string;
@@ -28,7 +29,8 @@ export function momentsOf(record: GameRecord, review: Review, lang: Lang, tr: Tr
       // A moment that lost something and is not the worst move is where the game turned.
       const kind = PRAISED.includes(counted(review, ply).mark!) ? 'good' : ply === worst ? 'worst' : 'turn';
       const lead = record.side ? tr('review.moment.' + kind) : tr(`review.moment.${kind}Side`, { side: tr('review.of.' + color) });
-      const why = whyText(record, review, ply, lang, attempt);
+      // Together: the fault and the better move are heard as one.
+      const why = tell(record, review, ply, lang, attempt).lines.join(' ');
       // With nothing to praise the reason only says "good" again.
       return { view: { at: ply + 1, attempt }, lines: why === tr('review.goodMove') ? [lead] : [lead, why] };
     });

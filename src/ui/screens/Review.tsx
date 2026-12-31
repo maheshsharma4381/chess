@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gameById } from '../../core/games.ts';
 import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
 import { analyseGame, inTurn, rebuildAt } from '../../play/analysis.ts';
+import { spokenMove } from '../../core/explain.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, type Arrow } from '../bits.tsx';
 import { MoveList } from '../review/MoveList.tsx';
@@ -13,6 +14,7 @@ import { CoachPanel } from '../review/CoachPanel.tsx';
 import { Summary } from '../review/Summary.tsx';
 import { useCoach } from '../review/useCoach.ts';
 import { stepFrom, type View } from '../review/coach.ts';
+import { useAhead } from '../review/useAhead.ts';
 import { SYMBOLS } from '../review/marks.ts';
 
 const BAD: Mark[] = ['inaccuracy', 'mistake', 'blunder'];
@@ -29,7 +31,7 @@ function arrowsFor(m: { uci: string; mark: Mark | null }, better: ReviewMove['be
 const STEPS = { start: 'M18 6l-6 6 6 6M7 6v12', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', end: 'M6 6l6 6-6 6M17 6v12' };
 
 export function Review() {
-  const { s, tr, reviewId, engine, pin, reviewView, start } = useApp();
+  const { s, lang, tr, reviewId, engine, pin, reviewView, start } = useApp();
   const record = reviewId ? gameById(s, reviewId) : undefined;
   // Set on the way back from "try it yourself": the same position again, without the moments starting over.
   const [back] = useState(() => reviewView.current);
@@ -37,6 +39,8 @@ export function Review() {
   useEffect(() => { reviewView.current = null; }, [reviewView]);
   const [view, setView] = useState<View>(back ?? { at: 0, attempt: false });
   const coach = useCoach();
+  // A line played on the board: any step to a move ends it.
+  const ahead = useAhead(view);
   const [progress, setProgress] = useState(0);
   const [built, setBuilt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -90,10 +94,13 @@ export function Review() {
   const shown = tried ?? move;
   // A move that lost something, and a first try, are shown where the better move could still be played.
   const before = !!tried || !!shown?.mark && BAD.includes(shown.mark);
-  const fen = review.fens[before ? move!.ply : view.at]!;
+  const line = ahead.now;
+  const fen = line?.fen ?? review.fens[before ? move!.ply : view.at]!;
   const number = move && `${review.fens[move.ply]!.split(' ')[5]}${move.color === 'w' ? '.' : '…'}`;
   const best = before && move!.best && move!.best.uci !== shown!.uci ? move!.best : null;
-  const label = !move ? tr('review.startPos')
+  const aheadTitle = line && tr(line.bad ? 'review.aheadBad' : 'review.aheadBetter');
+  const aheadText = line && tr('review.aheadStep', { side: tr(line.color === 'w' ? 'review.white' : 'review.black'), move: spokenMove(line.san, lang) });
+  const label = line ? `${aheadTitle}, ${aheadText}` : !move ? tr('review.startPos')
     : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san }), before && tr('review.before')].filter(Boolean).join(', ');
 
   // On a phone the list and graph are below the board: bring it back into view.
@@ -119,7 +126,7 @@ export function Review() {
         : review.done < review.total && <p className="analysing" role="status">{tr('review.analysing', { done: Math.max(progress, review.done), total: review.total })}</p>}
       <div className="review">
         <div>
-          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={shown ? arrowsFor(shown, best, before) : []} label={label} /></div>
+          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={line ? [[...squares(line.uci), line.bad ? 'var(--arrow-bad)' : 'var(--arrow-better)']] : shown ? arrowsFor(shown, best, before) : []} label={label} /></div>
           <div className="steps" role="group" aria-label={tr('review.controls')}>
             {step('start', 0, view.at === 0)}
             {step('prev', stepFrom(view, -1, last).at, view.at === 0)}
@@ -127,7 +134,7 @@ export function Review() {
             {step('end', last, view.at === last)}
           </div>
           <div className="now" aria-live="polite">
-            {!move ? <p>{tr('review.startPos')}</p> : <>
+            {line ? <><strong>{aheadTitle}</strong><p>{aheadText}</p></> : !move ? <p>{tr('review.startPos')}</p> : <>
               {tried && <p>{tr('review.stopped')}</p>}
               <strong data-mark={shown!.mark ?? undefined}>
                 <span>{number} {tried ? tr('review.first', { san: tried.san }) : move.san}</span>
@@ -138,7 +145,8 @@ export function Review() {
             </>}
           </div>
           <CoachPanel record={record} review={review} view={view} coach={coach} index={before ? move!.ply : view.at} autoplay={!back}
-            onShow={show} onTry={tryIt} onSkip={() => listRef.current?.scrollIntoView({ block: 'nearest' })} />
+            onShow={show} onTry={tryIt} playing={!!line}
+            onAhead={next => { if (next) { ahead.play(next); boardRef.current?.scrollIntoView({ block: 'nearest' }); } else ahead.stop(); }} onSkip={() => listRef.current?.scrollIntoView({ block: 'nearest' })} />
         </div>
         <div ref={listRef}>
           <EvalGraph wins={review.fens.map((f, i) => winFor('w', f, record.evals?.[i]))} at={view.at} onPick={at => jump(at)} />
