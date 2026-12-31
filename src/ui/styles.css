@@ -214,6 +214,19 @@ table { border-collapse: collapse; width: 100%; font-size: 15px } th, td { text-
 label { font-weight: 600 }
 /* Phones with a notch or gesture bar (Android app): keep controls out of the system areas. */
 #game { padding-top: max(28px, calc(env(safe-area-inset-top) + 20px)); padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)) }
+/* Upright phones: the board takes the whole width, the lesson bar goes to the top and the buttons to the bottom, under the
+   thumb. The 3D board tips back less, so the far squares stay big enough for a finger. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #game { --res: 184px; --bw: min(100vw, 100dvh - var(--res) - var(--tipH)); justify-content: flex-start; gap: 10px; padding: max(8px, env(safe-area-inset-top)) 0 max(12px, calc(env(safe-area-inset-bottom) + 8px)) }
+  #game.lesson { --res: 264px } #game.rush { --res: 234px }
+  [data-board="3d"] #game { --bw: min(100vw, (100dvh - var(--res) - var(--tipH)) / .92) }
+  [data-board="3d"] #stage { aspect-ratio: 1 / .92 }
+  [data-board="3d"] #plane { transform: rotateX(18deg) }
+  [data-board="3d"] .q i { rotate: x -18deg }
+  #stage, #tools { margin-top: auto }
+  #board { border-radius: 0 } #ring { inset: 0; border-radius: 0 }
+  #coach, #tools, #lessonbar { width: calc(100% - 24px) }
+}
 .page { padding-top: max(24px, env(safe-area-inset-top)) }
 .tabbed > .hero { padding-top: max(24px, env(safe-area-inset-top)) }
 /* Room to scroll the last thing clear of the tab bar. */

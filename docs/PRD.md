@@ -182,6 +182,7 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 
 ### 6.3 Board (the heart of the product)
 - The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
+- On an upright phone the board takes the whole width of the screen, with the buttons at the bottom edge.
 - In a lesson, a lesson bar above the board: the title ("{idea} · {step}" in a class step), a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
 - The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
 - In a Puzzle Rush (6.6), a rush bar in the lesson bar's place: time left, score, and three hearts for the mistakes left. Hint and Take back are hidden during a run.

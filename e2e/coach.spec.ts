@@ -265,6 +265,24 @@ async function newGame(page: Page, size: { width: number; height: number }, refu
   await page.waitForTimeout(500);
 }
 
+test('an upright phone gives the board its whole width', async ({ page }) => {
+  await newGame(page, { width: 390, height: 844 });
+  const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  for (const [width, height] of [[390, 844], [360, 740], [500, 925], [360, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    const near = (await box('#board [data-s=h1]')), a1 = await box('#board [data-s=a1]');
+    expect(near.x + near.width - a1.x, `near rank at ${width} x ${height}`).toBeGreaterThanOrEqual(width - 8);
+    await fits(page, height); await noOverflow(page);
+  }
+  // Turned back a little less than on a computer: the far rank stays nearly as wide.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const a8 = await box('#board [data-s=a8]'), h8 = await box('#board [data-s=h8]');
+  expect(h8.x + h8.width - a8.x).toBeGreaterThanOrEqual(390 * 0.88);
+  // The buttons sit at the bottom, under the thumb.
+  const tools = await box('#tools');
+  expect(844 - tools.y - tools.height).toBeLessThanOrEqual(20);
+});
+
 test('a landscape phone keeps a usable board, with the coach beside it', async ({ page }) => {
   await newGame(page, { width: 740, height: 360 });
   await fits(page, 360);
