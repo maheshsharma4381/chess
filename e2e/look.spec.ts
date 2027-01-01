@@ -11,11 +11,11 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
-test('the parent report counts sit on card tiles like "this week", number above the words', async ({ page }) => {
+test('the report counts sit on card tiles like "this week", number above the words', async ({ page }) => {
   await tab(page, 'मैं').click();
-  await openRow(page, 'मम्मी');
+  await openRow(page, 'मेरी रिपोर्ट');
   const tile = page.locator('details dl div').first();
-  await expect(tile).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(tile).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const [dd, dt] = [(await tile.locator('dd').boundingBox())!, (await tile.locator('dt').boundingBox())!];
   expect(dd.y).toBeLessThan(dt.y);
 });
@@ -30,8 +30,17 @@ test('the two Play tiles are the same height on a small phone', async ({ page })
 });
 
 test('an opening\'s code and length stay on one line next to a long name', async ({ page }) => {
+  await page.evaluate(() => new Promise<void>((ok, no) => {
+    const r = indexedDB.open('chess-coach', 1);
+    r.onsuccess = () => {
+      const os = r.result.transaction('kv', 'readwrite').objectStore('kv'), p = os.get('profiles');
+      p.onsuccess = () => { const key = `state:${p.result.current}`, q = os.get(key); q.onsuccess = () => { os.put({ ...q.result, start: 3 }, key).onsuccess = () => ok(); }; };
+    };
+    r.onerror = () => no(r.error);
+  }));
+  await page.reload(); // the explorer opens from stage 4 on
   await tab(page, 'सीखें').click();
-  await page.locator('.tile').first().click();
+  await page.getByRole('button', { name: /^ओपनिंग/ }).click();
   await page.locator('input').first().fill('italian');
   const small = page.locator('.list button small').filter({ hasText: /^C5\d · \d+$/ }).first();
   await expect(small).toBeVisible();

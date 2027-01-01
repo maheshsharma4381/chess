@@ -1,6 +1,9 @@
 // The coach picks the next lessons from the learner's games (spec 2026-12-29 coach picks), with the real engine.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, noOverflow, onboard, state, tab, watchErrors } from './helpers.ts';
+import { fakeVoice, noOverflow, onboard, openRow, state, tab, watchErrors } from './helpers.ts';
+import { shownPicks } from '../src/core/picks.ts';
+import { LESSONS } from '../src/core/lessons.ts';
+import type { AppState } from '../src/core/types.ts';
 
 /** Merge into the open profile's saved state and reload. */
 async function patch(page: Page, x: object) {
@@ -18,7 +21,7 @@ async function patch(page: Page, x: object) {
   await page.reload();
 }
 
-test('the coach checks a finished game by itself and picks the lesson for its mistake, with the reason', async ({ page }) => {
+test('the coach checks a finished game by itself and picks the lesson for its mistake', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
@@ -27,10 +30,9 @@ test('the coach checks a finished game by itself and picks the lesson for its mi
   await expect(page.locator('#board')).toBeVisible();
   await page.keyboard.press('Escape');
   await tab(page, 'सीखें').click();
-  // No game yet: the path, and what to do so that the coach can choose
-  await expect(page.locator('.picks li')).toHaveText([/फोर्क/, /पिन.*रास्ते का अगला सबक/, /रास्ते का अगला सबक/]);
-  await expect(page.locator('.picks')).toContainText('कोच से खेलिए।');
-  await expect(page.locator('.perf')).toHaveCount(0);
+  // No game yet: the next lesson is the first of the learner's own stage
+  await expect(page.locator('.nx h3')).toHaveText('फोर्क');
+  await expect(page.locator('.steps2 [aria-current=step] strong')).toHaveText('फोर्क');
 
   // A game that White lost to a mate in one, never opened in the review; no class begun
   await patch(page, {
@@ -38,17 +40,22 @@ test('the coach checks a finished game by itself and picks the lesson for its mi
     games: [{ id: 'fool', date: 20000, at: Date.now(), pgn: '1. f3 e5 2. g4 Qh4#', side: 'w', opp: 1, result: 'b', attempts: [] }]
   });
   await tab(page, 'सीखें').click();
-  const first = page.locator('.picks li').first();
-  await expect(first).toContainText('आपके पिछले 1 जाँचे खेलों में से 1 में यही मुख्य कमी थी।', { timeout: 40_000 });
-  expect((await state(page)).games[0].accuracy.w).toBeLessThan(100);
-  await expect(page.locator('.picks')).toContainText('आपके पिछले 1 खेल जाँचकर चुने।');
-  await expect(page.locator('.picks li').nth(1)).toContainText('ओपनिंग अभी आपका सबसे कमज़ोर हिस्सा है: 60% सही चालें।');
-  await expect(page.locator('.perf .bar')).toHaveCount(3);
+  // Checked by itself, with the page just open; the reasons are counted from that game
+  await expect.poll(async () => (await state(page)).games[0].accuracy?.w ?? 100, { timeout: 40_000 }).toBeLessThan(100);
+  const [first, second] = shownPicks(await state(page) as AppState);
+  expect(first!.why).toMatchObject({ key: 'weak', n: 1, of: 1 });
+  expect(second!.why).toEqual({ key: 'part', part: 'opening', pct: 60 });
   await noOverflow(page);
 
   // Today's class is made from the first pick
-  const title = await first.locator('strong').textContent();
+  const title = LESSONS[first!.id]!.text.hi.title;
+  expect(title).not.toBe('फोर्क');
   await tab(page, 'आज').click();
   await expect(page.locator('.idea h2')).toHaveText(title!);
+  // How each part of the game goes is on Me
+  await tab(page, 'मैं').click();
+  await openRow(page, 'कौन सा हिस्सा कितना मज़बूत');
+  await expect(page.locator('details[open] .bar')).toHaveCount(3);
+  await noOverflow(page);
   expect(errs).toEqual([]);
 });

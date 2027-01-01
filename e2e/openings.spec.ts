@@ -7,7 +7,7 @@ test('search an opening, step through it, then learn it or play from there', asy
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.goto('/');
-  await onboard(page, 2);
+  await onboard(page, 3);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
 
@@ -17,7 +17,7 @@ test('search an opening, step through it, then learn it or play from there', asy
   await page.getByRole('button', { name: /^Italian Game/ }).first().click();
   await expect(page.locator('h1')).toHaveText('Italian Game');
   await page.getByRole('button', { name: 'पिछली चाल' }).click();
-  await expect(page.getByRole('button', { name: 'कोच के साथ सीखो' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'महेश सर के साथ सीखो' })).toBeVisible();
   await page.getByRole('button', { name: 'यहाँ से खेलो' }).click();
   await piece(page, 'e4', 'wp');
   await page.keyboard.press('Escape');
@@ -29,12 +29,23 @@ test('search an opening, step through it, then learn it or play from there', asy
   expect(errs).toEqual([]);
 });
 
+test('the explorer waits until stage 4', async ({ page }) => {
+  await fakeVoice(page);
+  await page.goto('/');
+  await onboard(page, 2);
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+  await tab(page, 'सीखें').click();
+  await expect(page.getByRole('button', { name: /^खेल/ }).last()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^ओपनिंग/ })).toHaveCount(0);
+});
+
 // All openings, reply odds by level, and practice against real replies (spec 2026-12-29 opening explorer).
 async function openings(page: Page) {
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await onboard(page, 2);
+  await onboard(page, 3);
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape');
   await tab(page, 'सीखें').click();
@@ -80,7 +91,7 @@ test("practice an opening as black: the coach opens with the opening's own move"
   await openings(page);
   await page.getByLabel('ओपनिंग ढूँढो').fill('sicilian defense');
   await page.getByRole('button', { name: /^Sicilian Defense/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'कोच के साथ अभ्यास' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'महेश सर के साथ अभ्यास' })).toBeVisible();
   await page.getByRole('button', { name: 'काले से' }).click();
   await piece(page, 'e4', 'wp');
   expect(errs).toEqual([]);

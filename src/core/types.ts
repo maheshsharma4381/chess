@@ -137,6 +137,8 @@ export interface Settings {
   sounds: boolean;
   /** Play without help. */
   noHelp: boolean;
+  /** The app's colours; dark unless chosen. */
+  theme?: 'dark' | 'light';
 }
 
 export interface PuzzleStats { rating: number; solved: number; tried: number; seen: string[] }

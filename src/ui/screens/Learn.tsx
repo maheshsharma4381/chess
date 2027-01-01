@@ -1,96 +1,88 @@
-// The coach's next picks with their reasons, the seven stages of the path with the learner's own open, then how the learner
-// is playing (specs 2026-12-29 coach picks, 2027-01-01 levels). No lesson is locked.
+// One stage of the path at a time, as a short list of lessons with the next one open (specs 2026-12-29 coach picks, 2027-01-01
+// simple tabs). No lesson is locked. How the learner is playing is on Profile.
 import { useState } from 'react';
-import type { GamePhase } from '../../core/types.ts';
 import { STAGE_PIECE, LESSONS } from '../../core/lessons.ts';
-import { LEVELS, known, levelOf } from '../../core/levels.ts';
+import { LEVELS, known } from '../../core/levels.ts';
 import { routeOf } from '../../core/route.ts';
-import { strength } from '../../core/srs.ts';
-import { analysed, firm, shownPicks, trend } from '../../core/picks.ts';
-import { examOpen, passed } from '../../core/exam.ts';
+import { shownPicks } from '../../core/picks.ts';
+import { EXAM_N, examOpen, passed } from '../../core/exam.ts';
 import { ExamCard } from '../ExamCard.tsx';
-import { Habit } from '../Habit.tsx';
+import { CoachFace } from '../CoachFace.tsx';
 import { useApp } from '../ctx.tsx';
-import { usePickReason } from '../usePickReason.ts';
 import { Page, Stars } from '../bits.tsx';
 
-const PARTS: GamePhase[] = ['opening', 'middlegame', 'endgame'];
+/** The opening explorer is for someone who can already play a game: from this stage on. */
+const OPENINGS_FROM = 4;
 
 export function Learn() {
   const { s, lang, tr, start, go } = useApp();
-  const chosen = shownPicks(s), here = chosen[0]?.id, goal = routeOf(s).goal;
-  const [open] = useState(() => new Set([goal, here && levelOf(here)]));
-  const reason = usePickReason();
-
-  const row = (id: string, no: number, line: string, now: boolean) => {
-    const L = LESSONS[id]!, title = L.text[lang].title, stars = s.done[id], solid = firm(s, id);
-    return (
-      <li key={id}>
-        <button className={now ? 'here' : undefined} onClick={() => start({ mode: 'learn', id })}
-          aria-label={[title, stars ? tr('ui.starsLabel', { n: stars }) : tr('ui.notDone'), solid && tr('ui.picks.firm'), now && tr('ui.route.here'), line].filter(Boolean).join(', ')}>
-          <span className="no">{no}</span>
-          <i className={L.piece || STAGE_PIECE[L.stage]} aria-hidden="true" />
-          <span className="txt">
-            {now && <em>{tr('ui.route.here')}</em>}
-            <strong>{title}</strong>
-            <small>{line}</small>
-          </span>
-          {!!stars && <span className="got">
-            <Stars n={stars} label={tr('ui.starsLabel', { n: stars })} />
-            <small className={solid ? 'firm' : undefined}>{tr(solid ? 'ui.picks.firm' : 'ui.picks.did')}</small>
-          </span>}
-        </button>
-      </li>
-    );
-  };
-
-  const games = analysed(s).length, change = trend(s);
-  const parts = PARTS.map(p => [p, strength(s, p)] as const);
+  // Once every lesson is done the goal is a word, not a stage: the last stage is shown.
+  const g = routeOf(s).goal, goal = typeof g === 'number' ? g : LEVELS.length;
+  const [n, setN] = useState(goal);
+  const ids = LEVELS[n - 1]!, done = ids.filter(id => s.done[id]).length, isKnown = n <= known(s);
+  // The one lesson to do next, only in the learner's own stage: the coach's pick when it is here, or the first not done.
+  const todo = ids.filter(id => !s.done[id]);
+  const next = n === goal ? shownPicks(s).find(p => todo.includes(p.id))?.id ?? todo[0] : undefined;
+  const test = examOpen(s, n) && !passed(s, n), about = tr(`ui.path6.${n}.goal`);
+  const said = n === goal && todo.length ? tr('ui.simple.mine', { goal: about, n: todo.length })
+    : isKnown && done < ids.length ? tr('ui.simple.known')
+    : test ? tr('ui.simple.test')
+    : done === ids.length ? tr('ui.simple.ok')
+    : tr('ui.simple.later', { goal: about, n: goal });
+  const step = (by: number, label: string, d: string) => <button onClick={() => setN(n + by)} disabled={!LEVELS[n + by - 1]} aria-label={tr(label)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+  </button>;
   return (
     <Page here="learn">
       {/* The h1 comes first: arriving on the tab focuses it, so a screen reader starts at the top. */}
       <h1 id="path-h">{tr('ui.path')}</h1>
-      {chosen.length > 0 && <section className="picks" aria-labelledby="picks-h">
-        <h2 id="picks-h">{tr('ui.picks.title')}</h2>
-        <ol className="lessons">{chosen.map((p, i) => row(p.id, i + 1, reason(p), false))}</ol>
-        <p className="small">{games ? tr('ui.picks.from', { n: Math.min(games, 5) }) : tr('ui.picks.noGames')}</p>
-      </section>}
-      <Habit />
-      <section className="path" aria-labelledby="all-h">
-        <h2 id="all-h">{tr('ui.path6.all')}</h2>
-        {LEVELS.map((ids, i) => {
-          const n = i + 1, count = ids.filter(id => s.done[id]).length, st = n === goal ? 'now' : count === ids.length ? 'done' : n <= known(s) ? 'known' : undefined;
-          return (
-            <details key={n} className="lvl" data-st={st} open={open.has(n)}>
-              <summary>
-                <span className="pmark" aria-hidden="true">{st === 'done' || st === 'known' ? '✓' : n}</span>
-                <span className="txt">
-                  {st === 'now' && <em>{tr('ui.route.here')}</em>}
-                  <strong><span className="sr">{tr('ui.path6.no', { n })}: </span>{tr(`ui.path6.${n}.t`)}</strong>
-                  <small>{tr(`ui.path6.${n}.goal`)}</small>
-                  <small>{st === 'known' && !count ? tr('ui.path6.known') : tr('ui.path6.count', { done: count, total: ids.length })}{passed(s, n) && ` · ✓ ${tr('ui.exam.ok')}`}</small>
-                </span>
-              </summary>
-              {n <= known(s) && <p className="small">{tr('ui.route.extra')}</p>}
-              {examOpen(s, n) && !passed(s, n) && <ExamCard n={n} />}
-              <ol className="lessons">{ids.map((id, x) => row(id, x + 1, tr('ideas.' + id), id === here))}</ol>
-            </details>
-          );
-        })}
-      </section>
-      {parts.some(([, v]) => v !== null) && <section className="perf" aria-labelledby="perf-h">
-        <h2 id="perf-h">{tr('ui.picks.perf')}</h2>
-        <p className="small">{tr('ui.skillN')}</p>
-        {parts.map(([p, v]) => (
-          <div className="bar" key={p}>
-            <span>{tr('ui.stages.' + p)}</span>
-            {v === null ? <em>{tr('ui.few')}</em> : <><div role="img" aria-label={`${tr('ui.stages.' + p)}: ${v}%`}><b style={{ width: `${v}%` }} /></div><strong>{v}%</strong></>}
+      <section className="stage" aria-labelledby="stage-h">
+        <header>
+          {step(-1, 'ui.simple.prev', 'M15 5l-7 7 7 7')}
+          <div aria-live="polite">
+            <small>{tr('ui.simple.stage', { n, of: LEVELS.length })}{n === goal && ` · ${tr('ui.simple.mineT')}`}</small>
+            <h2 id="stage-h">{tr(`ui.path6.${n}.t`)}</h2>
           </div>
-        ))}
-        {change && <p>{tr('ui.picks.' + (change.now > change.before ? 'up' : change.now < change.before ? 'down' : 'same'), change)}</p>}
-      </section>}
-      <button className="tile" onClick={() => go('openings')}><i className="bb" aria-hidden="true" /><span><strong>{tr('ui.openings')}</strong>{tr('ui.openingsN')}</span></button>
-      <button className="tile" onClick={() => go('games')}><i className="wn" aria-hidden="true" /><span><strong>{tr('ui.fun.title')}</strong>{tr('ui.fun.sub')}</span></button>
+          {step(1, 'ui.simple.after', 'M9 5l7 7-7 7')}
+          <div className="dots" role="img" aria-label={tr('ui.path6.count', { done, total: ids.length })}>{ids.map((id, i) => <i key={id} data-on={i < done ? '' : undefined} />)}</div>
+        </header>
+        <div className="say">
+          <CoachFace state="" label={tr('ui.coach.face')} />
+          <p className="bubble">{said}</p>
+        </div>
+        {n !== goal && <button className="link" onClick={() => setN(goal)}>{tr('ui.simple.back')}</button>}
+        {test && <ExamCard n={n} />}
+        {/* Above the list, so that its button is on the first screen however far along the learner is. */}
+        {next && <section className="nx" aria-labelledby="nx-h">
+          <div>
+            <small>{tr('ui.simple.next')}</small>
+            <h3 id="nx-h">{LESSONS[next]!.text[lang].title}</h3>
+            <p>{tr('ideas.' + next)}</p>
+          </div>
+          <i className={LESSONS[next]!.piece || STAGE_PIECE[LESSONS[next]!.stage]} aria-hidden="true" />
+          <button className="main wide" onClick={() => start({ mode: 'learn', id: next })}>{tr('ui.simple.go')}</button>
+        </section>}
+        <ol className="steps2">
+          {ids.map((id, i) => {
+            const title = LESSONS[id]!.text[lang].title, stars = s.done[id], open = () => start({ mode: 'learn', id });
+            const mark = <span className="pmark" aria-hidden="true">{stars ? '✓' : i + 1}</span>;
+            return <li key={id} data-st={stars ? 'done' : id === next ? 'now' : undefined}>
+              <button aria-current={id === next ? 'step' : undefined} onClick={open} aria-label={[title, stars ? tr('ui.starsLabel', { n: stars }) : tr('ui.notDone'), tr('short.' + id)].join(', ')}>
+                {mark}<span className="txt"><strong>{title}</strong><small>{tr('short.' + id)}</small></span>{!!stars && <Stars n={stars} label={tr('ui.starsLabel', { n: stars })} />}
+              </button>
+            </li>;
+          })}
+          {/* The end of the stage, so that it is clear what the lessons lead to. */}
+          {!test && !isKnown && <li className="end" data-st={passed(s, n) ? 'done' : undefined}>
+            <span className="pmark" aria-hidden="true">{passed(s, n) ? '✓' : <svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4 3 4H6" /></svg>}</span>
+            <span className="txt"><strong>{tr('ui.simple.exam')}</strong><small>{passed(s, n) ? tr('ui.exam.ok') : tr('ui.simple.examN', { n: EXAM_N })}</small></span>
+          </li>}
+        </ol>
+      </section>
+      <div className="duo">
+        <button className="tile" onClick={() => go('games')}><i className="wn" aria-hidden="true" /><span><strong>{tr('ui.fun.title')}</strong>{tr('ui.simple.fun')}</span></button>
+        {goal >= OPENINGS_FROM && <button className="tile" onClick={() => go('openings')}><i className="bb" aria-hidden="true" /><span><strong>{tr('ui.openings')}</strong>{tr('ui.simple.open')}</span></button>}
+      </div>
     </Page>
   );
 }

@@ -1,4 +1,4 @@
-// The daily journey (spec 2026-12-30): the week, the envelope after the class, tomorrow's clue, and what was learnt.
+// The daily journey (spec 2026-12-30): the envelope after the class, tomorrow's clue, and what was learnt.
 import { test, expect, type Page } from '@playwright/test';
 import { fakeVoice, move, noOverflow, onboard, piece, state, tab, watchErrors } from './helpers.ts';
 
@@ -32,20 +32,19 @@ async function home(page: Page) {
 test('finish the class, open the envelope, solve the famous mate, and see tomorrow', async ({ page }) => {
   const errs = watchErrors(page);
   await home(page);
-  // Sealed at first, with the steps left; the main button is on screen without scrolling
-  await expect(page.locator('.idea .env')).toHaveText('तोहफ़ा 5 कदम बाद खुलेगा');
+  // One thing to do: the main button is on screen without scrolling, and no gift or clue before the class is done
+  await expect(page.locator('.gift')).toHaveCount(0);
+  await expect(page.locator('.clue')).toHaveCount(0);
   await expect(page.locator('#main button.main')).toBeInViewport({ ratio: 1 });
   expect(await page.locator('#main button.main').evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector('nav.tabs')!.getBoundingClientRect().top)).toBe(true);
-  await expect(page.locator('.wkdays li')).toHaveCount(7);
-  await expect(page.locator('.clue')).toContainText('एक मोहरा जो हिलना चाहता है, पर हिल नहीं सकता।');
   await noOverflow(page);
 
   const d = await page.evaluate(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5));
   await patch(page, { cls: { id: 'fork', d, done: ['learn', 'ask', 'practice', 'game'] }, done: { fork: 3 }, tally: { theme: {}, lessonAt: { fork: Date.now() }, coachGames: 1 } });
-  await expect(page.locator('.idea .env')).toHaveText('तोहफ़ा 1 कदम बाद खुलेगा');
+  await expect(page.locator('.idea .dots')).toHaveAttribute('aria-label', /4 \/ 5/);
   await page.locator('#main button.main').click();
   await page.getByRole('button', { name: 'क्लास पूरी करें', exact: true }).click();
-  await expect(page.locator('.clue')).toContainText('हिल नहीं सकता');
+  await expect(page.locator('.clue')).toContainText('एक मोहरा जो हिलना चाहता है, पर हिल नहीं सकता।');
 
   const env = page.getByRole('button', { name: 'लिफ़ाफ़ा खोलिए', exact: true });
   await env.click();
@@ -76,7 +75,7 @@ test('an unopened envelope waits beside the next class; a challenge that cannot 
   await page.route('**/puzzles/*.json', r => r.abort());
   await expect(page.locator('.gift')).toContainText('पिछली क्लास का लिफ़ाफ़ा');
   await page.getByRole('button', { name: 'लिफ़ाफ़ा खोलिए', exact: true }).click();
-  await expect(page.locator('#gift-h')).toHaveText('कोच की चुनौती');
+  await expect(page.locator('#gift-h')).toHaveText('महेश सर की चुनौती');
   await page.getByRole('button', { name: 'खेलिए', exact: true }).click();
   await expect(page.locator('.gift [role=alert]')).toContainText('यह अभी नहीं खुला।');
   await page.unroute('**/puzzles/*.json');

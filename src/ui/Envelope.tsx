@@ -1,4 +1,4 @@
-// The envelope at the end of today's class (spec 2026-12-30 daily journey): sealed until the class is done, then opened with a tap.
+// The envelope at the end of today's class (spec 2026-12-30 daily journey): it comes when the class is done, and opens with a tap.
 import { useEffect, useRef, useState } from 'react';
 import { challengePuzzle, famousPuzzle, giftShown, miniOf, openGift } from '../core/gift.ts';
 import { capturePool } from '../core/fun/capture.ts';
@@ -13,12 +13,6 @@ function Picture() {
     <svg className="flap" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h320L160 60z" /><path className="fold-line" d="M0 0l160 60L320 0" /></svg>
     <svg className="seal" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" /><path d="M13 33h18l-3-5v-8l4-6h-4v3h-3v-3h-6v3h-3v-3h-4l4 6v8z" /></svg>
   </>;
-}
-
-/** Sealed, on today's class card: how many steps are left. */
-export function Sealed({ left }: { left: number }) {
-  const { tr } = useApp();
-  return <div className="env"><Picture /><span>{tr('ui.gift.left', { n: left })}</span></div>;
 }
 
 /** The words for what is inside. */

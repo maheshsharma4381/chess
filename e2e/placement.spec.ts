@@ -1,7 +1,7 @@
 // The placement test on first open (spec 2026-12-27 coaching room, section 7).
 import { test, expect, type Page } from '@playwright/test';
 import { Chess } from 'chess.js';
-import { fakeVoice, move, onboard, piece } from './helpers.ts';
+import { fakeVoice, move, noOverflow, onboard, piece, tab, toStage } from './helpers.ts';
 import rows from '../src/content/placement.json' with { type: 'json' };
 
 type Row = [string, string, [string, string], number, string];
@@ -96,20 +96,24 @@ test('choosing a level says where we are, the goal and how; the path opens at th
   await expect(page.locator('#lessonbar h2')).toContainText('सबक');
   await page.keyboard.press('Escape');
   await page.locator('nav.tabs button').nth(0).click();
-  await page.getByRole('button', { name: /सारे सबक देखें/ }).click();
+  await tab(page, 'सीखें').click();
   await expect(page.locator('#main h1')).toBeFocused();
-  // The coach's three picks, then all of them
-  await expect(page.locator('.picks .lessons li')).toHaveCount(3);
-  await expect(page.locator('.path .lessons li')).toHaveCount(72);
-  await expect(page.locator('.lessons .here')).toHaveCount(1);
-  // Ten stages: only the learner's own is open, the ones below it are marked as known
-  await expect(page.locator('.lvl')).toHaveCount(10);
-  await expect(page.locator('.lvl[open]')).toHaveCount(1);
-  await expect(page.locator('.lvl[open] summary')).toContainText('मज़बूत खेल');
-  await expect(page.locator('.lvl[open] .lessons button').first()).toHaveClass('here');
-  await expect(page.locator('.lvl').first()).toContainText('आता है');
-  // No stage is locked
-  await page.locator('.lvl').first().locator('summary').click();
-  await expect(page.locator('.lvl').first().getByRole('button', { name: /^रूक,/ })).toBeVisible();
+  // One stage at a time, the learner's own first, with one next lesson
+  await expect(page.locator('#stage-h')).toHaveText('मज़बूत खेल');
+  await expect(page.locator('.steps2 button')).toHaveCount(8);
+  await expect(page.locator('.steps2 [aria-current=step]')).toHaveCount(1);
+  await expect(page.locator('#main button.main')).toHaveCount(1);
+  await expect(page.locator('#main button.main')).toBeInViewport({ ratio: 1 });
+  // Ten stages, 72 lessons; the ones below are said to be known, and none is locked
+  let n = 0;
+  for (let i = 1; i <= 10; i++) { await toStage(page, i); n += await page.locator('.steps2 button').count(); await noOverflow(page); }
+  expect(n).toBe(72);
+  await expect(page.getByRole('button', { name: 'अगला पड़ाव', exact: true })).toBeDisabled();
+  await toStage(page, 1);
+  await expect(page.getByRole('button', { name: 'पिछला पड़ाव', exact: true })).toBeDisabled();
+  await expect(page.locator('.stage .bubble')).toContainText('आपको ये आते हैं');
+  await expect(page.locator('.steps2').getByRole('button', { name: /^रूक,/ })).toBeEnabled();
+  await page.getByRole('button', { name: 'मेरे पड़ाव पर वापस', exact: true }).click();
+  await expect(page.locator('#stage-h')).toHaveText('मज़बूत खेल');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

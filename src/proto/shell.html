@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Chess Coach: full prototype</title>
+<meta name="claude:search" content="Clickable prototype of every page of the Hindi and English chess coach app, phone and computer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/272px minmax(0,1fr);background:#DCE5E2;color:#10302F;font:16px/1.4 "Nirmala UI","Noto Sans Devanagari",Mangal,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #AFC3BF;background:#fff;border-radius:9px;min-height:40px;padding:6px 14px}button:focus-visible{outline:3px solid #0D7D72;outline-offset:2px}button[aria-pressed=true],button[aria-current]{background:#0D7D72;border-color:#0D7D72;color:#fff}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:1px solid #C5D3D0}h1{font-size:18px;margin:0;flex:1 1 auto}header div{display:flex;gap:4px}
+nav{overflow-y:auto;padding:10px 12px 24px;background:#F3F7F5;border-right:1px solid #C5D3D0}nav h2{font-size:13px;margin:16px 4px 6px;color:#4B6664}nav button{display:block;width:100%;text-align:left;border-color:transparent;background:none;min-height:38px;padding:5px 10px;margin-bottom:2px}nav button:hover{background:#DDF1EC;color:#10302F}nav button[aria-current]:hover{background:#0D7D72;color:#fff}
+main{position:relative;overflow:hidden;display:grid;place-items:center}#dev{position:absolute;transform-origin:0 0;background:#0B2426;overflow:hidden;box-shadow:0 14px 44px #0B242655}#dev.p{border-radius:34px;border:9px solid #16191a}#dev.d{border-radius:10px;border:2px solid #16191a}iframe{display:block;border:0;width:100%;height:100%;background:#0B2426}
+#open{display:none}
+@media(max-width:820px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}h1,#size{display:none}header{padding:5px 8px;gap:6px;justify-content:space-between;flex-wrap:nowrap}header button{padding:4px 9px;min-height:44px;font-size:14px}#open{display:block;flex:1}nav{position:fixed;inset:55px 0 0;z-index:5;display:none;border:0}nav.on{display:block}nav button{min-height:46px}#dev,#dev.p,#dev.d{border:0;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<header><h1 id="t"></h1><button id="open" aria-expanded="false"></button><div id="size"></div><div id="lang"></div><div id="look"></div><div id="step"></div></header>
+<nav id="list"></nav>
+<main><div id="dev"><iframe id="f" title="Chess Coach" allow="autoplay; clipboard-write"></iframe></div></main>
+<script>
+const G=[[['शुरुआत','Start'],[['welcome','पहला पेज','First page'],['signup','नया खाता','New account'],['login','लॉगिन','Log in'],['reset','पासवर्ड भूल गए','Forgot password'],['choice','नए हैं या खेलते हैं?','New to chess?'],['games-q','3 गेम से स्तर','Level from 3 games'],['placement','छोटा टेस्ट','Short test']]],
+[['आज','Today'],[['home','आज की क्लास','Today’s class'],['home-new','बिल्कुल नया छात्र','Brand new learner'],['home-check','पहले 3 गेम','First 3 games'],['wrap','सार और गृहकार्य','Summary and homework'],['home-done','क्लास पूरी, लिफ़ाफ़ा','Class done, envelope'],['home-exam','पड़ाव का टेस्ट','Stage test']]],
+[['सीखें','Learn'],[['learn','सीखने का रास्ता','Learning path'],['learn-new','रास्ता: नया छात्र','Path: new learner'],['learn-far','रास्ता: पड़ाव 5','Path: stage 5'],['lesson','सबक','A lesson'],['openings','ओपनिंग','Openings'],['games','खेल का मैदान','Playground'],['stars','तारे बटोरो','Star hunt'],['pawns','प्यादों की दौड़','Pawn race'],['kinggame','राजा बचाओ','Save the king'],['cards','मेरे पत्ते','My cards']]],
+[['खेलें','Play'],[['play','खेलें','Play'],['game','कोच से गेम','Game with the coach'],['ladder','कोच को हराओ','Beat the coach'],['ladder-coach','एक कोच','One coach'],['ladder-game','मिनी से गेम','Game with Mini'],['puzzles','पहेलियाँ','Puzzles'],['puzzle','एक पहेली','One puzzle']]],
+[['दोस्त के साथ','With a friend'],[['friend-setup','दोस्त को बुलाना','Invite a friend'],['friend-invite','लिंक तैयार','Link ready'],['friend-came','दोस्त आ गए','Friend is here'],['friend-game','लाइव गेम','Live game'],['friend-over','गेम का नतीजा','Game result'],['one-phone','एक ही फ़ोन पर','On one phone']]],
+[['नतीजे और रिव्यू','Results and review'],[['res-win','गेम का नतीजा','Game result'],['review','रिव्यू: रिपोर्ट','Review: report'],['review-walk','रिव्यू: चाल दर चाल','Review: move by move'],['res-lesson','सबक पूरा','Lesson done'],['res-rush','तेज़ पहेली का नतीजा','Puzzle Rush result'],['res-ladder','कोच को हरा दिया','Coach beaten']]],
+[['मैं','Me'],[['profile','मेरी प्रोफ़ाइल','My profile'],['notebook','गलती की कॉपी','Mistake notebook'],['fix','गलती सुधारना','Fixing a mistake'],['account','मेरा खाता','My account'],['prefs','सेटिंग','Settings'],['privacy','प्राइवेसी','Privacy'],['licences','लाइसेंस','Licences'],['trial','कोच की जाँच','Coach test']]],
+[['कोच और क्लास','Coach and class'],[['class-menu','कोच या क्लास?','Coach or class?'],['join','क्लास में जुड़ना','Join a class'],['class-new','क्लास बनाना','Make a class'],['coach-class','कोच: मेरी क्लास','Coach: my class'],['coach-student','कोच: एक छात्र','Coach: one student'],['live','कोच: लाइव देखना','Coach: watch live'],['klass','कोच: कार्ड वाली कक्षा','Coach: card class']]]];
+const $=i=>document.getElementById(i),ids=G.flatMap(g=>g[1]),S={id:'home',size:'p',lang:'hi',look:'dark'},T=(a,b)=>S.lang==='hi'?a:b;
+const small=()=>innerWidth<=820;
+function fit(){const m=document.querySelector('main').getBoundingClientRect(),d=$('dev');if(small()){d.className='p';d.style.cssText='left:0;top:0;width:100%;height:100%';return}
+ const [w,h]=S.size==='p'?[408,838]:[1370,772],k=Math.min(1,(m.width-28)/w,(m.height-28)/h);d.className=S.size;d.style.cssText=`width:${w}px;height:${h}px;transform:scale(${k});left:${(m.width-w*k)/2}px;top:${(m.height-h*k)/2}px`}
+function load(){$('f').src=`app/index.html#p=${S.id},${S.lang},${S.look}`}
+const seg=(el,k,list)=>{$(el).innerHTML=list.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')};
+function draw(){document.documentElement.lang=S.lang;$('t').textContent=T('चेस कोच: पूरा नमूना','Chess Coach: full prototype');seg('size','size',[['p',T('फ़ोन','Phone')],['d',T('कंप्यूटर','Computer')]]);seg('lang','lang',[['hi','हिंदी'],['en','English']]);seg('look','look',[['dark',T('गहरा','Dark')],['light',T('हल्का','Light')]]);
+ $('step').innerHTML=`<button data-go="-1" aria-label="${T('पिछला पेज','Previous page')}">‹</button><button data-go="1" aria-label="${T('अगला पेज','Next page')}">›</button>`;
+ const i=ids.findIndex(x=>x[0]===S.id);$('open').textContent=`☰ ${i+1}/${ids.length} ${T(ids[i][1],ids[i][2])}`;
+ const y=$('list').scrollTop;$('list').innerHTML=G.map(g=>`<h2>${T(...g[0])}</h2>`+g[1].map(p=>`<button data-k="id" data-v="${p[0]}" ${p[0]===S.id?'aria-current="page"':''}>${T(p[1],p[2])}</button>`).join('')).join('');$('list').scrollTop=y;$('list').querySelector('[aria-current]').scrollIntoView({block:'nearest'});fit()}
+const menu=on=>{$('list').classList.toggle('on',on);$('open').setAttribute('aria-expanded',on)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='open')return menu(!$('list').classList.contains('on'));
+ if(b.dataset.go){const i=ids.findIndex(x=>x[0]===S.id);S.id=ids[(i+ +b.dataset.go+ids.length)%ids.length][0]}else S[b.dataset.k]=b.dataset.v;menu(false);draw();if(b.dataset.k!=='size')load()});
+addEventListener('resize',fit);draw();load();
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+/* The game room look (spec 2027-01-01 friend live, "Look and flow"): dark by default, a light choice in Settings. Loaded after styles.css.
+   One marigold button on a screen is the thing to do next; the coach's words are always a white bubble. */
+:root { --go: #F5B83D; --go-ink: #2B1C00; --go-d: #B57C10; --sel: #0D7D72; --tick: #06251A; --veil: rgb(4 18 19 / .72); --rail: 216px }
+:root:not([data-look=light]) {
+  color-scheme: dark;
+  --paper: #0B2426; --room: #0B2426; --card: #123436; --line: #1E484B; --line-2: #35686C; --ink: #F3F7F5; --soft: #B3C9C7;
+  --teal: #57D3BF; --teal-d: #8BE5D6; --tint: #1B4649; --amber: #FFCB5C; --amber-t: #3B3317; --coral: #FF9D80; --coral-t: #4B2520; --ok: #62D69C;
+  --deep: #081A1C; --hear: #FF7059; --gold: #57D3BF
+}
+[data-look=light] { --paper: #EEF3F1; --room: #E3ECEA; --card: #FFFFFF; --line: #D5E0DD; --line-2: #AFC3BF; --ink: #10302F; --soft: #4B6664; --tint: #DDF1EC; --tick: #FFFFFF }
+/* White paper for the coach's words, in both looks. */
+.bubble, .told, .coach .told { --card: #FFFFFF; --ink: #142B2D; --soft: #4A6261; --line-2: #C9D6D3; --teal-d: #0B5C56; --teal: #0F766E; background: #fff; color: #142B2D; border-color: transparent }
+.page .bubble, .page .coach .caption, .bubble #cap { color: #142B2D }
+
+/* Buttons: marigold for the one main thing, quiet panels for the rest. */
+button, .btn { border-width: 1.5px; border-radius: 12px }
+button:not(.main, .red, .link, .q, .g-go, .env), .btn { border-color: var(--line-2) }
+.main, .page .main, .hero .main, .page .hero .main, .wlc-end .main { background: var(--go); border-color: var(--go); color: var(--go-ink); box-shadow: 0 3px 0 var(--go-d); font-weight: 700 }
+.main:hover:not(:disabled) { background: #FFC854 }
+[aria-pressed=true], .page [aria-pressed=true], .chips button[aria-pressed=true] { background: var(--sel); border-color: var(--sel); color: #fff }
+.skip { background: var(--go); color: var(--go-ink) }
+.switch[aria-checked=true] b { background: radial-gradient(circle at 32px 50%, #fff 9px, #0000 10px) var(--sel); border-color: var(--sel) }
+.tick input, .pick input, .k2-who input[type=radio], .sheet input[type=checkbox] { accent-color: var(--go) }
+.wlc-in { color: var(--ink); border-color: var(--line-2) }
+button.link { border: 0 }
+/* Ticks sit on --ok, which is bright in the dark look. */
+:is(.lvl:is([data-st=done], [data-st=known]) .pmark, .track [data-st=done] > :first-child), .ck-games [data-st=done] .pmark, .wkdays [data-on] b, .cls-steps [data-st=done] .pmark, .class-done .pmark, .ldots [data-r=w] { color: var(--tick) }
+.mark, .rush-medal { color: #10282A } .rush-medal svg { fill: #2B1C00 }
+.page .hero p { color: var(--soft) } dl div { color: #10282A }
+.week3 div, .week3 div:nth-child(n) { border-color: var(--line) }
+.card, .tile, .lvl, .mine, .pcard, .game, .lbox { border-color: var(--line) }
+.terms::backdrop { background: var(--veil) } .pcard-veil { background: var(--veil) }
+.idea { background: linear-gradient(135deg, #1B4649, #0F5F58); color: #fff } .idea h2, .idea p { color: #fff } .idea .kicker { color: var(--go) }
+.hill { background: linear-gradient(#081A1C, #123D44 24%, #0F6B62 52%, #0B4A45) }
+.chw { border-color: var(--line-2) } .chw .kicker { color: var(--teal-d) } .klass-sum { border-color: var(--line-2) }
+.pcard.locked { background: repeating-linear-gradient(135deg, var(--paper) 0 10px, var(--card) 10px 20px) }
+.game.boss, .pcard.boss, #lessonbar.gamebar.boss { background: linear-gradient(135deg, #3A2410, #231407); border-color: var(--go-d); color: #fff } .game.boss .g-ico { background: #5A3A17 } .game.boss .g-txt span, .pcard.boss span, .pcard.big.boss p, #lessonbar.gamebar.boss .gb-goal { color: #F1DDBF }
+.g-go:hover:not(:disabled) { background: rgb(87 211 191 / .08) }
+.hw, .gift.opened, .chw-nudge { border: 1px solid var(--go-d) }
+.tabs { border-top-color: var(--line) } .tabs button[aria-current] { color: var(--go); background: none } [data-look=light] .tabs button[aria-current] { color: #8A5A00 }
+.evalgraph svg { border-color: var(--line) } .movelist button { border-color: var(--line) }
+.toast { position: fixed; z-index: 60; left: 50%; bottom: 96px; translate: -50% 0; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 12px; background: #fff; color: #142B2D !important; font-weight: 600; box-shadow: 0 8px 30px #0006; text-align: center }
+
+/* The game screen. Phone, top to bottom: the moves, the coach's words, the other player, the board, the learner, the buttons. No gaps: the coach's bubble takes what is left. */
+.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.strip { list-style: none; margin: 0; padding: 0 10px; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; background: #081A1C; color: #B3C9C7; font-size: 15px } .strip::-webkit-scrollbar { display: none }
+.strip li { flex: none; display: flex; align-items: center; gap: 2px } .strip li > span { padding: 0 2px 0 8px; font-size: 13px } .strip .none { padding-left: 4px }
+.strip button { min-height: 40px; padding: 4px 8px; border: 0; border-radius: 8px; color: #E5EFED; font-size: 15px; font-weight: 600; white-space: nowrap }
+.strip .now { background: #fff; color: #142B2D; min-height: 30px }
+.pl { display: flex; align-items: center; gap: 10px; position: relative; flex: none; height: 48px; padding: 0 12px; color: var(--ink) }
+.pl .face, .pl .av { width: 36px; height: 36px } .pl .nm { flex: 1; display: grid; line-height: 1.25 } .pl .nm b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .pl small { font-size: 13px; color: var(--soft); display: flex; align-items: center; min-height: 17px }
+.pl small i { width: 16px; height: 16px; margin-left: -5px } .pl small i:first-child { margin-left: -2px } .pl small i.gap { margin-left: 1px } .pl small i[class^=b] { filter: drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #fff) } .pl q { quotes: none; margin-left: 4px; font-weight: 700 }
+.pl.turn .face, .pl.turn .av { box-shadow: 0 0 0 3px var(--go) }
+.av.k.w { background: #6B7C7B } .av.k.b { background: #D7E2E0 } .av.none { background: var(--tint); color: var(--soft); font-weight: 700; font-size: 1.6em; width: 72px; height: 72px; border: 2px dashed var(--line-2) }
+.clock { font: 700 20px/1 Mukta, sans-serif; font-variant-numeric: tabular-nums; padding: 8px 12px; border-radius: 9px; background: var(--card); color: var(--soft); border: 1px solid var(--line) } .turn .clock { background: #fff; color: #142B2D } .clock.low { background: #C23428; color: #fff }
+.say-pop { position: absolute; left: 58px; top: 100%; z-index: 5; margin-top: -6px; padding: 6px 14px; border-radius: 4px 14px 14px; background: #fff; color: #142B2D; font-style: normal; font-weight: 600; box-shadow: 0 4px 16px #0006 } .pl.own .say-pop { top: auto; bottom: 100%; margin: 0 0 -6px; border-radius: 14px 14px 14px 4px }
+#tools button { flex-direction: column; gap: 1px; padding: 4px 2px; min-height: 56px; font-size: 12.5px; line-height: 1.25; border-color: transparent; background: none; color: var(--ink); font-weight: 600 }
+#tools button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis } #tools button:disabled { opacity: .38 }
+#tools .mic { background: none; border-color: transparent; color: var(--go) } [data-look=light] #tools .mic { color: #8A5A00 } #tools .mic[aria-pressed=true] { background: var(--hear); border-color: var(--hear); color: #10282A }
+#tools [aria-expanded=true] { background: var(--tint) } #tools .exit { padding-left: 2px }
+#tools .tip { flex-direction: row; font-size: 15px; border-color: var(--go); background: var(--amber-t) }
+#cap { font-size: 16px } .q.last::before { background: #F2C230A6 } .q.sel::before { background: #F2B41ABF }
+body.playing:has(#game) { overflow: hidden }
+
+@media (orientation: portrait) and (max-width: 999px), (max-width: 600px) {
+  #game, #game.lesson, #game.rush, #game.vs { --res: 236px; --bw: min(100vw, 100dvh - var(--res) - var(--tipH)); gap: 0; justify-content: flex-start; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) }
+  #game.lesson, #game.rush { --res: 268px } #game.vs { --res: 274px }
+  #game > * { order: 4 } #side { display: contents } #game .strip { order: 1; width: 100%; height: 42px; flex: none } #game #lessonbar { order: 1; width: 100%; padding: 10px 14px 4px } #game #lessonbar.gamebar { width: calc(100% - 20px); margin: 10px 10px 0; padding: 6px 12px }
+  #game #coach { order: 2 } #game > .foe { order: 3 } #game > .own { order: 5 } #game #tools { order: 7 }
+  .pl { width: 100%; max-width: max(var(--bw), 480px); height: clamp(46px, 7dvh, 66px) } #tools button { min-height: clamp(54px, 8.4dvh, 78px) } #stage { margin: 0 }
+  #coach { width: 100%; max-width: 720px; flex: 1 1 64px; min-height: 64px; padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; overflow: hidden }
+  #coach .face { width: 60px; height: 60px } #coach .bubble { align-self: stretch; padding: 8px 14px } #coach #cap { font-size: clamp(16px, 2.6dvh, 23px); -webkit-line-clamp: 5; line-height: 1.38 }
+  .vs:not(.friend) #coach { grid-template-columns: minmax(0, 1fr) } .vs:not(.friend) #coach .face { display: none }
+  .vs:not(.friend) #lessonbar { display: none } .vs .foe { padding-top: 4px }
+  #game #tools { width: 100%; margin: 0; gap: 0; padding: 2px 4px; background: var(--card); border-top: 1px solid var(--line); flex-wrap: wrap } #tools button { flex: 1 1 0 } #tools .tip { flex-basis: calc(100% - 12px); margin: 4px 6px 8px }
+  #board { border-radius: 0 }
+}
+@media (orientation: landscape) and (max-height: 600px) { #game.vs { grid-template-rows: auto auto 1fr auto auto } .vs .strip, .vs .pl { grid-column: 2 } .strip { border-radius: 10px } #tools button { flex: 1 1 60px } .vs .strip { grid-row: 1 } .vs .foe { grid-row: 2 } .vs #coach { grid-row: 3 } .vs .own { grid-row: 4 } .vs #tools { grid-row: 5 } .vs #lessonbar { display: none } }
+
+#asks { grid-column: 1 / -1; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none } #asks button { flex: 1 0 auto; min-height: 42px; padding: 4px 12px; border-radius: 999px; font-size: 14.5px; white-space: nowrap; background: var(--card) } #cap small { display: block; font-size: .82em; color: #4A6261 }
+/* A short phone, while the Speak tip shows: no moves yet, so the empty move list makes room for a full-width board. */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 719px) { [data-board="3d"] #game.tipping { --res: 220px } #game.tipping .strip { display: none } }
+@media (max-height: 719px) and (max-width: 999px) { #asks, .fl-net { display: none } .review .coach .told { min-height: 112px } }
+@media (max-width: 759px) { .review { --bd: min(100vw - 32px, 100dvh - 368px) } .page:has(> .review) { padding-top: 8px } }
+.wlc:not(.wlc-home) { max-width: 640px !important }
+.chw .main, .acct .main { background: none; color: var(--ink); border-color: var(--line-2); box-shadow: none; font-weight: 600 }
+.lco[data-last] { border-color: var(--line-2) } .live-board#board { position: relative; inset: auto } td { overflow-wrap: anywhere }
+/* Friend game */
+.versus { display: flex; justify-content: center; align-items: center; gap: 20px; width: 100%; padding: 14px; border-radius: 14px; background: var(--paper) } .versus > span { flex: 1; display: grid; justify-items: center; gap: 6px; text-align: center; line-height: 1.3 } .versus em { font-style: normal; font-weight: 700; color: var(--soft) }
+.fl-page { display: grid; gap: 14px } .fl-board { display: none } .fl-panel { display: grid; gap: 12px; align-content: start } .fl-panel h1 { font-size: 28px } .fl-panel h2 { font-size: 17px; margin-top: 4px } .fl-panel .versus { background: var(--card) }
+.fl-end { display: grid; gap: 10px; margin-top: 8px } .wide { width: 100%; min-height: 54px } .fl-end .link { justify-self: center }
+.fl-wait { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600 } .fl-wait u { width: 14px; height: 14px; border-radius: 50%; background: var(--go); animation: pulse 1.4s infinite }
+#coach.fl-info { flex-direction: column; justify-content: center; gap: 6px; color: var(--ink); text-align: center } .fl-info p { display: grid; gap: 1px } .fl-info strong { font-size: 20px; line-height: 1.3 } .fl-info p.my strong { color: var(--go) } [data-look=light] .fl-info p.my strong { color: #8A5A00 } .fl-info span { color: var(--soft); font-size: 15px }
+.fl-net { font-size: 13px; min-height: 30px; padding: 0 6px; color: var(--soft) } .fl-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center } .fl-chips button { min-height: 44px; padding: 4px 14px; border-radius: 999px; font-size: 15px } .fl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding: 0 12px } .fl-pair button { gap: 8px; padding: 6px 8px }
+.fl-after { display: grid; gap: 8px; width: 100% } .fl-after .row > button, .fl-over .row > button { flex: 1 1 0; padding: 8px } .fl-over .row { width: 100% }
+.fl-over { position: relative; width: min(100%, 400px); display: grid; gap: 14px; justify-items: center; text-align: center; padding: 24px 18px 18px; border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px #0009 } .fl-over.win { border-top: 6px solid var(--go) } .fl-over.lose, .fl-over.tie { border-top: 6px solid var(--line-2) } .fl-over h2 { font-size: 30px } .fl-over > p { color: var(--soft); margin-top: -12px } .fl-over .say { width: 100%; text-align: left } .fl-over .versus em { font-size: 24px; color: var(--ink) }
+.fl-x { position: absolute; right: 8px; top: 8px; width: 44px; min-height: 44px; padding: 0; border: 0 !important; font-size: 28px }
+@media (orientation: portrait) and (max-width: 999px), (max-width: 600px) { #game.friend #coach { order: 6; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: center; justify-items: center } #game.friend { --res: 250px } }
+
+@media (max-width: 999px), (max-height: 600px) { body:has(#game) .tabs { display: none } } body:has(#game.friend) { height: 100dvh; overflow: hidden; touch-action: manipulation; user-select: none }
+@media (max-width: 859px) { .demo-board { width: min(100%, max(160px, 100dvh - 446px)) } .demo-stop { top: -58px; right: auto; left: 0 } }
+/* A computer: the menu on the left, the page beside it; in a game the board is big and everything else is in one panel. */
+.cols, .cols > * { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 1000px) and (min-height: 601px) {
+  body:has(.tabs) { padding-left: var(--rail) } body.playing .tabs, .tabs { display: flex; flex-direction: column; gap: 6px; inset: 0 auto 0 0; width: var(--rail); padding: 84px 14px 14px; border: 0; border-right: 1px solid var(--line); background: #081A1C; color: #F3F7F5 }
+  .tabs::before { content: ""; position: absolute; left: 20px; top: 18px; width: 48px; height: 48px; border-radius: 12px; background: var(--go) var(--wn) center / 42px no-repeat }
+  .tabs button, .tabs button[aria-current] { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 52px; padding: 8px 14px; font-size: 18px; color: #C9DAD8 } .tabs button[aria-current], [data-look=light] .tabs button[aria-current] { background: #1B4649; color: var(--go) } .tabs button:hover { background: #123436 }
+  .page, .page:has(> .review) { max-width: 1120px; padding: 32px 32px 48px } .tabbed, .page { padding-bottom: 48px }
+  .backb, .backb:has(~ .page > .review), .backb:has(+ main .login) { margin: 20px 0 -18px max(24px, calc((100vw - var(--rail) - 1120px) / 2 + 20px)) }
+  .hero { max-width: 1120px; margin: auto; padding: 48px 32px } .hero .mini { max-width: 480px }
+  .cols { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 24px } .cols > * { gap: 14px }
+  .page > .mini, .lessons, .path, .perf { max-width: none } .lessons { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .badges { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .page > .list, .nb-list, .games { grid-template-columns: repeat(2, minmax(0, 1fr)) } .page > .list:not(.people) { grid-template-columns: repeat(3, minmax(0, 1fr)) } .games .g-h, .games > :first-child { grid-column: 1 / -1 }
+  .page > .main.wide, .page > .g-cards { max-width: 420px; justify-self: start } .page:has(> .set) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start } .page:has(> .set) > h1 { grid-column: 1 / -1 } .page > .set { height: 100%; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card) }
+  .page:has(> .play-card) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: stretch } .page:has(> .play-card) > h1 { grid-column: 1 / -1 } .page > .play-card { grid-row: 2 / 4; grid-template-columns: 220px minmax(0, 1fr); align-content: start; padding: 22px } .play-card .mini { width: 220px } .page > .ltile { margin: 0 }
+  .page > .login-form, .page > .ck-games, .page:has(> .k2-door) > .card { max-width: 620px } .report { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px } .report > .say { grid-column: 1 } .report > .row { grid-column: 1 } .report > .evalgraph { grid-column: 1 } .report > .score { grid-column: 2; grid-row: 1 / 5 } .report > .summary { grid-column: 1 / -1 }
+  .toast { left: calc(50% + var(--rail) / 2); bottom: 32px }
+  .fl-page { grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: stretch } .fl-board { display: block } .page .fl-board .mini { max-width: min(100%, 100dvh - 90px); border: 0 } .fl-panel { padding: 22px; border-radius: 16px; background: var(--card); align-content: start } .fl-panel .versus { background: var(--paper) } .page:has(.fl-page) { padding-top: 24px }
+
+  #game, #game.lesson, #game.rush, #game.vs { --res: 48px; --bw: min(100dvh - var(--res), 100vw - var(--rail) - 470px, 900px); display: grid; grid-template: auto auto auto / var(--bw) minmax(330px, 420px); gap: 0 22px; justify-content: center; align-content: center; align-items: stretch; height: 100dvh; padding: 0 16px }
+  #game.vs { --res: 144px }
+  #game > .foe { grid-area: 1 / 1 } #game > #stage { grid-area: 2 / 1; margin: 0 } #game > .own { grid-area: 3 / 1 } .pl { width: 100%; padding: 0 2px; height: 60px } .pl .face, .pl .av { width: 42px; height: 42px } .pl small i { width: 19px; height: 19px }
+  #side { grid-area: 1 / 2 / 4 / 3; display: flex; flex-direction: column; min-height: 0; border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden }
+  #side > * { width: auto; max-width: none } #side > #lessonbar { padding: 18px 18px 4px } #side > #lessonbar.gamebar { margin: 14px 14px 0; padding: 8px 14px; background: var(--paper) } .lb-top h2 { white-space: normal }
+  #side > #coach { order: 1; padding: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px } #coach .face { width: 60px; height: 60px } #coach .bubble { min-height: 76px; padding: 12px 16px } #coach #cap { font-size: 18px; line-height: 1.45; -webkit-line-clamp: 9 } #asks { grid-column: 1 / -1 }
+  #side > .strip { order: 2; flex: 1 1 0; display: block; overflow: hidden auto; scrollbar-width: thin; margin: 0 16px; padding: 6px; border-radius: 10px; font-size: 17px; min-height: 90px; position: relative }
+  .strip li { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 4px; padding: 1px 0 } .strip li:nth-child(even) { background: #0E2A2C; border-radius: 6px } .strip li.none { display: block; padding: 10px } .strip button { justify-content: flex-start; min-height: 36px; font-size: 16px } .strip .now { min-height: 36px } .strip li > span { padding-left: 10px; font-size: 15px }
+  #side > #tools { order: 3; margin-top: auto; padding: 12px; gap: 6px; display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)) } #tools button { background: var(--tint); min-height: 58px; font-size: 13px } #tools .mic { background: var(--tint) } #tools .tip { grid-column: 1 / -1 }
+  #game.friend #coach { min-height: 132px; grid-template-columns: minmax(0, 1fr); align-items: center; align-content: center; justify-items: center }
+  #board { border-radius: 8px }
+}
+/* An upright tablet: the board gives up some size so that the coach's words and the buttons are never cut. */
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 999px) {
+  #game { --res: 320px } #game.lesson, #game.rush { --res: 360px } #game.vs { --res: 430px } #game.friend { --res: 390px } #coach .bubble { align-content: center }
+}
+[data-look=light] .strip { background: #DDE7E4; color: #4B6664 } [data-look=light] .strip button { color: #10302F } [data-look=light] .strip .now { background: #0D7D72; color: #fff } @media (min-width: 1000px) and (min-height: 601px) { [data-look=light] .strip li:nth-child(even) { background: #0000000A } }
+.list.games small { display: block }
+
+/* Today: one card with its one button; whatever else waits is a quiet row. */
+.idea .wide { margin-top: 16px } .idea h2 { font-size: 30px } .dots { display: flex; gap: 6px; margin-top: 14px } .dots i { flex: 1; height: 8px; border-radius: 4px; background: #ffffff33 } .dots [data-on] { background: var(--go) }
+.inside { border: 1px solid var(--line); border-radius: 16px; background: var(--card) } .inside summary { display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 8px 16px; font-weight: 600; cursor: pointer; list-style: none } .inside summary::-webkit-details-marker { display: none }
+.inside summary::after { content: ""; width: 9px; height: 9px; margin: 0 6px 4px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg) } .inside[open] summary::after { transform: rotate(225deg); margin-bottom: -4px }
+.inside .cls-steps { margin: 0 8px 10px; gap: 0 } .inside .cls-steps button { min-height: 56px; padding: 6px 8px; border-color: transparent; background: none } .inside [data-st=now] button { background: var(--tint) }
+.cols .chw, .cols .hw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; margin: 0; padding: 12px 14px; background: var(--card); border: 1px solid var(--line) } .cols .chw > *, .cols .hw > * { grid-column: 1 } .cols .chw > button, .cols .hw > button { grid-column: 2; grid-row: 1 / span 3; padding: 8px 14px } .cols .chw h2 { font-size: 17px } .cols .chw p { font-size: 14px } .cols .hw p { font-size: 16px } .cols .hw > [role=alert] { grid-column: 1 / -1 }
+/* Learn: one stage at a time. */
+.stage { display: grid; gap: 12px; max-width: 720px } .stage > header { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; text-align: center; padding: 12px 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line) } .stage header h2 { margin: 0; font-size: 21px; line-height: 1.35 } .stage header small { font-size: 14px; color: var(--soft) }
+.stage header button { width: 48px; min-height: 48px; padding: 0 } .stage header button:disabled { opacity: .3 } .stage header svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.steps2 { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px } .steps2 li > button:not(.main) { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 14px; min-height: 54px; padding: 6px 12px; text-align: left; border-color: transparent; background: none } .steps2 button:not(.main):hover { background: var(--tint) } .steps2 strong { flex: 1; font-size: 17px; font-weight: 600 }
+.steps2 .pmark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-2); font-weight: 700; color: var(--soft) } .steps2 [data-st=done] .pmark { background: var(--ok); border-color: var(--ok); color: var(--tick) }
+.nx { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 4px 14px; align-items: start; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #1B4649, #0F5F58); color: #fff } .steps2 [data-st=now] .pmark { background: var(--go); border-color: var(--go); color: var(--go-ink) } .nx small { color: var(--go); font-weight: 700; font-size: 14px } .nx h3 { margin: 0; font-size: 22px; line-height: 1.35; color: #fff } .nx p { margin: 0; color: #fff } .nx i { width: 52px; height: 52px } .nx .main { grid-column: 1 / -1; margin-top: 10px }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; max-width: 720px } .duo .tile { margin: 0; min-height: 64px; padding: 8px 12px }
+@media (min-width: 1000px) and (min-height: 601px) { .page:has(> .stage) { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) } .stage, .duo { max-width: none } .page:has(> .stage) { display: grid; gap: 16px 24px; align-items: start } .page:has(> .stage) > h1 { grid-column: 1 / -1 } .duo { grid-template-columns: 1fr } }
+.stage header .dots { grid-column: 1 / -1; margin: 2px 8px 4px } .stage header .dots i { background: var(--line-2); opacity: .6 } .stage header .dots [data-on] { background: var(--ok); opacity: 1 } .stage .link { justify-self: center; min-height: 44px } .stage .say { margin: 0 }
+.steps2 .txt { flex: 1; display: grid; line-height: 1.35 } .steps2 .txt small { font-size: 14px; color: var(--soft) } .steps2 .end { display: flex; align-items: center; gap: 14px; margin-top: 4px; padding: 12px; border-top: 1px dashed var(--line-2) } .steps2 .end svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round }

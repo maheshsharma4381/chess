@@ -1,9 +1,11 @@
 // The board screen (PRD 6.3): the board, and under it the coach (face and last words) and four buttons.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { pick } from '../../content/i18n/index.ts';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import { pick, raw } from '../../content/i18n/index.ts';
 import { giftText } from '../Envelope.tsx';
 import { useApp } from '../ctx.tsx';
-import { ArrowShape } from '../bits.tsx';
+import { ArrowShape, Avatar, Tabs } from '../bits.tsx';
+import { Ico, MoveStrip, PlayerRow } from '../game/Moves.tsx';
 import { CoachFace } from '../CoachFace.tsx';
 import { LadderFace } from '../LadderFace.tsx';
 import { coachState, ladderOf, winsIn } from '../../core/ladder.ts';
@@ -15,10 +17,10 @@ import { LESSONS } from '../../core/lessons.ts';
 const FILES = 'abcdefgh';
 const sounds = makeSounds(); // one audio context for every visit to the board
 
-type Drag = { id: number; s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean; ghost?: HTMLElement; size?: number };
+export type Drag = { id: number; s: string; was: boolean; x: number; y: number; el: HTMLElement | null; go?: boolean; ghost?: HTMLElement; size?: number };
 
 /** The dragged piece is drawn flat, outside the tilted board, so that it stays under the finger. */
-function lift(d: Drag) {
+export function lift(d: Drag) {
   const g = d.ghost = document.createElement('i');
   d.size = d.el!.parentElement!.getBoundingClientRect().width;
   g.id = 'ghost'; g.className = d.el!.className;
@@ -27,18 +29,18 @@ function lift(d: Drag) {
   d.el!.style.visibility = 'hidden';
 }
 /** Puts the piece back, however the drag ended. */
-function land(d: Drag | null) {
+export function land(d: Drag | null) {
   d?.ghost?.remove();
   if (d?.el) d.el.style.visibility = '';
 }
-const squares = (side: 'w' | 'b') => {
+export const squares = (side: 'w' | 'b') => {
   const o: string[] = [];
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) o.push(side === 'w' ? FILES[f]! + (8 - r) : FILES[7 - f]! + (r + 1));
   return o;
 };
 
 export function BoardScreen() {
-  const { session, s, lang, tr, back, origin, listener, micOk, tick, update } = useApp();
+  const { session, s, lang, tr, back, origin, listener, micOk, tick, update, me } = useApp();
   const [sel, setSel] = useState<string | null>(null);
   const [focus, setFocus] = useState('e2');
   const [listening, setListening] = useState(false);
@@ -52,7 +54,16 @@ export function BoardScreen() {
   const heard = useRef(session.sound.n);
   const all = squares(session.view);
   const targets = sel ? session.legalTargets(sel) : [];
-  const mine = (sq: string) => session.pieceAt(sq)?.color === session.side;
+  // Looking back through the game: null is the game itself; the board of an earlier move cannot be played on.
+  const [ply, setPly] = useState<number | null>(null);
+  const moves = session.moves, lists = session.listsMoves;
+  useEffect(() => { setPly(null); }, [moves.length]);
+  const old = useMemo(() => ply === null || !moves.length ? null : new Chess(ply ? moves[ply - 1]!.after : moves[0]!.before, { skipValidation: true }), [ply, moves.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const at = ply ?? moves.length, seen = old ? moves.slice(0, at) : moves;
+  const look = (n: number) => { setSel(null); setPly(n >= moves.length ? null : Math.max(0, n)); };
+  const pieceOn = (sq: string) => old ? old.get(sq as never) ?? null : session.pieceAt(sq);
+  const last: string[] = old ? (at ? [moves[at - 1]!.from, moves[at - 1]!.to] : []) : session.last;
+  const mine = (sq: string) => !old && session.pieceAt(sq)?.color === session.side;
 
   // The rush clock redraws a few times a second while a run is on.
   const running = !!session.rushInfo || session.gameBar?.game === 'capture';
@@ -79,6 +90,7 @@ export function BoardScreen() {
   }, [session, tipSeen]);
 
   const choose = (sq: string) => {
+    if (old) return look(moves.length);
     if (session.busy) return;
     if (sel && sel !== sq && targets.some(t => t.to === sq)) return play(sel, sq);
     setSel(mine(sq) && sel !== sq ? sq : null);
@@ -176,7 +188,10 @@ export function BoardScreen() {
   useEffect(() => () => land(drag.current), []);
 
   const down = (e: React.PointerEvent, sq: string) => {
-    if (e.button !== 0 || session.busy) return;
+    if (e.button !== 0) return;
+    // A tap on the board of an earlier move goes back to the game.
+    if (old) return look(moves.length);
+    if (session.busy) return;
     // A second finger while a drag is on is ignored. A primary pointer means no other is down, so a drag left over
     // from a lost pointerup cannot block the board.
     if (drag.current && drag.current.id !== e.pointerId && !e.isPrimary) return;
@@ -189,7 +204,7 @@ export function BoardScreen() {
 
   const xy = (sq: string): [number, number] => { const i = all.indexOf(sq); return [(i % 8) + 0.5, Math.floor(i / 8) + 0.5]; };
   const label = (sq: string) => {
-    const p = session.pieceAt(sq);
+    const p = pieceOn(sq);
     const mk = session.mark(sq);
     return sq + (p ? ', ' + tr('ui.' + (p.color === 'w' ? 'white' : 'black')) + ' ' + tr('ui.pieces.' + p.type) : '') + (mk ? ', ' + tr('ui.fun.mark.' + mk) : '');
   };
@@ -215,9 +230,49 @@ export function BoardScreen() {
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
   const place = session.opts.reviewId ? tr('ui.review') : testing && !session.opts.exam ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.trial ? tr('ui.trial.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
 
+  // The two players: the coach (or the other colour of a one-phone game) above, the learner below.
+  const view = session.view, foeC = view === 'w' ? 'b' : 'w', colourName = (c: 'w' | 'b') => tr(c === 'w' ? 'review.white' : 'review.black');
+  const coachName = foe !== null ? names[foe]! : tr('ui.coach.face');
+  const coachPic = foe === null ? <CoachFace state={state} label={tr('ui.coach.face')} /> : <span className="face" data-s={state}><LadderFace n={foe} label={names[foe]} /></span>;
+  const kingPic = (c: 'w' | 'b') => <span className={'av k ' + c} aria-hidden="true"><i className={c + 'k'} /></span>;
+  const friendly = session.isFriend, turnOf = (c: 'w' | 'b') => !session.over && session.turn === c;
+
+  // Questions to tap, for a learner who does not know what to ask; never in a game without help.
+  const asks = !mute && !typing && session.canHint && ['free', 'learn', 'fix'].includes(session.opts.mode);
+  const lastM = moves.at(-1), idle = lists && !old && !session.caption && session.mood === 'idle' && lastM;
   return (
-    <div id="game" data-s={state} className={[goal || rush || bar || foe !== null ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>
+    <><div id="game" data-s={state} className={[goal || rush || bar || foe !== null ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : '', lists ? 'vs' : ''].join(' ').trim() || undefined}>
       <h1 className="sr">{tr('ui.boardLabel')}</h1>
+      {lists && <PlayerRow pos="foe" name={friendly ? colourName(foeC) : coachName} picture={friendly ? kingPic(foeC) : coachPic} colour={foeC} moves={seen}
+        turn={turnOf(foeC)} sub={friendly ? '' : foe === null ? raw<string[]>(lang, 'ui.strs')[s.level] : tr('ui.ladder.bar')} />}
+      {lists && <PlayerRow pos="own" name={friendly ? colourName(view) : me.name} picture={friendly ? kingPic(view) : <Avatar a={me.avatar} size={36} />} colour={view} moves={seen} turn={turnOf(view)} sub={friendly ? '' : colourName(view)} />}
+      <div id="stage">
+        <div id="plane">
+          <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
+            {all.map((sq, i) => {
+              const p = pieceOn(sq), t = targets.find(x => x.to === sq);
+              const cls = 'q' + ((FILES.indexOf(sq[0]!) + Number(sq[1])) % 2 ? ' d' : '') + (last.includes(sq) ? ' last' : '') +
+                (sel === sq ? ' sel' : '') + (!old && session.bad.includes(sq) ? ' bad' : '') + (t ? ' to' + (t.capture ? ' cap' : '') : '');
+              return (
+                <button key={sq} data-s={sq} className={cls} aria-label={label(sq)} aria-pressed={sel === sq} tabIndex={sq === focus ? 0 : -1}
+                  onPointerDown={e => down(e, sq)} onFocus={() => setFocus(sq)}
+                  onClick={e => { if (e.detail === 0) choose(sq); }}>
+                  {p && <i className={p.color + p.type} />}
+                  {session.mark(sq) && <span className={'mk ' + session.mark(sq)} aria-hidden="true">{session.mark(sq) === 'star' ? '★' : ''}</span>}
+                  {i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}
+                  {i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true">
+            {session.arrow && !old && <ArrowShape from={xy(session.arrow[0])} to={xy(session.arrow[1])} colour="#2f9e6e" width={0.17} head={0.24} />}
+          </svg>
+          <div id="ring" />
+        </div>
+      </div>
+      <div id="side">
+      {lists && <MoveStrip moves={moves} at={at} onPick={look} />}
       {goal && <div id="lessonbar">
         <div className="lb-top"><h2>{title}</h2>{goal.total > 1 && <span aria-hidden="true">{goal.done}/{goal.total}</span>}</div>
         <div className="lb-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuenow={goal.done} aria-valuemax={goal.total}>
@@ -248,35 +303,10 @@ export function BoardScreen() {
         <h2>{names[foe]}</h2><span className="gb-chip">{tr('ui.ladder.bar')}</span>
         {!session.trial && coachState(s, foe) === 'now' && <span className="gb-n">{tr('ui.ladder.wins', { n: winsIn(ladderOf(s).last) })}</span>}
       </div>}
-      <div id="stage">
-        <div id="plane">
-          <div id="board" ref={boardRef} role="grid" aria-label={tr('ui.boardLabel')}>
-            {all.map((sq, i) => {
-              const p = session.pieceAt(sq), t = targets.find(x => x.to === sq);
-              const cls = 'q' + ((FILES.indexOf(sq[0]!) + Number(sq[1])) % 2 ? ' d' : '') + (session.last.includes(sq) ? ' last' : '') +
-                (sel === sq ? ' sel' : '') + (session.bad.includes(sq) ? ' bad' : '') + (t ? ' to' + (t.capture ? ' cap' : '') : '');
-              return (
-                <button key={sq} data-s={sq} className={cls} aria-label={label(sq)} aria-pressed={sel === sq} tabIndex={sq === focus ? 0 : -1}
-                  onPointerDown={e => down(e, sq)} onFocus={() => setFocus(sq)}
-                  onClick={e => { if (e.detail === 0) choose(sq); }}>
-                  {p && <i className={p.color + p.type} />}
-                  {session.mark(sq) && <span className={'mk ' + session.mark(sq)} aria-hidden="true">{session.mark(sq) === 'star' ? '★' : ''}</span>}
-                  {i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}
-                  {i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
-                </button>
-              );
-            })}
-          </div>
-          <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true">
-            {session.arrow && <ArrowShape from={xy(session.arrow[0])} to={xy(session.arrow[1])} colour="#2f9e6e" width={0.17} head={0.24} />}
-          </svg>
-          <div id="ring" />
-        </div>
-      </div>
       <div id="coach">
-        {foe === null ? <CoachFace state={state} label={tr('ui.coach.face')} /> : <span className="face" data-s={state}><LadderFace n={foe} label={names[foe]} /></span>}
+        {coachPic}
         <div className="bubble">
-          <p id="cap" aria-live="polite" hidden={typing}>{'key' in line ? foe !== null && line.key === 'ui.coach.thinking' ? tr('ui.ladder.thinking', { name: names[foe] }) : tr(line.key) : line.text}</p>
+          <p id="cap" aria-live="polite" hidden={typing}>{old ? tr('ui.game.old') : 'key' in line ? foe !== null && line.key === 'ui.coach.thinking' ? tr('ui.ladder.thinking', { name: names[foe] }) : tr(line.key) : line.text}{idle && <small>{tr('ui.game.lastMove', { who: lastM.color === view ? (friendly ? colourName(view) : me.name) : friendly ? colourName(foeC) : coachName, piece: tr('ui.pieces.' + lastM.piece), from: lastM.from, to: lastM.to })}</small>}</p>
           <form id="ask" hidden={!typing} onSubmit={e => {
             e.preventDefault();
             const v = textRef.current!.value.trim(); textRef.current!.value = ''; closeBox();
@@ -286,22 +316,28 @@ export function BoardScreen() {
             <input id="txt" ref={textRef} type="text" autoComplete="off" enterKeyHint="send" placeholder={tr('ui.ask')} />
           </form>
         </div>
+        {asks && <div id="asks">{raw<string[]>(lang, 'ui.game.asks').map(q => <button key={q} disabled={session.busy} onClick={() => { stopTools(); void session.hear(q); }}>{q}</button>)}</div>}
       </div>
       {/* A button pressed with the mouse or a finger lets go of the focus, so Space listens instead of pressing it again.
           A button reached with the keyboard keeps it. */}
       <div id="tools" onClick={e => { if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur(); }}>
         <button className="exit" aria-label={tr('ui.backTo', { tab: place })} onClick={leave}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{place}
+          <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>{place}</span>
         </button>
-        <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}>{tr('ui.hint')}</button>
-        <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}>{tr('ui.undo')}</button>
+        <button hidden={!session.canHint} onClick={() => { stopTools(); void session.hint(); }}><Ico n="hint" /><span>{tr('ui.hint')}</span></button>
+        <button hidden={!session.canUndo} onClick={() => { stopTools(); session.takeBack(); }}><Ico n="undo" /><span>{tr('ui.undo')}</span></button>
+        {lists && <button className="walk" disabled={at === 0} onClick={() => look(at - 1)}><Ico n="prev" /><span>{tr('ui.game.prev')}</span></button>}
+        {lists && <button className="walk" disabled={!old} onClick={() => look(at + 1)}><Ico n="next" /><span>{tr('ui.game.next')}</span></button>}
         {/* The placement test: "not sure" passes a position on, counted as wrong (spec 2026-12-27, section 7). */}
-        {session.opts.mode === 'test' && <button disabled={session.busy} onClick={() => { stopTools(); session.skip(); }}>{tr('ui.dunno')}</button>}
+        {session.opts.mode === 'test' && <button disabled={session.busy} onClick={() => { stopTools(); session.skip(); }}><Ico n="skip" /><span>{tr('ui.dunno')}</span></button>}
         {tip && <button className="tip" onClick={tipSeen}>{tr('ui.tipSpeak')}</button>}
         <button className="mic" hidden={mute} aria-pressed={listening} onClick={() => { tipSeen(); if (listening) endMic(); else if (typing) closeBox(); else openMic(); }}>
-          {tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}
+          <Ico n={canMic ? 'mic' : 'type'} /><span>{tr(canMic ? 'ui.coach.speak' : 'ui.coach.type')}</span>
         </button>
       </div>
+      </div>
     </div>
+    {/* On a computer the menu stays beside the board (look.css hides it on a phone). */}
+    {s.ready && <Tabs here={origin} />}</>
   );
 }

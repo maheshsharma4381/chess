@@ -58,6 +58,7 @@ export function Settings() {
         <button onClick={test}>{tr('ui.hear')}</button>
       </Row>
       <Row title={tr('ui.adapt')} id="s-adapt" note={tr('ui.adaptN')}>{seg("adapt", [false, true], yes, tr('ui.adapt'))}</Row>
+      <Row title={tr('ui.theme.t')} id="s-theme"><Seg value={s.theme ?? 'dark'} values={['dark', 'light'] as const} labels={raw(lang, 'ui.theme.opts')} label={tr('ui.theme.t')} onPick={v => update(x => { x.theme = v; })} /></Row>
       <Row title={tr('ui.wood')} id="s-wood">{swatch('wood', WOODS, v => tr('ui.woods.' + v))}</Row>
       <Row title={tr('ui.sets')} id="s-sets">{swatch('set', SETS, v => tr('ui.setn.' + v))}</Row>
       <Row title={tr('ui.boardView')} id="s-board">{seg("board3d", [true, false], raw(lang, 'ui.boardViews'), tr('ui.boardView'))}</Row>

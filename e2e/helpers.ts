@@ -123,6 +123,18 @@ export async function friendGame(page: Page) {
   await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).click();
 }
 
+/** On Learn: go to a stage by its number with the arrows (the page opens at the learner's own stage). */
+export async function toStage(page: Page, n: number) {
+  const head = page.locator('.stage > header'), at = async () => Number((await head.locator('small').textContent())!.match(/\d+/)![0]);
+  for (let now = await at(); now !== n; now = await at()) await head.getByRole('button').nth(now < n ? 1 : 0).click();
+}
+
+/** Today's class: its steps, folded away on a phone. */
+export const openSteps = async (page: Page) => {
+  const d = page.locator('details.inside');
+  if (!(await d.evaluate(e => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
+};
+
 /** On Profile: open a folded row by its title, if it is not open already. */
 export async function openRow(page: Page, name: string | RegExp) {
   const d = page.locator('details', { has: page.locator('summary', { hasText: name }) });

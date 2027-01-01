@@ -398,7 +398,6 @@ label { font-weight: 600 }
 .env { position: relative; display: block; width: 100%; height: 84px; margin-top: 12px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #F0C97A; color: #4A2B07 }
 .env .flap { position: absolute; inset: 0; width: 100%; height: 100% } .env .flap path { fill: #E0AE4C } .env .flap .fold-line { fill: none; stroke: #B9822A; stroke-width: 2 }
 .env .seal { position: absolute; left: 50%; top: 14px; width: 38px; height: 38px; margin-left: -19px } .env .seal circle { fill: var(--coral) } .env .seal path { fill: var(--amber-t) }
-.idea .env { height: 46px } .idea .env .flap { display: none } .idea .env .seal { left: 26px; top: 7px; width: 32px; height: 32px; margin-left: -16px } .idea .env span { left: 50px; bottom: 12px; text-align: left }
 .env span { position: absolute; left: 8px; right: 8px; bottom: 5px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.4 }
 .gift { margin: 12px 0 0 } .gift h2 { font-size: 20px }
 .env.ready { height: 124px; margin-top: 8px; box-shadow: 0 0 0 3px var(--amber-f) } .env.ready .seal { top: 24px; width: 54px; height: 54px; margin-left: -27px } .env.ready span { font-size: 18px; bottom: 8px }

@@ -40,6 +40,8 @@ import { ClassApp } from './coach/ClassApp.tsx';
 import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
 import { resumePending } from './account/pending.ts';
 import { Live } from './account/useLive.ts';
+import { PROTO } from '../proto/flag.ts';
+import type { Deps as ProtoDeps } from '../proto/useProto.ts';
 import { useAutoAnalysis } from './useAutoAnalysis.ts';
 import { Offline } from './screens/Offline.tsx';
 
@@ -56,9 +58,11 @@ const NewClass = lazy(() => import('./account/NewClass.tsx').then(m => ({ defaul
 const Join = lazy(() => import('./account/Join.tsx').then(m => ({ default: m.Join }), offline));
 const StudentView = lazy(() => import('./account/StudentView.tsx').then(m => ({ default: m.StudentView }), offline));
 const LiveView = lazy(() => import('./account/LiveView.tsx').then(m => ({ default: m.LiveView }), offline));
+// The sample of the live friend game: only in the prototype until its server part is there.
+const FriendLive = import.meta.env?.VITE_PROTO === '1' ? lazy(() => import('./friend/FriendLive.tsx').then(m => ({ default: m.FriendLive }), offline)) : Play;
 const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach', 'trial'];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach', 'trial', ...(PROTO ? ['friend' as const] : [])];
 const readHash = (): Route => {
   // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
   if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
@@ -70,6 +74,8 @@ export interface Platform {
   engine: Engine; voice: Voice; listener: Listener; store?: Store;
   /** Android back button: f returns false when there is nowhere to go back to. Returns a cleanup. */
   onBack?(f: () => boolean): () => void;
+  /** Only the prototype build: opens any page with sample data. */
+  proto?(deps: ProtoDeps): void;
 }
 
 export function App({ platform }: { platform: Platform }) {
@@ -203,6 +209,8 @@ export function App({ platform }: { platform: Platform }) {
   useEffect(() => {
     document.documentElement.dataset.wood = s.wood;
     document.documentElement.dataset.set = s.set;
+    document.documentElement.dataset.look = s.theme ?? 'dark';
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.theme === 'light' ? '#EEF3F1' : '#0B2426');
     if (needsMoreSets(s.set)) void loadMoreSets();
     document.documentElement.dataset.board = s.board3d ? '3d' : 'flat';
   });
@@ -329,7 +337,8 @@ export function App({ platform }: { platform: Platform }) {
     coachN: coachN ?? Math.min(ladderOf(s).won.length, OPEN - 1), openCoach
   };
 
-  useAutoAnalysis({ on: s.ready && !coach && (route === 'home' || route === 'learn'), s, engine: platform.engine, busy: () => session.active, pin });
+  platform.proto?.({ store, state, loaded, cloud: cloud.api, open, go, start, setResult, openReview, openCoach });
+  useAutoAnalysis({ on: !PROTO && s.ready && !coach && (route === 'home' || route === 'learn'), s, engine: platform.engine, busy: () => session.active, pin });
 
   useEffect(() => { document.body.classList.toggle('playing', route === 'board'); }, [route]);
   useEffect(() => {
@@ -341,7 +350,7 @@ export function App({ platform }: { platform: Platform }) {
 
   if (coach) return <ClassApp store={store} appLang={s.lang} hash={coach} onLeave={() => { location.hash = 'home'; }} />;
   if (!loaded) return <p className="page" aria-busy="true">{t(s.lang, 'ui.loading')}</p>;
-  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView, ladder: Ladder, 'ladder-coach': LadderCoach, trial: Trial }[route];
+  const Screen = { welcome: Welcome, home: Home, learn: Learn, play: Play, profile: Profile, board: BoardScreen, result: ResultScreen, prefs: Settings, licences: Licences, privacy: Privacy, puzzles: Puzzles, openings: Openings, review: Review, notebook: Notebook, wrap: Wrap, games: Games, cards: Cards, login: Login, account: AccountPage, 'class-menu': ClassMenu, join: Join, 'class-new': NewClass, 'coach-class': ClassView, 'coach-student': StudentView, live: LiveView, ladder: Ladder, 'ladder-coach': LadderCoach, trial: Trial, friend: FriendLive }[route];
   return (
     <AppCtx.Provider value={ctx}><CloudCtx.Provider value={cloud.api}>
       {route !== 'board' && <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>{ctx.tr('ui.skip')}</a>}

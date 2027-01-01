@@ -191,7 +191,7 @@ test('homework: the coach gives it, the student does it, the coach sees it and r
   await expect(card).toContainText('फोर्क · 5 पहेलियाँ');
   await expect(card).toContainText('अमित सर ने दिया · कल तक · 0/5');
   await noOverflow(kabir!);
-  await card.getByRole('button', { name: 'होमवर्क शुरू करें' }).click();
+  await card.getByRole('button', { name: 'शुरू करें' }).click();
   // The opponent's first move comes first.
   await piece(kabir!, 'a2', 'br');
   await move(kabir!, 'd1', 'd8');

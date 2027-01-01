@@ -3,11 +3,12 @@ import type { GamePhase, GameRecord } from '../../core/types.ts';
 import { accuracyOf } from '../../core/review.ts';
 import { due, strength, today, week } from '../../core/srs.ts';
 import { learntDays } from '../../core/gift.ts';
-import { firm } from '../../core/picks.ts';
+import { firm, trend } from '../../core/picks.ts';
 import { LESSONS } from '../../core/lessons.ts';
 import { BADGE_IDS, levelOf } from '../../core/rewards.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { MAX_PROFILES, NAME_MAX, type Avatar as Look } from '../../data/store.ts';
+import { Habit } from '../Habit.tsx';
 import { useApp } from '../ctx.tsx';
 import { CoachCard } from './CoachCard.tsx';
 import { AccountCard } from '../account/AccountCard.tsx';
@@ -175,6 +176,13 @@ function Learnt() {
   );
 }
 
+/** Whether the last games were played better than the ones before. */
+function Trend() {
+  const { s, tr } = useApp();
+  const c = trend(s);
+  return c && <p>{tr('ui.picks.' + (c.now > c.before ? 'up' : c.now < c.before ? 'down' : 'same'), c)}</p>;
+}
+
 /** A folded row on Profile: closed until asked for. */
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return <details className="fold card"><summary>{title}</summary><div className="fold-in">{children}</div></details>;
@@ -198,6 +206,7 @@ export function Profile() {
         <button aria-expanded={editing} onClick={() => setEditing(!editing)}>{tr('ui.edit')}</button>
       </div>
       {editing && <Edit key={me.id} done={() => setEditing(false)} />}
+      <div className="cols"><div>
       <button className="nb-row card" onClick={() => go('notebook')}>
         <span><strong>{tr('ui.nb.title')}</strong>{s.slips.length ? tr('ui.nb.row', { n: due(s, today()).length, total: s.slips.length }) : tr('ui.nb.rowEmpty')}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
@@ -212,10 +221,12 @@ export function Profile() {
         </dl>
       </section>
       <Learnt />
+      <Habit />
       {next && <section className="card next-badge" aria-labelledby="nb-h">
         <h2 id="nb-h">{tr('ui.nextBadge')}</h2>
         <div className="nb"><BadgeIcon id={next} earned={false} /><span><strong>{tr(`badges.${next}.name`)}</strong>{tr(`badges.${next}.how`)}</span></div>
       </section>}
+      </div><aside>
       <Fold title={tr('ui.allBadges')}>
         <ul className="badges">
           {BADGE_IDS.map(id => {
@@ -234,7 +245,7 @@ export function Profile() {
       {!!s.games.length && <Fold title={`${tr('ui.pastGames')} (${s.games.length})`}><PastGames /></Fold>}
       {s.rating.games > 0 && <Fold title={tr('ui.gameRating')}><strong className="big">{s.rating.value}</strong><Graph /></Fold>}
       {s.puzzles.tried > 0 && <Fold title={tr('ui.puzzleRating')}><strong className="big">{s.puzzles.rating}</strong></Fold>}
-      <Fold title={tr('ui.skill')}><Skills /></Fold>
+      <Fold title={tr('ui.skill')}><Skills /><Trend /></Fold>
       <Fold title={tr('ui.rep')}><ParentReport /></Fold>
       <Fold title={tr('ui.card.title')}><CoachCard /></Fold>
       <Fold title={tr('ui.profiles')}>
@@ -252,6 +263,7 @@ export function Profile() {
         {profiles.list.length >= MAX_PROFILES && <p>{tr('ui.maxProfiles', { max: MAX_PROFILES })}</p>}
       </Fold>
       <div className="row"><button onClick={() => go('prefs')}>{tr('ui.prefs')}</button></div>
+      </aside></div>
     </Page>
   );
 }

@@ -7,6 +7,7 @@ import '@fontsource/mukta/700.css';
 import '@fontsource/mukta/800.css';
 import './ui/styles.css';
 import './ui/pieces.css';
+import './ui/look.css';
 import { App, type Platform } from './ui/App.tsx';
 import { webEngine } from './engine/worker.ts';
 import { webVoice, webListener } from './voice/web.ts';
@@ -20,6 +21,7 @@ const lazyEngine: Engine = {
 };
 
 async function platform(): Promise<Platform> {
+  if (import.meta.env.VITE_PROTO === '1') return { engine: lazyEngine, voice: webVoice(), listener: webListener(), store: (await import('./data/store.ts')).memoryStore(), proto: (await import('./proto/useProto.ts')).useProto };
   if (!Capacitor.isNativePlatform()) return { engine: lazyEngine, voice: webVoice(), listener: webListener() };
   // Android: the phone's own voice and recogniser, and the hardware back button (PRD 6.3, 9).
   const [{ TextToSpeech }, { SpeechRecognition }, { App: NativeApp }, { nativeVoice, nativeListener }] = await Promise.all([
