@@ -1,7 +1,8 @@
 // The coach's next lessons, chosen from the learner's own games (spec 2026-12-29 coach picks). Every reason is counted, never guessed.
 import type { AppState, ClassState, GamePhase, GameRecord } from './types.ts';
 import type { FactId } from './facts.ts';
-import { LESSONS, LESSON_THEME, lessonsIn } from './lessons.ts';
+import { LESSONS, LESSON_THEME } from './lessons.ts';
+import { levelOf } from './levels.ts';
 import { nextLesson, order, strength } from './srs.ts';
 import { FACT_LESSON } from './coachClass.ts';
 import { weakestPart, type Parts } from './card.ts';
@@ -61,18 +62,18 @@ export function picks(s: AppState, n = PICKS_N): Pick[] {
   const out: Pick[] = [];
   const add = (id: string, why: Why) => { if (!out.some(p => p.id === id)) out.push({ id, why }); };
   const path = order(s), next = nextLesson(s);
-  // Someone still learning how the pieces move stays on the path: a fork means nothing before the knight.
-  const beginner = !!next && LESSONS[next]!.stage === 'basics';
+  // Someone still learning the moves and the rules stays on the path: a fork means nothing before the knight.
+  const at = next ? levelOf(next) : 0, beginner = at === 1 || at === 2;
 
   [...new Set(Object.values(WEAK_LESSON))]
-    .filter(id => !beginner || (s.done[id] && LESSONS[id]!.stage === 'basics'))
+    .filter(id => !beginner || (levelOf(id) <= 2 && (s.done[id] || at === 2)))
     .flatMap(id => { const e = evidence(s, id); return e && (e.n > 1 || e.newest) ? [{ id, ...e }] : []; })
     .sort((a, b) => b.n - a.n || Number(b.newest) - Number(a.newest))
     .forEach(({ id, weak, n, of }) => add(id, { key: s.done[id] ? 'again' : 'weak', weak, n, of }));
 
   if (!beginner) {
     const part = weakestPart(PARTS.map(p => strength(s, p)) as Parts), pct = part && strength(s, part);
-    const id = part && lessonsIn(part).find(x => !s.done[x] && !out.some(p => p.id === x));
+    const id = part && path.find(x => LESSONS[x]!.stage === part && !s.done[x] && !out.some(p => p.id === x));
     if (id && pct !== null && pct < STRONG) add(id, { key: 'part', part, pct });
   }
   for (const id of path) if (!s.done[id]) add(id, { key: 'next' });

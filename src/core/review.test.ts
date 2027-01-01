@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { Chess } from 'chess.js';
-import { accuracyGain, accuracyOf, buildReview, markOf, moveAccuracy, positionsToAnalyse, themeFor } from './review.ts';
+import { accuracyGain, accuracyOf, buildReview, markOf, moveAccuracy, positionsToAnalyse, tally, themeFor } from './review.ts';
 import { judge } from './judge.ts';
 import type { GameRecord, Line } from './types.ts';
 
@@ -55,7 +55,9 @@ describe('buildReview', () => {
     const r = buildReview(rec(ITALIAN, { evals }));
     r.moves.forEach((m, i) => expect(m.loss).toBeCloseTo(judge(evals[i]!, m.uci, evals[i + 1]!).loss, 8));
     expect(r.moves[0]!.mark).toBe('great');
-    expect(r.moves[2]!.mark).toBe('good');
+    expect(r.moves[2]!.mark).toBe('best');
+    // Nearly as good as the engine's choice, but not that move.
+    expect(buildReview(rec(ITALIAN, { evals: [L(55, 'd2d4'), L(45, 'c7c5')] })).moves[0]!.mark).toBe('good');
     expect(r.moves[1]!.san).toBe('e5');
     expect(r.moves[1]!.color).toBe('b');
     expect(r.moves[1]!.best).toEqual({ uci: 'c7c5', san: 'c5' });
@@ -73,8 +75,20 @@ describe('buildReview', () => {
     const evals = [L(50), L(50), L(50), L(99, 'd8h4'), null];
     const r = buildReview(rec('1. f3 e5 2. g4 Qh4#', { side: 'b', evals }));
     expect(r.moves[3]!.loss).toBe(0);
-    expect(r.moves[3]!.mark).toBe('good');
+    expect(r.moves[3]!.mark).toBe('best');
     expect(r.done).toBe(5);
+  });
+
+  test('the report counts each side, with a first try in place of the move played after it', () => {
+    const evals = [L(50, 'e2e4'), L(50, 'e7e5'), L(50, 'g2g3'), null];
+    const r = buildReview(rec('1. f3 e5 2. e3', { evals, attempts: [{ ply: 2, uci: 'g2g4', san: 'g4', after: L(99, 'd8h4') }] }));
+    const { w, b } = tally(r);
+    expect(w.counts.blunder).toBe(1);
+    expect(w.counts.good).toBe(1);
+    expect(b.counts.best).toBe(1);
+    expect(b.accuracy).toBe(100);
+    expect(w.accuracy!).toBeLessThan(90);
+    expect(tally(buildReview(rec(ITALIAN))).w.accuracy).toBeNull();
   });
 
   test('a move into stalemate from a winning position is a loss', () => {

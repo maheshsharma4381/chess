@@ -3,12 +3,16 @@ import { famousPuzzle } from '../../core/gift.ts';
 import { uciMove } from '../../core/judge.ts';
 import { LESSONS } from '../../core/lessons.ts';
 import { due } from '../../core/srs.ts';
+import { CHECK_N, checking } from '../../core/check.ts';
+import { EXAM_PASS, toRepeat } from '../../core/exam.ts';
+import { LEVELS } from '../../core/levels.ts';
 import { picks } from '../../core/picks.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { useOpenRush } from '../useOpenRush.ts';
 import { useClass } from '../useClass.ts';
 import { BadgeIcon, MiniBoard, Stars, Tabs } from '../bits.tsx';
+import { useExam } from '../useExam.ts';
 import { useOpenFun } from '../useOpenFun.ts';
 import { cardText } from '../cardText.ts';
 import { giftText } from '../Envelope.tsx';
@@ -26,6 +30,7 @@ export function ResultScreen() {
   const { open, busy, missing } = useOpenPuzzle();
   const rush = useOpenRush();
   const cls = useClass();
+  const exam = useExam();
   const fun = useOpenFun();
   if (!r) return null;
   const confetti = <div className="confetti" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ '--i': i, left: c.x + '%', '--d': c.d + 'ms', '--t': c.t + 'ms', '--y': c.y + 'px' } as React.CSSProperties} />)}</div>;
@@ -57,7 +62,7 @@ export function ResultScreen() {
         {rec ? <button className="main" onClick={() => start({ mode: 'learn', id: r.id, recall: true })}>{tr('ui.recall')}</button>
           : n ? <button className="main" onClick={() => start({ mode: 'learn', id: n })}>{tr('ui.nextL', { title: title(n) })}</button>
             : <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.free')}</button>}
-        {L.line ? <button onClick={() => start({ mode: 'free', fen: r.fen, side: r.side })}>{tr('ui.on')}</button>
+        {L.line ? <button onClick={() => start({ mode: 'free', fen: L.fen ?? r.fen, side: r.side })}>{tr('ui.on')}</button>
           : <button onClick={() => start({ mode: 'learn', id: r.id })}>{tr('ui.again')}</button>}
         {home}
       </div>;
@@ -91,6 +96,20 @@ export function ResultScreen() {
     </>;
     row = <div className="row">{review}<button className={main} onClick={() => start({ mode: 'friend', flip: r.flip })}>{tr('ui.playAgain')}</button>{home}</div>;
     board = <MiniBoard fen={r.fen} />;
+  } else if (r.kind === 'test' && r.exam) {
+    // A stage's test: passed, or the lessons to go over before another try.
+    const { n, lessons } = r.exam, right = r.right.filter(Boolean).length, total = r.right.length, ok = right >= EXAM_PASS;
+    const again = toRepeat(r.right, lessons);
+    body = ok ? <>{confetti}<h1>{tr('ui.exam.passed', { n })}</h1><p>{tr(n < LEVELS.length ? 'ui.exam.passedLine' : 'ui.exam.last', { right, total })}</p></>
+      : <><h1>{tr('ui.exam.failed')}</h1><p>{tr('ui.exam.failedLine', { right, total, need: EXAM_PASS })}</p></>;
+    row = <div className="row">
+      {ok ? <button className="main" onClick={() => go('home')}>{tr('ui.home')}</button> : <>
+        {again.map((id, i) => <button key={id} className={i ? undefined : 'main'} onClick={() => start({ mode: 'learn', id })}>{title(id)}</button>)}
+        <button onClick={() => void exam.open(n)} aria-busy={exam.busy} disabled={exam.busy}>{tr('ui.exam.retry')}</button>
+        {home}
+      </>}
+      {exam.missing && <p role="alert">{tr('ui.exam.offline')}</p>}
+    </div>;
   } else if (r.kind === 'set' || r.kind === 'test') {
     // A class set: how many were right on the first try. The test never comes here: the welcome flow takes its result.
     body = r.kind === 'set' ? <><h1>{tr('ui.cls.setDone')}</h1><p className="tag">{tr('ui.cls.setScore', { n: r.right, total: r.total })}</p></> : null;
@@ -163,6 +182,16 @@ export function ResultScreen() {
         {home}
       </div>;
     board = <MiniBoard fen={r.fen} side={r.side} />;
+  }
+  // One of the first games: on to the next, or to the plan. The review can wait.
+  if (r.kind === 'game' && !r.id && !r.ladder && checking(s)) {
+    const n = s.check!.games.length;
+    row = <div className="row">
+      {n < CHECK_N ? <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.check.play', { n: n + 1 })}</button>
+        : <button className="main" onClick={() => go('home')}>{tr('ui.check.see')}</button>}
+      {gameId && <button onClick={() => openReview(gameId, 'result')}>{tr('ui.review')}</button>}
+      {n < CHECK_N && home}
+    </div>;
   }
   // After a step of today's class: on to the next step, or back to the class. A kept game's review stays first.
   if (r.cls) {

@@ -10,7 +10,7 @@ export interface Placement { start: number; level: number; talk: 'less' | 'norma
 /** Start stage, coach strength, how much the coach talks, and the first puzzle rating, from the answers. */
 export function placementFrom(right: boolean[]): Placement {
   const n = right.filter(Boolean).length;
-  if (n >= 6) return { start: 2, level: 3, talk: 'less', pz: 1300 };
+  if (n >= 6) return { start: 3, level: 3, talk: 'less', pz: 1300 };
   if (n >= 4) return { start: 2, level: 2, talk: 'normal', pz: 1050 };
   if (n >= 2) return { start: 1, level: 1, talk: 'normal', pz: 800 };
   return { start: 0, level: 0, talk: 'normal', pz: 600 };

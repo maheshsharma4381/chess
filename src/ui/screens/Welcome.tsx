@@ -5,6 +5,7 @@ import { classFor } from '../../core/klass.ts';
 import { START_RATING } from '../../core/rating.ts';
 import { PLACEMENT, placementFrom } from '../../core/placement.ts';
 import { raw, t } from '../../content/i18n/index.ts';
+import { startCheck } from '../../core/check.ts';
 import { useApp } from '../ctx.tsx';
 import { CoachFace } from '../CoachFace.tsx';
 import { RouteLines } from '../RouteLines.tsx';
@@ -13,7 +14,6 @@ import { LOGIN_MODE, useCloud } from '../account/useCloud.ts';
 import { hasServer } from '../../cloud/load.ts';
 import { maskEmail } from '../account/mask.ts';
 
-const STAGES = ['basics', 'opening', 'middlegame', 'endgame'];
 
 export const LANG_NAME: Record<Lang, string> = { hi: 'हिंदी', en: 'English' };
 
@@ -37,7 +37,7 @@ export function Welcome() {
   // The placement test's result comes back here; leaving the test comes back to the choice.
   // A login from here marks the profile greeted, so the welcome goes on at the choice too.
   const tested = result?.kind === 'test' ? result.right : null;
-  const [step, setStep] = useState<0 | 'choice' | 'level' | 'placed'>(tested ? 'placed' : s.greeted ? 'choice' : 0);
+  const [step, setStep] = useState<0 | 'choice' | 'games' | 'level' | 'placed'>(tested ? 'placed' : s.greeted ? 'choice' : 0);
   const login = (mode: 'in' | 'new') => { if (mode === 'new') sessionStorage.setItem(LOGIN_MODE, 'new'); else sessionStorage.removeItem(LOGIN_MODE); go('login'); };
   // The buttons wait until it is known who is logged in, so they never change under a finger. Offline or slow, 2 seconds is enough.
   const [server] = useState(hasServer);
@@ -55,10 +55,14 @@ export function Welcome() {
     update(x => { x.greeted = true; });
     setStep('choice');
   };
-  /** A fun name, set up, and the first class's learn step, so finishing that lesson moves the class on. */
-  const firstClass = (set: (x: typeof s) => void) => {
+  /** Everyone starts with a fun name. */
+  const named = () => {
     const used = profiles.list.map(p => p.name), free = raw<string[]>(lang, 'ui.funNames').filter(n => !used.includes(n));
     editProfile(me.id, free[Math.floor(Math.random() * free.length)] ?? me.name, me.avatar);
+  };
+  /** Set up, and the first class's learn step, so finishing that lesson moves the class on. */
+  const firstClass = (set: (x: typeof s) => void) => {
+    named();
     let id = '';
     update(x => { set(x); x.ready = true; delete x.cls; id = classFor(x, today()).id; });
     start({ mode: 'learn', id, cls: 'learn' });
@@ -107,10 +111,31 @@ export function Welcome() {
         </div>
         <div className="say">
           <CoachFace state="" label={tr('ui.coach.face')} />
-          <p className="bubble">{tr('ui.wlc.testQ')}</p>
+          <h1 className="bubble">{tr('ui.wlc.newQ')}</h1>
         </div>
+        <div className="opts two">
+          <button onClick={() => firstClass(x => { x.start = 0; x.level = 0; x.talk = 'normal'; x.noHelp = false; if (!x.rating.games) x.rating.value = START_RATING[0]!; })}>
+            <i className="wp" aria-hidden="true" /><span><strong>{tr('ui.wlc.newYes')}</strong>{tr('ui.wlc.newYesN')}</span>
+          </button>
+          <button onClick={() => setStep('games')}>
+            <i className="wn" aria-hidden="true" /><span><strong>{tr('ui.wlc.newNo')}</strong>{tr('ui.wlc.newNoN')}</span>
+          </button>
+        </div>
+        {cancel && <div className="wlc-end">{cancel}</div>}
+      </>}
+      {step === 'games' && <>
+        <div className="wlc-top">
+          <button className="plain" onClick={() => setStep('choice')} aria-label={tr('ui.back')}>←</button>
+          <span className="dots" aria-hidden="true"><i /><i className="on" /></span>
+        </div>
+        <div className="say">
+          <CoachFace state="" label={tr('ui.coach.face')} />
+          <h1 className="bubble">{tr('ui.wlc.gamesT')}</h1>
+        </div>
+        <ol className="how3">{raw<string[]>(lang, 'ui.wlc.gamesHow').map((x, i) => <li key={i}><span className="pmark" aria-hidden="true">{i + 1}</span>{x}</li>)}</ol>
         <div className="wlc-end">
-          <button className="main" onClick={() => start({ mode: 'test', test: PLACEMENT })}>{tr('ui.wlc.testGo')}</button>
+          <button className="main" onClick={() => { named(); update(startCheck); start({ mode: 'free' }); }}>{tr('ui.wlc.gamesGo')}</button>
+          <button className="plain" onClick={() => start({ mode: 'test', test: PLACEMENT })}>{tr('ui.wlc.testGo')}</button>
           <button className="plain" onClick={() => setStep('level')}>{tr('ui.wlc.know')}</button>
           {cancel}
         </div>
@@ -118,7 +143,7 @@ export function Welcome() {
       {step === 'placed' && placed && <>
         <div className="say">
           <CoachFace state="" label={tr('ui.coach.face')} />
-          <h1 className="bubble">{tr('ui.wlc.placed', { stage: tr('ui.stages.' + STAGES[placed.start]) })}</h1>
+          <h1 className="bubble">{tr('ui.wlc.placed', { stage: tr(`ui.path6.${placed.start + 1}.t`) })}</h1>
         </div>
         <p className="lead">{tr('ui.wlc.placedN', { n: tested.filter(Boolean).length })}</p>
         <div className="card"><RouteLines state={{ ...s, start: placed.start }} first /></div>
@@ -129,7 +154,7 @@ export function Welcome() {
       </>}
       {step === 'level' && <>
         <div className="wlc-top">
-          <button className="plain" onClick={() => setStep('choice')} aria-label={tr('ui.back')}>←</button>
+          <button className="plain" onClick={() => setStep('games')} aria-label={tr('ui.back')}>←</button>
           <span className="dots" aria-hidden="true"><i /><i className="on" /></span>
         </div>
         <div className="say">

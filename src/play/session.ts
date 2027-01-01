@@ -6,6 +6,7 @@ import { judge, pickReply, phase, uciMove, win, type Judgement } from '../core/j
 import { facts, flip, standing, worstPiece, type Fact } from '../core/facts.ts';
 import { explain, factText, FALLBACK, pieceWord, spokenMove } from '../core/explain.ts';
 import { intent as readIntent, type Intent } from '../core/intent.ts';
+import { habitOf } from '../core/think.ts';
 import * as M from '../core/manner.ts';
 import { LESSONS, lessonsIn } from '../core/lessons.ts';
 import { finishLesson, finishGame, countGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
@@ -66,8 +67,10 @@ export interface Options {
   max?: number;
   /** A class set: guided "you tell me" positions, or practice puzzles, one after another. */
   set?: { step: 'ask' | 'practice'; list: Puzzle[] };
-  /** The placement test's positions. */
+  /** The positions of the placement test, or of a stage's test. */
   test?: Puzzle[];
+  /** With `test`: a stage's test (core/exam.ts), with the lesson behind each position. */
+  exam?: { n: number; lessons: string[] };
   /** A game from खेल का मैदान. */
   mini?: Mini;
   /** Started from the Games page or a coach of the ladder: the board's exit goes back there. */
@@ -92,7 +95,7 @@ export type Outcome =
   | { kind: 'rush'; score: number; best: number; prev: number; newBest: boolean; why: 'time' | 'lives' | 'empty'; badges?: string[] }
   | { kind: 'safety'; text: string }
   | { kind: 'set'; step: 'ask' | 'practice'; right: number; total: number; badges?: string[] }
-  | { kind: 'test'; right: boolean[] };
+  | { kind: 'test'; right: boolean[]; exam?: { n: number; lessons: string[]; ids: string[] } };
 /** A result, and the class step or the envelope its session was started for. */
 export type Result = Outcome & { cls?: StepKind; gift?: string };
 
@@ -249,7 +252,7 @@ export class Session {
       return { kind: left ? 'collect' : 'queen', done: start - left + queen, total: start + 1 };
     }
     if (L.goal === 'line' && L.line) {
-      const mine = L.line.map((_, i) => i).filter(i => i % 2 === (L.side === 'w' ? 0 : 1));
+      const first = L.fen && this.load(L.fen).turn() === L.side ? 0 : L.side === 'w' ? 0 : 1, mine = L.line.map((_, i) => i).filter(i => i % 2 === first);
       return { kind: this.opts.recall ? 'recall' : 'line', done: mine.filter(i => i < this.step).length, total: mine.length };
     }
     return { kind: L.goal as GoalKind, done: 0, total: 1 };
@@ -347,7 +350,7 @@ export class Session {
     if (o.resume) { this.g = new Chess(); try { this.g.loadPgn(o.resume.pgn); } catch { this.g = new Chess(o.resume.fen); } this.side = o.resume.side; }
     this.seenPhase = phase(this.g.fen(), this.g.history().length);
     const bk = this.book();
-    if (bk && this.side === 'b') { this.g.move(bk[0]!); this.step = 1; }
+    if (bk && this.g.turn() !== this.side) { this.g.move(bk[0]!); this.step = 1; }
     this.sync();
     const id = this.run;
 
@@ -375,11 +378,17 @@ export class Session {
     const open = async () => {
       if (id !== this.run || this.g.history().length !== moves) return;
       if (o.mode === 'fix') return this.line(o.reviewId ? 'try.start' : 'fix');
-      if (o.mode === 'free') return o.fen || o.resume || lad !== undefined ? undefined : this.line('free');
+      if (o.mode === 'free') return o.fen || o.resume || lad !== undefined ? undefined : this.opening();
       if (this.book()) return this.teach();
       return this.say(this.lesson!.text[this.lang].steps[0]!);
     };
     return open();
+  }
+
+  /** The start of a game: a habit of playing fast or missing the reply is what the coach reminds of. */
+  private opening() {
+    const h = habitOf(this.S);
+    return h && (h.thought === 'hurry' || h.thought === 'missed') ? this.say(t(this.lang, 'ui.think.tip.' + h.thought)) : this.line('free');
   }
 
   private load(fen: string): Chess {
@@ -447,14 +456,14 @@ export class Session {
     }
 
     if (this.rush) return this.rushMove(m, fen0, id);
-    if (this.opts.mode === 'test') return this.testMove(m, id);
+    if (this.opts.mode === 'test') return this.testMove(m, fen0, id);
     if (this.opts.mode === 'set') return this.setMove(m, fen0, id);
     if (this.opts.mode === 'puzzle') return this.puzzleMove(m, fen0, id);
 
     const bk = this.book();
     if (bk && this.step < bk.length) {
       const ok = clean(m.san) === clean(bk[this.step]!);
-      countMove(this.S, 'opening', !ok); this.d.save();
+      countMove(this.S, this.lesson!.fen ? phase(fen0, this.step) : 'opening', !ok); this.d.save();
       if (ok) { this.step++; return this.reply(id); }
       const want = new Chess(fen0).move(bk[this.step]!);
       this.slips++;
@@ -647,7 +656,7 @@ export class Session {
       if (this.opts.recall) return this.line(this.step > 1 ? 'yourMove' : 'recall');
       const w = new Chess(this.g.fen()).move(bk[this.step]!);
       this.arrow = [w.from, w.to]; this.emit();
-      const i = this.lesson!.side === 'w' ? this.step / 2 : (this.step - 1) / 2;
+      const i = this.step / 2;
       return this.say(this.lesson!.text[this.lang].steps[Math.floor(i)] ?? '');
     }
     if (this.lesson?.fen || this.S.talk === 'less' || this.opts.mode !== 'free' || this.lad !== undefined) return;
@@ -803,13 +812,17 @@ export class Session {
     const st = this.st!;
     this.busy = true; this.arrow = null; this.emit();
     this.close();
-    if (this.opts.mode === 'test') return this.report({ kind: 'test', right: st.answers });
+    if (this.opts.mode === 'test') {
+      const x = this.opts.exam;
+      return this.report({ kind: 'test', right: st.answers, ...(x && { exam: { ...x, ids: st.list.map(p => p.id) } }) });
+    }
     this.report({ kind: 'set', step: this.opts.set!.step, right: st.right, total: st.list.length, badges: this.badges() });
   }
 
-  /** The placement test: one move per position, right or not, and no teaching. */
-  private async testMove(m: Move, id: number) {
+  /** A test: one move per position, right or not, and no teaching. A wrong move in a stage's test is kept to practise. */
+  private async testMove(m: Move, fen0: string, id: number) {
     const p = this.opts.puzzle!, ok = m.lan === p.moves[this.pz.step] || this.g.isCheckmate();
+    if (!ok && this.opts.exam) { const w = uciMove(p.moves[this.pz.step]!); addSlip(this.S, { fen: fen0, played: [m.from, m.to], best: [w.from, w.to] }); this.d.save(); }
     this.testAnswer(ok, id);
   }
   /** "I don't know": the position counts as wrong. */

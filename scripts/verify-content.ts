@@ -67,13 +67,15 @@ for (const L of Object.values(LESSONS)) {
     let learner = 0, ok = true;
     for (const san of line) {
       const mine = g.turn() === L.side;
-      const before = mine ? await sf.analyse(g.fen(), { lines: 3, depth: 14 }) : null;
+      const before = mine ? await sf.analyse(g.fen(), { lines: 3, ...(L.fen ? { ms: 1200 } : { depth: 14 }) }) : null;
       let m;
       try { m = g.move(san); } catch { bad(L.id, `move ${san} is not legal`); ok = false; break; }
       if (mine && before) {
         learner++;
+        // No lines means the search timed out: that is no proof the move is sound.
+        if (!before[0]) bad(L.id, `engine gave no line before ${san}`);
         const isBest = before[0]?.pv[0] === m.lan;
-        const after = isBest ? null : await sf.analyse(g.fen(), { lines: 1, depth: 14 });
+        const after = isBest ? null : await sf.analyse(g.fen(), { lines: 1, ...(L.fen ? { ms: 1000 } : { depth: 14 }) });
         const j = judge(before, m.lan, after);
         if (j.loss > 6) bad(L.id, `learner move ${san} loses ${j.loss.toFixed(1)} points of win chance`);
       }

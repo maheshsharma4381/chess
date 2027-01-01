@@ -33,7 +33,7 @@ test('finish the class, open the envelope, solve the famous mate, and see tomorr
   const errs = watchErrors(page);
   await home(page);
   // Sealed at first, with the steps left; the main button is on screen without scrolling
-  await expect(page.locator('.idea .env')).toHaveText('5 कदम बाद खुलेगा');
+  await expect(page.locator('.idea .env')).toHaveText('तोहफ़ा 5 कदम बाद खुलेगा');
   await expect(page.locator('#main button.main')).toBeInViewport({ ratio: 1 });
   expect(await page.locator('#main button.main').evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector('nav.tabs')!.getBoundingClientRect().top)).toBe(true);
   await expect(page.locator('.wkdays li')).toHaveCount(7);
@@ -42,7 +42,7 @@ test('finish the class, open the envelope, solve the famous mate, and see tomorr
 
   const d = await page.evaluate(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5));
   await patch(page, { cls: { id: 'fork', d, done: ['learn', 'ask', 'practice', 'game'] }, done: { fork: 3 }, tally: { theme: {}, lessonAt: { fork: Date.now() }, coachGames: 1 } });
-  await expect(page.locator('.idea .env')).toHaveText('1 कदम बाद खुलेगा');
+  await expect(page.locator('.idea .env')).toHaveText('तोहफ़ा 1 कदम बाद खुलेगा');
   await page.locator('#main button.main').click();
   await page.getByRole('button', { name: 'क्लास पूरी करें', exact: true }).click();
   await expect(page.locator('.clue')).toContainText('हिल नहीं सकता');

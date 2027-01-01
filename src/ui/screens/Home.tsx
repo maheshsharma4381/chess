@@ -1,21 +1,34 @@
-// Home is today's class (spec 2026-12-27 coaching room): where we are, the goal and how, one idea, its steps in order, one main button.
+// Home is today's class (specs 2026-12-27 coaching room, 2027-01-01 levels): what the coach plans today, the class with one
+// main button and its steps, then the learner's place on the path.
 import { useMemo } from 'react';
 import type { StepKind } from '../../core/types.ts';
 import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
+import { levelOf } from '../../core/levels.ts';
 import { ASK_N, PRACTICE_N, linePositions, tomorrow } from '../../core/klass.ts';
 import { weekOf } from '../../core/gift.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { due, streak, today } from '../../core/srs.ts';
 import { coachLine, lastWeakness } from '../../core/plan.ts';
+import { checking } from '../../core/check.ts';
 import { useApp } from '../ctx.tsx';
+import { Check } from './Check.tsx';
 import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
 import { RouteLines } from '../RouteLines.tsx';
+import { examDue } from '../../core/exam.ts';
+import { ExamCard } from '../ExamCard.tsx';
+import { LevelTrack } from '../LevelTrack.tsx';
 import { Envelope, Sealed } from '../Envelope.tsx';
 import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
+/** Until the coach knows the learner's level, Home is about finding it. */
 export function Home() {
+  const { s } = useApp();
+  return checking(s) ? <Check /> : <Today />;
+}
+
+function Today() {
   const { s, lang, tr, me, start, go } = useApp();
   const { view, run, homework, busy, note } = useClass();
   const d = today(), k = streak(s);
@@ -41,7 +54,7 @@ export function Home() {
   const said = L.key === 'weak' || L.key === 'weakPractice' ? tr('ui.coachLine.' + L.key, { text: tr('review.weak.' + L.weak) })
     : L.key === 'due' ? tr('ui.coachLine.due', { n: L.n })
     : L.key === 'done' ? tr('ui.coachLine.done')
-    : undefined; // Ready: the idea card already says how many minutes.
+    : tr('ui.coachLine.ready', { title, n: levelOf(view.id), stage: tr(`ui.path6.${levelOf(view.id)}.t`) });
   const learnt = LESSON_IDS.filter(id => s.done[id]).length;
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
   const hwOpen = s.hw && (s.hw.kind === 'puzzles' ? s.hw.left > 0 : !s.hw.done);
@@ -51,6 +64,7 @@ export function Home() {
     {hwOpen && <button onClick={() => void homework()} aria-busy={busy === 'hw'} disabled={!!busy}>{tr('ui.cls.hwGo')}</button>}
   </section>;
 
+  const exam = examDue(s);
   const nextId = tomorrow(s, view, d), wd = raw<string[]>(lang, 'ui.wd');
   const clue = nextId && <section className="clue" aria-labelledby="clue-h">
     <h2 id="clue-h">{tr('ui.day.clue')}</h2>
@@ -58,9 +72,14 @@ export function Home() {
     <small>{tr('ui.day.may')}</small>
   </section>;
 
-  const allLessons = <button className="all-lessons" onClick={() => go('learn')}>
-    {tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}<span aria-hidden="true">→</span>
-  </button>;
+  const mine = <section className="mine" aria-labelledby="mine-h">
+    <h2 id="mine-h">{tr('ui.path6.mine')}</h2>
+    <LevelTrack state={s} />
+    <RouteLines state={s} />
+    <button className="all-lessons" onClick={() => go('learn')}>
+      {tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}<span aria-hidden="true">→</span>
+    </button>
+  </section>;
 
   return (
     <Page here="home">
@@ -74,17 +93,14 @@ export function Home() {
           {tr('ui.streakDays', { n: k })}
         </span>}
       </header>
-      <ol className="wkdays" aria-label={tr('ui.day.week')}>
-        {weekOf(d).map(x => <li key={x} data-on={s.log[x] ? '' : undefined} aria-current={x === d ? 'date' : undefined}>
-          {wd[(x + 4) % 7]}<b aria-hidden="true">{s.log[x] ? '✓' : ''}</b>{s.log[x] && <span className="sr">{tr('ui.day.on')}</span>}
-        </li>)}
-      </ol>
       <div className="say home-coach">
         <CoachFace state="" label={tr('ui.coach.face')} />
-        <div className="bubble"><RouteLines state={s} more={said} /></div>
+        <p className="bubble">{said}</p>
       </div>
       {/* The coach's homework comes before today's lesson (spec 2026-12-27 login and coach). */}
       <HomeworkCards />
+      {/* Before the next stage, the test of the one just finished. */}
+      {exam && <ExamCard n={exam} />}
       {/* The class is done: its envelope is the next thing to do, so it comes first. */}
       {view.finished && <Envelope />}
       <section className="idea" aria-labelledby="idea-h">
@@ -107,13 +123,11 @@ export function Home() {
         {clue}
         {s.hw && hwCard}
         <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
-        {allLessons}
       </> : <>
         {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
         {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>
-          {view.now === 'game' && view.resume ? tr('ui.cls.resume') : tr('ui.cls.next', { step: name(view.now) })}
+          {view.now === 'game' && view.resume ? tr('ui.cls.resume') : doneN ? tr('ui.cls.next', { step: name(view.now) }) : tr('ui.cls.first')}
         </button>}
-        {allLessons}
         <ol className="cls-steps" aria-label={tr('ui.cls.steps')}>
           {view.steps.map((x, i) => {
             const st = x.done ? 'done' : x.kind === view.now ? 'now' : 'later';
@@ -136,6 +150,12 @@ export function Home() {
         <Envelope />
         {clue}
       </>}
+      {mine}
+      <ol className="wkdays" aria-label={tr('ui.day.week')}>
+        {weekOf(d).map(x => <li key={x} data-on={s.log[x] ? '' : undefined} aria-current={x === d ? 'date' : undefined}>
+          {wd[(x + 4) % 7]}<b aria-hidden="true">{s.log[x] ? '✓' : ''}</b>{s.log[x] && <span className="sr">{tr('ui.day.on')}</span>}
+        </li>)}
+      </ol>
     </Page>
   );
 }

@@ -52,7 +52,7 @@ export function useCoach() {
         if (!live()) return;
       }
     }
-    busy.current = false; setTouring(false);
+    busy.current = false; setTouring(false); setCaption('');
   };
 
   return { caption, touring, say, stop };

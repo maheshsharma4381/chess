@@ -35,6 +35,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: /^No, I can play/ }).click();
   await page.getByRole('button', { name: 'I know my level', exact: true }).click();
   await page.getByRole('button', { name: /I play well/ }).click();
   await page.getByRole('button', { name: 'Start the first lesson', exact: true }).click();
@@ -104,6 +105,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await expect(cancel).toHaveCount(0);
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
   await expect(cancel).toHaveCount(0);
+  await page.getByRole('button', { name: /^नहीं, मुझे खेलना आता है/ }).click();
   await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   await page.locator('.opts button').first().click();
   await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();

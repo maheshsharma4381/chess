@@ -4,7 +4,7 @@ import { fakeCloud, fakeVoice, noOverflow, onboard, state, watchErrors } from '.
 
 const SIGNUP = 'नया खाता बनाइए', LOGIN = 'लॉगिन करें';
 const tabs = (page: Page) => page.getByRole('group', { name: 'लॉगिन या नया खाता' });
-const ADULT = 'मैं 18+ हूँ।';
+const ADULT = 'मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।';
 
 async function open(page: Page, google = false) {
   await fakeVoice(page);
@@ -36,9 +36,12 @@ test('with a server, the Welcome leads with an account; a new account goes on to
   await expect(page.getByLabel('पासवर्ड दोबारा')).toHaveCount(0);
   await tabs(page).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'नया खाता बनाइए' })).toBeVisible();
-  await page.getByText('नियम और शर्तें').click();
+  await page.getByRole('button', { name: 'नियम और शर्तें', exact: true }).click();
   await expect(page.getByText(/बच्चे घर के किसी बड़े के खाते से खेल सकते हैं/)).toBeVisible();
   await noOverflow(page);
+  // Opening the terms does not tick the box; that stays the adult's own act.
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await page.getByRole('button', { name: 'पढ़ लिया, बंद कीजिए', exact: true }).click();
 
   // Step one is the email and the 18+ tick; the password comes after, and the email can still be changed.
   const next = page.getByRole('button', { name: 'आगे बढ़िए' });
@@ -70,8 +73,9 @@ test('with a server, the Welcome leads with an account; a new account goes on to
   await make.click();
 
   // A new account has no ready profile: the welcome goes on, not back to its first step.
-  await expect(page.getByText('पहले एक छोटा टेस्ट', { exact: false })).toBeVisible();
+  await expect(page.getByText('क्या आप शतरंज में बिल्कुल नए हैं?')).toBeVisible();
   await expect(page.getByRole('button', { name: SIGNUP })).toHaveCount(0);
+  await page.getByRole('button', { name: /^नहीं, मुझे खेलना आता है/ }).click();
   await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   await page.locator('.opts button').first().click();
   await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
@@ -89,7 +93,7 @@ test('"नया खाता बनाइए" opens the new-account tab; logged
   await page.getByLabel('पासवर्ड', { exact: true }).fill('goodpass1');
   await page.getByLabel('पासवर्ड दोबारा').fill('goodpass1');
   await page.getByRole('button', { name: 'खाता बनाइए' }).click();
-  await expect(page.getByText('पहले एक छोटा टेस्ट', { exact: false })).toBeVisible();
+  await expect(page.getByText('क्या आप शतरंज में बिल्कुल नए हैं?')).toBeVisible();
   await page.getByRole('button', { name: 'वापस', exact: true }).click();
   await expect(page.getByRole('button', { name: 'शुरू करें', exact: true })).toBeVisible();
   await expect(page.getByText('✓ लॉगिन: m•••@test.local')).toBeVisible();

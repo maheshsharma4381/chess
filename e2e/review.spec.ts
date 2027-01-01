@@ -70,6 +70,11 @@ const openReview = async (page: Page, i = 0) => { await openRow(page, 'पुर
 
 const caption = (page: Page) => page.locator('.coach .caption');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** From the report into the moves; the first one is on the board. */
+const begin = (page: Page) => button(page, 'रिव्यू शुरू करें').click();
+const KEY = 'सिर्फ़ खास पल';
+/** A figure of the report: the row's mark, then White's or Black's column. */
+const score = (page: Page, row: string, side: 0 | 1) => page.locator('.score tr', { has: page.getByRole('rowheader', { name: row, exact: true }) }).locator('td').nth(side);
 const LEAD = /कमज़ोर चाल देखें|पलड़ा|चाल अच्छी रही/;
 /** With every sentence the coach says, note what the review screen shows at that moment. */
 const watchSaid = (page: Page) => page.addInitScript(() => {
@@ -83,15 +88,21 @@ const watchSaid = (page: Page) => page.addInitScript(() => {
 });
 const log = (page: Page) => page.evaluate(() => (window as unknown as { log: { text: string; move: string; now: string }[] }).log);
 
-test('the coach goes through the key moments by itself, and can be skipped and heard again', async ({ page }) => {
+test('the report comes first; from it the coach goes through the key moments, which can be left', async ({ page }) => {
   const errs = watchErrors(page);
   await welcome(page);
   await watchSaid(page);
   await seed(page, [FOOL]);
   await openReview(page);
+  await expect(button(page, 'रिव्यू शुरू करें')).toBeInViewport();
+  await expect(moves(page)).toHaveCount(0);
+  // Nothing is said until the player asks for it.
+  await page.waitForTimeout(800);
+  expect(await log(page)).toEqual([]);
+  await button(page, KEY).click();
   await expect(button(page, 'छोड़ें')).toBeVisible();
   await expect.poll(async () => (await log(page)).filter(x => LEAD.test(x.text)).length, { timeout: 30_000 }).toBe(3);
-  await expect(button(page, 'कोच से सुनो')).toBeVisible({ timeout: 20_000 });
+  await expect(button(page, 'छोड़ें')).toHaveCount(0, { timeout: 20_000 });
 
   const all = await log(page), leads = all.filter(x => LEAD.test(x.text));
   // White's moments first, then Black's, each naming the side and with the board on that move.
@@ -99,7 +110,6 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   expect(leads[0]!.move).toContain('f3');
   expect(leads[1]!.move).toContain('g4');
   expect(leads[2]!.move).toContain('Qh4');
-  expect(leads[1]!.now).toContain('इस चाल से पहले');
   // A reason follows each lead-in, and nothing is longer than two sentences.
   for (const lead of leads) expect(all[all.indexOf(all.find(x => x.text === lead.text)!) + 1]!.text).not.toMatch(LEAD);
   expect(all.length).toBeGreaterThanOrEqual(6);
@@ -107,24 +117,23 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   await expect(caption(page)).not.toBeEmpty();
   await noOverflow(page);
 
-  // Again, and skip: no more speech, and the list is in view.
+  // Again, and skip: no more speech, and the reason for the move on the board stays up.
+  const again = async () => { await button(page, 'खेल का सार').click(); // the one way back at the last move
+    await button(page, KEY).click(); await expect(button(page, 'छोड़ें')).toBeVisible(); };
   const before = (await said(page)).length;
-  await button(page, 'कोच से सुनो').click();
+  await again();
   await expect.poll(async () => (await said(page)).length).toBeGreaterThan(before);
   await button(page, 'छोड़ें').click();
   const stopped = (await said(page)).length;
-  await expect(button(page, 'कोच से सुनो')).toBeVisible();
-  // The reason for the move on the board stays up.
   await expect(caption(page)).not.toBeEmpty();
-  await expect(page.locator('.movelist')).toBeInViewport();
   await page.waitForTimeout(2000);
   expect((await said(page)).length).toBe(stopped);
 
-  // Stepping by hand and leaving stop the coach too.
-  await button(page, 'कोच से सुनो').click();
+  // Stepping by hand and leaving end the run too.
+  await again();
   await button(page, 'शुरुआत').click();
-  await expect(button(page, 'कोच से सुनो')).toBeVisible();
-  await button(page, 'कोच से सुनो').click();
+  await expect(button(page, 'छोड़ें')).toHaveCount(0);
+  await again();
   await page.keyboard.press('Escape');
   await onTab(page, 'मैं');
   const left = (await said(page)).length;
@@ -133,34 +142,55 @@ test('the coach goes through the key moments by itself, and can be skipped and h
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
-test('every move is explained in words, read aloud on request, and played on', async ({ page }) => {
+test('every move is explained and read aloud, the better move is shown, and the line is played on', async ({ page }) => {
   await welcome(page);
   await seed(page, [FOOL]);
   await openReview(page);
-  await button(page, 'छोड़ें').click();
-  await button(page, 'शुरुआत').click();
-  await expect(button(page, 'सुनिए')).toHaveCount(0);
-  await expect(caption(page)).toBeEmpty();
-  // Stepping is enough: right or wrong, each move has its reason.
-  for (let i = 0; i < 4; i++) { await button(page, 'अगली चाल').click(); await expect(caption(page)).not.toBeEmpty(); }
+  await begin(page);
+  await expect(current(page)).toContainText('f3');
+  // Stepping is enough: right or wrong, each move has its reason, and the voice reads it.
+  for (let i = 0; i < 4; i++) {
+    if (i) await button(page, 'अगली चाल').click();
+    await expect(caption(page)).not.toBeEmpty();
+    const why = (await caption(page).textContent())!;
+    await expect.poll(async () => (await said(page)).join(' ')).toContain(why.split('।')[0]!);
+  }
+  // After the last move the same button leads back to the report.
+  await page.locator('.steps .main').click();
+  await expect(button(page, 'रिव्यू शुरू करें')).toBeVisible();
+  await begin(page);
 
+  // With the voice off, only the words change.
+  const voice = button(page, 'कोच की आवाज़');
+  await expect(voice).toHaveAttribute('aria-pressed', 'true');
+  await voice.click();
+  await expect(voice).toHaveAttribute('aria-pressed', 'false');
+  const before = (await said(page)).length;
   await moves(page).filter({ hasText: 'g4' }).click();
   await expect(caption(page)).toContainText('1 चाल में मात');
-  await expect(caption(page)).toContainText('बेहतर चाल थी प्यादा e3 पर');
-  const before = (await said(page)).length;
-  await button(page, 'सुनिए').click();
-  await expect.poll(async () => (await said(page)).length).toBeGreaterThan(before);
-  expect((await said(page)).at(-1)).toContain('मात');
+  await expect(caption(page)).toContainText('बेहतर चाल थी प्यादा e3 पर, उससे मात नहीं होती।');
+  await page.waitForTimeout(1000);
+  expect((await said(page)).length).toBe(before);
+
+  // The better move, on the position where it could be played, and back.
+  await on(page, 'g4', 'wp');
+  await button(page, 'बेहतर चाल').click();
+  await on(page, 'g2', 'wp');
+  await expect(page.locator('.review .now')).toContainText('बेहतर चाल: e3');
+  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(21, 128, 61)');
+  await button(page, 'चली हुई चाल').click();
+  await on(page, 'g4', 'wp');
+  await expect(page.locator('.review .mini svg line')).toHaveCount(0);
 
   // The mistake and its answer, on the board; then back to the move.
   await button(page, 'देखिए आगे क्या होता').click();
   await expect(page.locator('.review .now')).toContainText('इस चाल के बाद');
   await on(page, 'g4', 'wp');
   await on(page, 'h4', 'bq');
-  await expect(page.locator('.review .now')).toContainText('काला: क्वीन h4 पर');
+  await expect(caption(page)).toContainText('काला: क्वीन h4 पर');
   await noOverflow(page);
   await button(page, 'चाल पर वापस').click();
-  await on(page, 'g2', 'wp');
+  await on(page, 'd8', 'bq');
   await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
   // Stepping away ends it too.
   await button(page, 'देखिए आगे क्या होता').click();
@@ -168,21 +198,24 @@ test('every move is explained in words, read aloud on request, and played on', a
   await expect(current(page)).toContainText('Qh4');
   await expect(page.locator('.review .now')).not.toContainText('इस चाल के बाद');
   // A beginner is not shown the engine's line or number.
-  await expect(page.locator('.coach .expert')).toHaveCount(0);
+  await expect(page.locator('.review .expert')).toHaveCount(0);
 });
 
-test('the summary: accuracy for both players, phases with enough moves, and puzzles for the weakness', async ({ page }) => {
+test('the report: accuracy and marks for both players, phases with enough moves, and puzzles for the weakness', async ({ page }) => {
   await welcome(page);
   await seed(page, [FOOL, EVEN('even', null)]);
   await openReview(page);
   const player = (side: string) => page.locator('.summary section', { has: page.getByRole('heading', { name: side, exact: true }) });
-  await expect(player('सफ़ेद')).toContainText(/सटीकता \d+%/);
-  await expect(player('काला')).toContainText(/सटीकता 100%/);
+  await expect(score(page, 'सटीकता', 0)).toHaveText(/^\d+%$/);
+  await expect(score(page, 'सटीकता', 1)).toHaveText('100%');
+  await expect(score(page, 'बड़ी गलती', 0)).toHaveText('1');
+  await expect(score(page, 'बड़ी गलती', 1)).toHaveText('0');
   // Two moves of White's: no number for the opening.
   await expect(page.locator('.summary')).not.toContainText('ओपनिंग');
   await expect(player('सफ़ेद')).toContainText('सुधार कहाँ करें');
   await expect(player('सफ़ेद')).toContainText('मात तो नहीं आ रही');
-  await expect(player('काला')).not.toContainText('सुधार कहाँ करें');
+  // Black has nothing to add below the table.
+  await expect(player('काला')).toHaveCount(0);
   await noOverflow(page);
   await player('सफ़ेद').getByRole('button', { name: 'इसकी पहेलियाँ खेलो' }).click();
   await expect(page.locator('#board')).toBeVisible();
@@ -193,8 +226,7 @@ test('the summary: accuracy for both players, phases with enough moves, and puzz
   await expect(player('काला')).toContainText('ओपनिंग 100%');
   await expect(page.locator('.summary')).not.toContainText('सुधार कहाँ करें');
   // Nothing to show the child: no button to hear it.
-  await expect(button(page, 'कोच से सुनो')).toHaveCount(0);
-  await expect(button(page, 'छोड़ें')).toHaveCount(0);
+  await expect(button(page, KEY)).toHaveCount(0);
 });
 
 test('a good player also sees the best line and the evaluation, and a rise in accuracy', async ({ page }) => {
@@ -204,10 +236,13 @@ test('a good player also sees the best line and the evaluation, and a rise in ac
   await expect(page.locator('.summary')).toContainText(/पिछले गेम से \d+ ज़्यादा/);
   await page.keyboard.press('Escape');
   await openReview(page, 1);
-  await expect(page.locator('.summary')).not.toContainText('पिछले गेम');
+  await expect(page.locator('.report')).not.toContainText('पिछले गेम');
+  await begin(page);
   await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
-  await expect(page.locator('.coach .expert')).toContainText('आकलन: -2.0');
-  await expect(page.locator('.coach .expert')).toContainText('सबसे अच्छी लाइन: प्यादा e3 पर, क्वीन h4 पर');
+  // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
+  await button(page, 'अभी नहीं').click();
+  await expect(page.locator('.review .expert')).toContainText('आकलन: -2.0');
+  await expect(page.locator('.review .expert')).toContainText('सबसे अच्छी लाइन: प्यादा e3 पर, क्वीन h4 पर');
   await noOverflow(page);
 });
 
@@ -217,13 +252,15 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await seed(page, [TAKEN, FOOL]);
   await openReview(page);
   // The analysis of a coach game files the child's mistake in the mistake notebook.
-  await button(page, 'छोड़ें').click();
   // Two: 1.f3 and the taken-back 2.g4.
   await expect.poll(async () => (await state(page)).slips.length).toBe(2);
   /** The saved mistake of the position before 2.g4. */
   const g4Slip = async () => ((await state(page)).slips as { fen: string; box: number }[]).find(x => x.fen.split(' ')[5] === '2')!;
   expect((await g4Slip()).box).toBe(0);
+  await begin(page);
   await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
+  // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
+  await button(page, 'अभी नहीं').click();
   const tryIt = button(page, 'खुद कोशिश करो');
 
   // Giving up: leaving the board goes back to the review.
@@ -231,7 +268,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await piece(page, 'g2', 'wp');
   await page.keyboard.press('Escape');
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
-  await on(page, 'g2', 'wp');
+  await on(page, 'g4', 'wp');
   await on(page, 'f3', 'wp');
   await on(page, 'e5', 'bp');
 
@@ -245,21 +282,18 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   await move(page, 'e2', 'e3');
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4', { timeout: 20_000 });
   expect((await g4Slip()).box).toBe(1);
-  // Coming back does not start the moments over.
-  await expect(button(page, 'कोच से सुनो')).toBeVisible();
-  await expect(button(page, 'छोड़ें')).toHaveCount(0);
   // One press of the browser's back leaves the review: the try added no history entry.
   await page.goBack();
   await onTab(page, 'मैं');
-  // Going forward again is a fresh look: from the start, with the moments.
+  // Going forward again is a fresh look: the report.
   await page.goForward();
-  await button(page, 'छोड़ें').click();
+  await expect(button(page, 'रिव्यू शुरू करें')).toBeVisible();
   await page.locator('.backb').click();
   await onTab(page, 'मैं');
 
   // A friend game: the move can be tried, and nothing is added to the mistake notebook.
   await openReview(page, 1);
-  await button(page, 'छोड़ें').click();
+  await begin(page);
   await moves(page).filter({ hasText: 'Qh4' }).click();
   await expect(tryIt).toHaveCount(0);
   await moves(page).filter({ hasText: 'g4' }).click();
@@ -280,7 +314,7 @@ test('a try in a review opened from the result screen leaves the way back to it'
   await move(page, 'd8', 'h4');
   await button(page, 'गेम रिव्यू').click({ timeout: 10_000 });
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
-  await button(page, 'छोड़ें').click();
+  await begin(page);
   await moves(page).filter({ hasText: 'g4' }).click();
   await button(page, 'खुद कोशिश करो').click();
   await move(page, 'e2', 'e3');
@@ -289,13 +323,14 @@ test('a try in a review opened from the result screen leaves the way back to it'
   await expect(page.locator('h1')).toContainText('काले मोहरे जीत गए');
   // Opened again from there, it starts afresh.
   await button(page, 'गेम रिव्यू').click();
-  await expect(button(page, 'छोड़ें')).toBeVisible();
+  await expect(button(page, 'रिव्यू शुरू करें')).toBeVisible();
 });
 
 test('with no voice the words are captions and the moments still move on', async ({ page }) => {
   await welcome(page, 0, noVoice);
   await seed(page, [FOOL]);
   await openReview(page);
+  await button(page, KEY).click();
   await expect(caption(page)).toContainText('पलड़ा सफ़ेद के ख़िलाफ़');
   await expect(current(page)).toContainText('f3');
   await expect(caption(page)).toContainText('कमज़ोर चाल', { timeout: 25_000 });
@@ -335,42 +370,30 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   await expect(past).toContainText('दोस्त');
   await watchProgress(page);
   await past.click();
-  await expect(moves(page)).toHaveCount(4);
-  await expect(moves(page).nth(2)).toContainText('बड़ी गलती', { timeout: 30_000 });
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
-  // The coach now takes the board through the key moments; this test steps through by hand.
-  await button(page, 'छोड़ें').click();
+  await expect(score(page, 'बड़ी गलती', 0)).toHaveText('1');
+  await begin(page);
+  await expect(moves(page)).toHaveCount(4);
+  await expect(moves(page).nth(2)).toHaveAccessibleName('2. सफ़ेद g4, बड़ी गलती');
   await button(page, 'शुरुआत').click();
   expect((await progress(page)).length).toBeGreaterThan(0);
   for (const n of await progress(page)) expect(n).toBeGreaterThanOrEqual(kept);
-  for (let i = 0; i < 4; i++) await expect(moves(page).nth(i)).toContainText(/शानदार|अच्छी|ठीक|चूक|गलती/);
+  for (let i = 0; i < 4; i++) await expect(moves(page).nth(i)).toHaveAccessibleName(/शानदार|अच्छी|ठीक|चूक|गलती/);
   await noOverflow(page);
 
   // Keys and buttons move the board.
   await on(page, 'g2', 'wp');
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-  // A blunder is shown on the position before it, so both arrows start on their pieces.
+  // The board is after the move, with its mark on the square it went to.
   await expect(current(page)).toContainText('g4');
-  await on(page, 'g2', 'wp');
-  await expect(cell(page, 'g4').locator('i')).toHaveCount(0);
-  await on(page, 'f3', 'wp');
+  await on(page, 'g4', 'wp');
+  await expect(page.locator('.review .mini .pin')).toHaveText('??');
   await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
-  await expect(page.locator('.review .now')).toContainText('बेहतर चाल');
-  await expect(page.locator('.review .now')).toContainText('इस चाल से पहले');
-  await expect(page.getByRole('img', { name: /इस चाल से पहले/ })).toBeVisible();
-  const lines = page.locator('.review .mini svg line');
-  await expect(lines).toHaveCount(2);
-  await expect(lines.nth(0)).toHaveCSS('stroke', 'rgb(214, 58, 46)');
-  await expect(lines.nth(1)).toHaveCSS('stroke', 'rgb(21, 128, 61)');
-  // Each column of the move list is named for its side.
-  await expect(page.getByRole('columnheader', { name: 'सफ़ेद' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'काला' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '2. g4, बड़ी गलती' })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await on(page, 'g2', 'wp');
   await page.getByRole('button', { name: 'आखिरी चाल' }).click();
   await on(page, 'h4', 'bq');
-  // A great or good move has an amber arrow, the colour of its mark.
-  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(245, 184, 61)');
   await page.getByRole('button', { name: 'पिछली चाल' }).click();
   await on(page, 'd8', 'bq');
   await page.getByRole('button', { name: 'शुरुआत' }).click();
@@ -378,9 +401,7 @@ test('a friend game is reviewed: marks, stepping, graph, resume and back', async
   await page.getByRole('button', { name: 'अगली चाल' }).click();
   await expect(current(page)).toContainText('f3');
   await page.getByRole('button', { name: 'अगली चाल' }).click();
-  // A good move is shown on the position after it.
   await on(page, 'e5', 'bp');
-  await expect(page.locator('.review .now')).not.toContainText('इस चाल से पहले');
 
   // Tapping a move or the graph jumps there.
   await moves(page).nth(3).click();
@@ -422,15 +443,18 @@ test('a coach game shows where the coach stopped the child, and its accuracy in 
   await expect(past).toContainText('इस बार कोच जीता');
   await expect(past).not.toContainText('सटीकता');
   await past.click();
-  await expect(moves(page)).toHaveCount(3);
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
+  await begin(page);
+  await expect(moves(page)).toHaveCount(3);
   await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
+  // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
+  await button(page, 'अभी नहीं').click();
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
   await expect(page.locator('.review .now')).toContainText('बड़ी गलती');
-  // The first try is shown on the position before it, with its arrow and the better move's.
+  // The board shows the first try as if it had been played, and the better move on request.
+  await on(page, 'g4', 'wp');
+  await button(page, 'बेहतर चाल').click();
   await on(page, 'g2', 'wp');
-  await expect(cell(page, 'g4').locator('i')).toHaveCount(0);
-  await expect(page.locator('.review .mini svg line')).toHaveCount(2);
   await noOverflow(page);
   await page.getByRole('button', { name: 'पिछली चाल' }).click();
   await on(page, 'g2', 'wp');
@@ -448,12 +472,12 @@ test('an engine that fails gives a calm message, and trying again works', async 
   await openRow(page, 'पुराने गेम');
   await page.locator('.games button').click();
   await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया', { timeout: 40_000 });
-  await expect(moves(page)).toHaveCount(3);
+  await expect(button(page, 'रिव्यू शुरू करें')).toBeVisible();
   await page.context().unroute('**/engine/stockfish*');
   await page.getByRole('button', { name: 'दोबारा कोशिश कीजिए' }).click();
-  await expect(moves(page).nth(2)).toContainText(/शानदार|अच्छी|ठीक|चूक|गलती/, { timeout: 40_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 40_000 });
+  await expect(score(page, 'सटीकता', 0)).toHaveText(/^\d+%$/);
 });
 
 test('if the review screen cannot be loaded, a calm message leads home', async ({ page }) => {

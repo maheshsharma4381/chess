@@ -56,7 +56,7 @@ test('while email codes are off: a new account by email and password, then the s
   await page.getByLabel('ईमेल').fill('dad@test.local');
   const next = page.getByRole('button', { name: 'आगे बढ़िए' });
   await expect(next).toBeDisabled();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await next.click();
   await expect(page.getByText('पासवर्ड संभालकर रखिए। लॉगिन के बाद इसे "मेरा खाता" में बदल सकते हैं।')).toBeVisible();
   await page.getByLabel('पासवर्ड', { exact: true }).fill('short');
@@ -80,7 +80,7 @@ test('while email codes are off: a new account by email and password, then the s
 
   // The same email again as new says to log in; a wrong password says so; the right one logs in.
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
   await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
@@ -103,7 +103,7 @@ test('a server that wants the email confirmed first says where to look, and make
   await page.addInitScript(() => { localStorage.setItem('cloud-fake-noemail', '1'); localStorage.setItem('cloud-fake-confirm', '1'); });
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.getByRole('group', { name: 'लॉगिन या नया खाता' }).getByRole('button', { name: 'नया खाता', exact: true }).click();
   await page.getByLabel('ईमेल').fill('dad@test.local');
   await page.getByRole('button', { name: 'आगे बढ़िए' }).click();
@@ -128,10 +128,12 @@ test('log in with Google and by email code, log out, delete', async ({ page }) =
   await expect(googleBtn).toBeDisabled();
   await page.getByLabel('ईमेल').fill('mum@test.local');
   await expect(page.getByRole('button', { name: 'ईमेल पर कोड भेजें' })).toBeDisabled();
-  await page.getByText('नियम और शर्तें').click();
+  await page.getByRole('button', { name: 'नियम और शर्तें', exact: true }).click();
   await expect(page.getByText('आपकी आवाज़ कभी सेव नहीं होती।')).toBeVisible();
   await noOverflow(page);
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await page.getByRole('button', { name: 'पढ़ लिया, बंद कीजिए', exact: true }).click();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await googleBtn.click();
 
   await expect(page.getByRole('heading', { name: 'खाता', exact: true })).toBeVisible();
@@ -151,7 +153,7 @@ test('log in with Google and by email code, log out, delete', async ({ page }) =
 
   // The email code: a wrong one says so, the right one logs in.
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.getByLabel('ईमेल').fill('mum@test.local');
   await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
   await expect(page.getByText('mum@test.local पर 6 अंकों का कोड भेजा है।')).toBeVisible();
@@ -185,7 +187,7 @@ test('a new phone: logging in brings the progress back and drops the empty start
   await patch(a, 40);
   await tab(a, 'मैं').click();
   await a.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await a.getByLabel('मैं 18+ हूँ।').check();
+  await a.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await a.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(a.getByText(/^✓ ऑनलाइन सेव है/)).toBeVisible();
 
@@ -196,7 +198,7 @@ test('a new phone: logging in brings the progress back and drops the empty start
   await b.setViewportSize({ width: 360, height: 740 });
   await b.goto('/');
   await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await b.getByLabel('मैं 18+ हूँ।').check();
+  await b.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await state(b)).xp).toBe(40);
@@ -219,7 +221,7 @@ test('a phone opened the next day takes the newer progress from the other phone,
   await b.setViewportSize({ width: 360, height: 740 });
   await b.goto('/');
   await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await b.getByLabel('मैं 18+ हूँ।').check();
+  await b.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await state(b, 'chess-coach-2')).xp).toBe(40);
@@ -253,7 +255,7 @@ const G = 'u:google@test.local';
 
 async function google(page: Page) {
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).first().click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(page.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
 }
@@ -298,7 +300,7 @@ test('profiles are linked one by one, never to another account, and removed from
   await logoutKeep(page);
   await expect(page.getByText('पहले लॉगिन किया था? लॉगिन कीजिए, प्रोग्रेस वापस आएगी।')).toHaveCount(0);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.getByLabel('ईमेल').fill('b@test.local');
   await page.getByRole('button', { name: 'ईमेल पर कोड भेजें' }).click();
   await page.getByLabel('कोड').fill('123456');
@@ -326,7 +328,7 @@ test('profiles are linked one by one, never to another account, and removed from
   await fakeVoice(b);
   await b.goto('/');
   await b.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await b.getByLabel('मैं 18+ हूँ।').check();
+  await b.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await b.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(b.getByText('✓ लॉगिन हो गया। प्रोग्रेस ऑनलाइन सेव है।')).toBeVisible();
   expect((await profileList(b)).map(p => p.id)).toEqual([second]);
@@ -355,7 +357,7 @@ test('a login cut short by the internet: the error offers a retry, and the retry
   await fakeCloud(page);
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   // The internet drops between Google's answer and the saving.
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
@@ -374,7 +376,7 @@ test('a login cut short (the Android app closed during it) finishes the next tim
   await fakeCloud(page);
   await ready(page);
   await page.getByRole('button', { name: 'लॉगिन करें', exact: true }).click();
-  await page.getByLabel('मैं 18+ हूँ।').check();
+  await page.getByLabel('मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।').check();
   await page.evaluate(() => localStorage.setItem('cloud-fake-down', '1'));
   await page.getByRole('button', { name: 'Google से लॉगिन' }).click();
   await expect(page.getByRole('button', { name: 'फिर कोशिश कीजिए' })).toBeVisible();

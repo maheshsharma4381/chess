@@ -1,11 +1,14 @@
-// The game review: step through a finished game, with the engine's marks, the move list and the graph.
-// Opening it runs the analysis, which goes on from where an earlier visit stopped; then the coach goes through the
-// key moments, and the summary follows.
+// The game review (spec 2027-01-01): a report of the game first, then a walk through its moves with the coach.
+// Opening it runs the analysis, which goes on from where an earlier visit stopped.
+import { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gameById } from '../../core/games.ts';
-import { buildReview, winFor, type Mark, type ReviewMove } from '../../core/review.ts';
+import { buildReview, winFor } from '../../core/review.ts';
+import { SLIP_LOSS, toSan, uciMove } from '../../core/judge.ts';
+import { tell } from '../../core/why.ts';
+import { asksAt, replyTo, THOUGHTS } from '../../core/think.ts';
 import { analyseGame, inTurn, rebuildAt } from '../../play/analysis.ts';
-import { spokenMove } from '../../core/explain.ts';
+import { spokenMove, words } from '../../core/explain.ts';
 import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, type Arrow } from '../bits.tsx';
 import { MoveList } from '../review/MoveList.tsx';
@@ -13,31 +16,33 @@ import { EvalGraph } from '../review/EvalGraph.tsx';
 import { CoachPanel } from '../review/CoachPanel.tsx';
 import { Summary } from '../review/Summary.tsx';
 import { useCoach } from '../review/useCoach.ts';
-import { stepFrom, type View } from '../review/coach.ts';
+import { Report } from '../review/Report.tsx';
+import { counted, evalText, momentsOf, stepFrom, type View } from '../review/coach.ts';
 import { useAhead } from '../review/useAhead.ts';
 import { SYMBOLS } from '../review/marks.ts';
 
-const BAD: Mark[] = ['inaccuracy', 'mistake', 'blunder'];
 const squares = (uci: string): [string, string] => [uci.slice(0, 2), uci.slice(2, 4)];
-/**
- * The arrows for the move shown. `before` means the board is as it was before the move: the move played is red and
- * the better one, when it is another move, green. Otherwise the board is after the move.
- */
-function arrowsFor(m: { uci: string; mark: Mark | null }, better: ReviewMove['best'], before: boolean): Arrow[] {
-  if (!before) return m.mark === 'great' || m.mark === 'good' ? [[...squares(m.uci), 'var(--mark-great)']] : [];
-  return [[...squares(m.uci), 'var(--arrow-bad)'], ...(better ? [[...squares(better.uci), 'var(--arrow-better)'] satisfies Arrow] : [])];
-}
+/** The Welcome answers "I play often" and "I play well". */
+const KNOWS_THE_GAME = 2;
 
+const after = (fen: string, uci: string) => new Chess(fen).move(uciMove(uci)).after;
 const STEPS = { start: 'M18 6l-6 6 6 6M7 6v12', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6', end: 'M6 6l6 6-6 6M17 6v12' };
 
 export function Review() {
-  const { s, lang, tr, reviewId, engine, pin, reviewView, start } = useApp();
+  const { s, update, lang, tr, reviewId, engine, pin, reviewView, start } = useApp();
   const record = reviewId ? gameById(s, reviewId) : undefined;
   // Set on the way back from "try it yourself": the same position again, without the moments starting over.
   const [back] = useState(() => reviewView.current);
   // Read once: a later visit to this page starts afresh.
   useEffect(() => { reviewView.current = null; }, [reviewView]);
   const [view, setView] = useState<View>(back ?? { at: 0, attempt: false });
+  // Back from "try it yourself" to the move it came from; otherwise the report comes first.
+  const [walking, setWalking] = useState(!!back);
+  const [sound, setSound] = useState(true);
+  // The better move in place of the one played, for the move shown.
+  const [better, setBetter] = useState(false);
+  // Mistakes whose question "what were you thinking?" was put off, by half-move. Back from "try it yourself" it is not asked again.
+  const [later, setLater] = useState<number[]>(back ? [back.at - 1] : []);
   const coach = useCoach();
   // A line played on the board: any step to a move ends it.
   const ahead = useAhead(view);
@@ -46,13 +51,10 @@ export function Review() {
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   // The engine fills the record in place, so `built` is what says it changed: every few positions, see rebuildAt.
   // A failure also rebuilds, to show everything that was finished.
   const review = useMemo(() => record && buildReview(record), [record, built, failed]);
   const last = review?.moves.length ?? 0;
-  // Moving by hand takes the board back from the coach.
-  const go = (at: number) => { coach.stop(); setView({ at: Math.max(0, Math.min(last, at)), attempt: false }); };
 
   // The screen is loaded late, after App has looked for the heading to focus.
   useEffect(() => { const h = document.querySelector<HTMLElement>('#main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, []);
@@ -81,79 +83,134 @@ export function Review() {
       if (!d || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
       e.preventDefault();
       coach.stop();
+      setBetter(false); setWalking(true);
       setView(v => stepFrom(v, d, last));
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [last]);
 
+  const complete = !!review && review.done === review.total;
+  const moments = useMemo(() => complete ? momentsOf(record!, review, lang, tr) : [], [record, review, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const told = useMemo(() => record && review ? tell(record, review, view.at - 1, lang, view.attempt) : { lines: [], ahead: null }, [record, review, view, lang]);
+  const asks = useMemo(() => record && review ? asksAt(record, review) : [], [record, review]);
+
   if (!record || !review) return null;
 
   const move = review.moves[view.at - 1];
   const tried = view.attempt ? move?.attempt : undefined;
   const shown = tried ?? move;
-  // A move that lost something, and a first try, are shown where the better move could still be played.
-  const before = !!tried || !!shown?.mark && BAD.includes(shown.mark);
-  const line = ahead.now;
-  const fen = line?.fen ?? review.fens[before ? move!.ply : view.at]!;
+  // The mistake itself: where the coach took a move back, that first try.
+  const asked = !!move && asks.includes(move.ply) && !!move.attempt === view.attempt;
+  const thought = asked ? record.thoughts?.[move.ply] : undefined;
+  const asking = asked && !thought && !later.includes(move.ply) && !coach.touring;
+  const reply = thought && replyTo(review.fens[move!.ply]!, shown!.uci, thought);
+  // With an answer: what it was worth and the reason; the better move comes with its button. Never more than two sentences.
+  const why = asking ? tr('ui.think.q') : !reply ? told.lines.join(' ')
+    : better && told.lines[1] ? told.lines[1] : [tr('ui.think.re.' + reply.id, words(reply.vars, lang)), told.lines[0]].join(' ');
   const number = move && `${review.fens[move.ply]!.split(' ')[5]}${move.color === 'w' ? '.' : '…'}`;
-  const best = before && move!.best && move!.best.uci !== shown!.uci ? move!.best : null;
+  const slip = !!shown?.mark && ['inaccuracy', 'mistake', 'blunder'].includes(shown.mark);
+  const best = slip && move!.best && move!.best.uci !== shown!.uci ? move!.best : null;
+  const line = ahead.now, hide = asking && !line, showBest = better && !line ? best : null;
+  // The board after the move shown; for the better move, the position where it could still be played.
+  const index = tried || showBest ? move!.ply : view.at;
+  const fen = line?.fen ?? (tried && !showBest ? after(review.fens[move!.ply]!, tried.uci) : review.fens[index]!);
+  const arrows: Arrow[] = line ? [[...squares(line.uci), line.bad ? 'var(--arrow-bad)' : 'var(--arrow-better)']]
+    : showBest ? [[...squares(showBest.uci), 'var(--arrow-better)']] : [];
+  const mark = shown?.mark, name = mark && tr('review.marks.' + mark);
   const aheadTitle = line && tr(line.bad ? 'review.aheadBad' : 'review.aheadBetter');
   const aheadText = line && tr('review.aheadStep', { side: tr(line.color === 'w' ? 'review.white' : 'review.black'), move: spokenMove(line.san, lang) });
   const label = line ? `${aheadTitle}, ${aheadText}` : !move ? tr('review.startPos')
-    : [`${number} ${shown!.san}`, shown!.mark && tr('review.marks.' + shown!.mark), best && tr('review.better', { san: best.san }), before && tr('review.before')].filter(Boolean).join(', ');
+    : showBest ? tr('review.better', { san: showBest.san }) : [`${number} ${shown!.san}`, name].filter(Boolean).join(', ');
+  // Only a mistake or a blunder, by a player under review.
+  const canTry = complete && !!move && !!review.players[move.color] && (counted(review, move.ply).loss ?? 0) >= SLIP_LOSS;
+  const white = winFor('w', review.fens[index]!, record.evals?.[index]), top = s.start >= KNOWS_THE_GAME ? record.evals?.[index]?.[0] : undefined;
+  const bestLine = top ? toSan(review.fens[index]!, top.pv).map(san => spokenMove(san, lang)) : [];
 
-  // On a phone the list and graph are below the board: bring it back into view.
-  const show = (v: View) => { setView(v); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
-  const jump = (at: number, attempt = false) => { coach.stop(); show({ at, attempt }); };
-  const tryIt = (fen: string) => {
+  // On a phone the strip and graph are below the board: bring the coach and the board back into view.
+  const show = (v: View) => { setBetter(false); setWalking(true); setView(v); boardRef.current?.scrollIntoView({ block: 'nearest' }); };
+  const jump = (at: number, attempt = false) => { coach.stop(); show({ at: Math.max(0, Math.min(last, at)), attempt }); };
+  const report = () => { coach.stop(); ahead.stop(); setWalking(false); scrollTo(0, 0); };
+  const listen = () => void coach.say(moments.map(m => ({ lines: m.lines, show: () => show(m.view) })), true);
+  const tryIt = () => {
     // Stopped before the board starts, so that its words are not cut off as this screen goes.
     coach.stop();
     reviewView.current = view;
-    start({ mode: 'fix', fen, reviewId: record.id });
+    start({ mode: 'fix', fen: review.fens[move!.ply]!, reviewId: record.id });
   };
-  const step = (name: keyof typeof STEPS, to: number, off: boolean) => (
+  const next = stepFrom(view, 1, last).at;
+  // A key mistake the coach took back is part of the walk: the first try, then the move played.
+  const nextTry = !view.attempt && next > view.at && asks.includes(next - 1) && !!review.moves[next - 1]!.attempt;
+  const answer = (x: typeof THOUGHTS[number]) => { coach.stop(); update(() => { (record.thoughts ??= {})[move!.ply] = x; }); };
+  const end = view.at === last && !view.attempt;
+  const step = (id: keyof typeof STEPS, to: number, off: boolean) => (
     // aria-disabled, not disabled: the button keeps keyboard focus at either end.
-    <button aria-label={tr('review.' + name)} aria-disabled={off} onClick={() => go(to)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STEPS[name]} /></svg>
+    <button aria-label={tr('review.' + id)} aria-disabled={off} onClick={() => jump(to)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STEPS[id]} /></svg>
     </button>
   );
+  const graph = <EvalGraph wins={review.fens.map((f, i) => winFor('w', f, record.evals?.[i]))} at={view.at} onPick={at => jump(at)} />;
+  const status = failed ? <><p role="alert">{tr('review.failed')}</p><div className="row"><button className="main" onClick={() => setTries(tries + 1)}>{tr('review.retry')}</button></div></>
+    : !complete && <p className="analysing" role="status">{tr('review.analysing', { done: Math.max(progress, review.done), total: review.total })}</p>;
 
-  return (
+  if (!walking) return (
     <Page here="review">
       <h1>{tr('ui.review')}</h1>
-      {failed ? <><p role="alert">{tr('review.failed')}</p><div className="row"><button className="main" onClick={() => setTries(tries + 1)}>{tr('review.retry')}</button></div></>
-        : review.done < review.total && <p className="analysing" role="status">{tr('review.analysing', { done: Math.max(progress, review.done), total: review.total })}</p>}
-      <div className="review">
-        <div>
-          <div ref={boardRef}><MiniBoard fen={fen} side={record.side ?? 'w'} arrows={line ? [[...squares(line.uci), line.bad ? 'var(--arrow-bad)' : 'var(--arrow-better)']] : shown ? arrowsFor(shown, best, before) : []} label={label} /></div>
-          <div className="steps" role="group" aria-label={tr('review.controls')}>
-            {step('start', 0, view.at === 0)}
-            {step('prev', stepFrom(view, -1, last).at, view.at === 0)}
-            {step('next', stepFrom(view, 1, last).at, view.at === last && !view.attempt)}
-            {step('end', last, view.at === last)}
-          </div>
-          <div className="now" aria-live="polite">
-            {line ? <><strong>{aheadTitle}</strong><p>{aheadText}</p></> : !move ? <p>{tr('review.startPos')}</p> : <>
-              {tried && <p>{tr('review.stopped')}</p>}
-              <strong data-mark={shown!.mark ?? undefined}>
-                <span>{number} {tried ? tr('review.first', { san: tried.san }) : move.san}</span>
-                {shown!.mark && <><span className="mark" aria-hidden="true">{SYMBOLS[shown!.mark]}</span><span>{tr('review.marks.' + shown!.mark)}</span></>}
-              </strong>
-              {best && <p>{tr('review.better', { san: best.san })}</p>}
-              {before && <p>{tr('review.before')}</p>}
-            </>}
-          </div>
-          <CoachPanel record={record} review={review} view={view} coach={coach} index={before ? move!.ply : view.at} autoplay={!back}
-            onShow={show} onTry={tryIt} playing={!!line}
-            onAhead={next => { if (next) { ahead.play(next); boardRef.current?.scrollIntoView({ block: 'nearest' }); } else ahead.stop(); }} onSkip={() => listRef.current?.scrollIntoView({ block: 'nearest' })} />
+      {status}
+      <Report record={record} review={review} graph={graph} onBegin={() => { scrollTo(0, 0); jump(1); }} onMoments={moments.length ? listen : undefined}>
+        {complete && <Summary record={record} review={review} onLeave={coach.stop} />}
+      </Report>
+    </Page>
+  );
+  return (
+    <Page here="review">
+      <h1 className="sr">{tr('ui.review')}</h1>
+      {status}
+      <div className={hide ? 'review asking' : 'review'}>
+        <CoachPanel coach={coach} why={line ? aheadText! : why} view={view} sound={sound} onSound={setSound}>
+          {line ? <strong>{aheadTitle}</strong> : !move ? <p>{tr('review.startPos')}</p> : <>
+            {tried && <p>{tr('review.stopped')}</p>}
+            <strong data-mark={mark ?? undefined}>
+              {mark && <span className="mark" aria-hidden="true">{SYMBOLS[mark]}</span>}
+              <span>{number} {tried ? tr('review.first', { san: tried.san }) : move.san}</span>
+              {name && <span className="mk-name">{name}</span>}
+            </strong>
+            {thought && <p>{tr('ui.think.you', { a: tr('ui.think.opts.' + thought) })}</p>}
+            {showBest && <p>{tr('review.better', { san: showBest.san })}</p>}
+          </>}
+        </CoachPanel>
+        <div className="rv-board" ref={boardRef}>
+          <div className="evalbar" data-side={record.side ?? 'w'} aria-hidden="true"><b style={{ height: `${white ?? 50}%` }} /></div>
+          <MiniBoard fen={fen} side={record.side ?? 'w'} arrows={arrows} label={label} lit={line || showBest || !shown ? [] : squares(shown.uci)}
+            badge={!line && !showBest && shown && mark ? { sq: shown.uci.slice(2, 4), mark, text: SYMBOLS[mark] } : undefined} />
         </div>
-        <div ref={listRef}>
-          <EvalGraph wins={review.fens.map((f, i) => winFor('w', f, record.evals?.[i]))} at={view.at} onPick={at => jump(at)} />
+        {/* Right below the board, so that every answer is on a phone's screen with it. */}
+        {hide && <div className="think" role="group" aria-label={tr('ui.think.q')}>
+          {THOUGHTS.map(x => <button key={x} onClick={() => answer(x)}>{tr('ui.think.opts.' + x)}</button>)}
+          <button className="link" onClick={() => { coach.stop(); setLater([...later, move!.ply]); }}>{tr('ui.think.skip')}</button>
+        </div>}
+        <div className="steps" role="group" aria-label={tr('review.controls')}>
+          {step('start', 0, view.at === 0)}
+          {step('prev', stepFrom(view, -1, last).at, view.at === 0)}
+          <button className="main" onClick={() => (end ? report() : jump(next, nextTry))}>{tr(end ? 'review.toReport' : 'review.next')}</button>
+          {step('end', last, end)}
+        </div>
+        <div className="row rv-do">
+          {best && !line && !hide && <button aria-pressed={better} onClick={() => setBetter(!better)}>{tr(better ? 'review.hideBetter' : 'review.showBetter')}</button>}
+          {line ? <button onClick={ahead.stop}>{tr('review.aheadBack')}</button>
+            : told.ahead && !hide && <button onClick={() => { coach.stop(); setBetter(false); ahead.play(told.ahead!); }}>{tr('review.ahead')}</button>}
+          {canTry && !line && !hide && <button onClick={tryIt}>{tr('review.try')}</button>}
+        </div>
+        <div className="rv-more">
           <MoveList review={review} at={view.at} onMove={ply => jump(ply + 1)} onAttempt={ply => jump(ply + 1, true)} />
+          {graph}
+          {top && !hide && <div className="expert">
+            <p>{tr('review.eval', { v: evalText(top, review.fens[index]!, tr) })}</p>
+            {!!bestLine.length && <p>{tr('review.line', { moves: bestLine.join(', ') })}</p>}
+          </div>}
+          {!end && <button className="link" onClick={report}>{tr('review.toReport')}</button>}
         </div>
       </div>
-      {review.done === review.total && <Summary record={record} review={review} onLeave={coach.stop} />}
     </Page>
   );
 }

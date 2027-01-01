@@ -121,9 +121,9 @@ export function homeworkFor(id: string): Homework {
  */
 export function linePositions(L: Lesson): Puzzle[] {
   if (!isLine(L)) return [];
-  const line = L.line!, g = new Chess(), fens: string[] = [], lans: string[] = [];
+  const line = L.line!, g = new Chess(L.fen), fens: string[] = [], lans: string[] = [];
   for (const san of line) { fens.push(g.fen()); lans.push(g.move(san).lan); }
-  const mine = line.map((_, i) => i).filter(i => i >= 1 && (i % 2 === 0) === (L.side === 'w'));
+  const first = new Chess(L.fen).turn() === L.side ? 0 : 1, mine = line.map((_, i) => i).filter(i => i >= 1 && i % 2 === first);
   const all = mine.map(i => ({ id: `line:${L.id}:${i}`, fen: fens[i - 1]!, moves: [lans[i - 1]!, lans[i]!], rating: 0, theme: 'line' }));
   if (all.length <= ASK_N) return all;
   return Array.from({ length: ASK_N }, (_, k) => all[Math.round(k * (all.length - 1) / (ASK_N - 1))]!);
@@ -154,6 +154,8 @@ export function gameStartFen(theme: Theme | null, L: Lesson, puzzle: Puzzle | nu
     g.move(uciMove(puzzle.moves[0]!));
     return { fen: g.fen(), side: g.turn() };
   }
+  // A lesson that starts from a position is played out from there: its line may end in mate.
+  if (isLine(L) && L.fen) return { fen: L.fen, side: L.side };
   if (isLine(L)) {
     const g = new Chess();
     for (const m of L.line!) g.move(m);

@@ -9,19 +9,26 @@ export const START_FEN = START;
 export type Arrow = [from: string, to: string, colour: string];
 
 /** A small board, only for looking at (home, results, openings). */
-export function MiniBoard({ fen = START, side = 'w', arrows = [], label }: { fen?: string; side?: 'w' | 'b'; arrows?: Arrow[]; label?: string }) {
+export function MiniBoard({ fen = START, side = 'w', arrows = [], label, lit = [], badge }: {
+  fen?: string; side?: 'w' | 'b'; arrows?: Arrow[]; label?: string;
+  /** Squares to light up, and a mark to pin on the corner of one. */
+  lit?: string[]; badge?: { sq: string; mark: string; text: string };
+}) {
   const cells = [...(fen.split(' ')[0] ?? '').replace(/\//g, '').replace(/\d/g, d => ' '.repeat(Number(d)))];
   if (side === 'b') cells.reverse();
   const at = (s: string): [number, number] => {
     const x = s.charCodeAt(0) - 97, y = 8 - Number(s[1]);
     return side === 'w' ? [x + 0.5, y + 0.5] : [7.5 - x, 7.5 - y];
   };
+  const on = new Set(lit.map(s => { const [x, y] = at(s); return Math.floor(y) * 8 + Math.floor(x); }));
+  const pin = badge && at(badge.sq);
   return (
     <div className="mini" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {cells.map((p, i) => (
-        <b key={i} className={(i + (i >> 3)) % 2 ? 'd' : ''}>{p !== ' ' && <i className={(p < 'a' ? 'w' : 'b') + p.toLowerCase()} />}</b>
+        <b key={i} className={((i + (i >> 3)) % 2 ? 'd' : '') + (on.has(i) ? ' lit' : '')}>{p !== ' ' && <i className={(p < 'a' ? 'w' : 'b') + p.toLowerCase()} />}</b>
       ))}
       <svg viewBox="0 0 8 8">{arrows.map(([f, t, c], k) => <ArrowShape key={k} from={at(f)} to={at(t)} colour={c} />)}</svg>
+      {badge && pin && <span className="pin" data-mark={badge.mark} style={{ left: `min(calc(${(pin[0] + 0.5) * 12.5}% - 17px), calc(100% - 27px))`, top: `max(1px, calc(${(pin[1] - 0.5) * 12.5}% - 9px))` }}><span className="mark">{badge.text}</span></span>}
     </div>
   );
 }
