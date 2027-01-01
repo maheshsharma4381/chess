@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { famousPuzzle } from '../../core/gift.ts';
+import { words } from '../../core/explain.ts';
 import { uciMove } from '../../core/judge.ts';
 import { LESSONS } from '../../core/lessons.ts';
 import { due } from '../../core/srs.ts';
@@ -185,6 +186,14 @@ export function ResultScreen() {
   }
   // One of the first games: on to the next, or to the plan. The review can wait.
   if (r.kind === 'game' && !r.id && !r.ladder && checking(s)) {
+    // The coach was silent in the game, so it says one useful thing now.
+    const w = r.worst, move = (sq: [string, string]) => { try { return new Chess(w!.fen).move({ from: sq[0], to: sq[1], promotion: 'q' }).san; } catch { return sq.join('-'); } };
+    body = <>{body}<section className="lbox first-tip" data-tip>
+      <h2>{tr('ui.check.tip')}</h2>
+      {w ? <><p>{tr('ui.check.tipMove', { n: w.move, san: move(w.played) })} {w.fact && tr('review.side.' + w.fact.id, words(w.fact.vars, lang))}</p>
+        <p>{tr('ui.check.tipBest', { san: move(w.best) })}</p></> : <p>{tr('ui.check.tipNone')}</p>}
+    </section></>;
+    if (w) board = <MiniBoard fen={w.fen} side={r.side} arrows={[[...w.played, 'var(--coral)'], [...w.best, 'var(--teal)']]} />;
     const n = s.check!.games.length;
     row = <div className="row">
       {n < CHECK_N ? <button className="main" onClick={() => start({ mode: 'free' })}>{tr('ui.check.play', { n: n + 1 })}</button>
@@ -196,7 +205,7 @@ export function ResultScreen() {
   // After a step of today's class: on to the next step, or back to the class. A kept game's review stays first.
   if (r.cls) {
     const next = cls.view.now;
-    const label = next === 'game' && cls.view.resume ? tr('ui.cls.resume') : next && tr('ui.cls.next', { step: tr('ui.cls.step.' + next) });
+    const label = next === 'game' && cls.view.resume ? tr('ui.cls.resume') : next && tr('ui.cls.next', { step: cls.stepName(next) });
     row = <div className="row">
       {review}
       {next && <button className={main} onClick={() => void cls.run(next)} aria-busy={cls.busy === next} disabled={!!cls.busy}>{label}</button>}

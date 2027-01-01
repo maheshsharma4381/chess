@@ -40,7 +40,8 @@ test('someone who can play plays three games, and the plan comes from them', asy
   await noOverflow(page);
   await button(page, 'पहला गेम शुरू करें').click();
   await piece(page, 'e2', 'wp');
-  // The coach does not help in these games.
+  // The coach does not help in these games, and says so.
+  await expect(page.getByText('इस गेम में मैं चुप रहूँगा')).toBeVisible();
   await expect(page.locator('#tools').getByRole('button', { name: 'इशारा', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
@@ -55,6 +56,7 @@ test('someone who can play plays three games, and the plan comes from them', asy
   await button(page, 'अपना खेल जारी रखें').click();
   await move(page, 'h5', 'f7');
   await expect(button(page, 'गेम 2 खेलिए')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-tip]')).toContainText('कोई बड़ी चूक नहीं हुई');
   expect(await state(page)).toMatchObject({ level: 2, check: { games: [{ opp: 1, score: 1 }] } });
   await tab(page, 'आज').click();
   await expect(page.locator('.ck-games li').first()).toContainText('जीत');
@@ -91,4 +93,22 @@ test('before the first game the answer can be changed', async ({ page }) => {
   await page.keyboard.press('Escape');
   await button(page, 'जवाब बदलिए').click();
   await expect(page.locator('h1')).toHaveText('क्या आप शतरंज में बिल्कुल नए हैं?');
+});
+
+test('after a first game with a big slip the coach says one useful thing', async ({ page }) => {
+  const errs = watchErrors(page);
+  await open(page);
+  await button(page, /^नहीं, मुझे खेलना आता है/).click();
+  await button(page, 'पहला गेम शुरू करें').click();
+  await piece(page, 'e2', 'wp');
+  await page.keyboard.press('Escape');
+  // A slip earlier in the game is remembered after leaving it, and told even when the game is won.
+  await patch(page, { game: { pgn: '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6', side: 'w', noHelp: true, worst: { fen: 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', played: ['g2', 'g4'], best: ['e2', 'e4'], move: 2, loss: 50, fact: { id: 'allowsMate', priority: 1, vars: { n: 1 } } } } });
+  await button(page, 'अपना खेल जारी रखें').click();
+  await move(page, 'h5', 'f7');
+  await expect(page.locator('[data-tip]')).toContainText('चाल 2, g4: इस चाल के बाद 1 चाल में मात हो सकती है।', { timeout: 20_000 });
+  await expect(page.locator('[data-tip]')).toContainText('इससे बेहतर चाल e4 थी।');
+  await expect(page.locator('#main button.main')).toHaveCount(1);
+  await noOverflow(page);
+  expect(errs).toEqual([]);
 });

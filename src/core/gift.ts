@@ -2,9 +2,10 @@
 // Every envelope holds something to play. It is earned by finishing the class, never bought, never drawn by luck, and it waits until opened.
 import { Chess } from 'chess.js';
 import type { AppState, PuzzleStats } from './types.ts';
-import type { Puzzle } from '../play/session.ts';
+import type { Options, Puzzle } from '../play/session.ts';
 import FAMOUS_GAMES from '../content/famous.json' with { type: 'json' };
 import { LESSONS, LESSON_THEME } from './lessons.ts';
+import { LEVELS } from './levels.ts';
 import { today } from './srs.ts';
 import { gameOpen, starKey, starOpen } from './fun/progress.ts';
 import { STAR_LEVELS, type Hero } from './fun/stars.ts';
@@ -22,6 +23,18 @@ export function famousPuzzle(id: string): Puzzle {
 
 /** The star-hunt piece after a piece's own lesson; the king has no star hunt, so the queen just learnt comes back. */
 const HERO: Record<string, Hero> = { rook: 'r', bishop: 'b', knight: 'n', queen: 'q', king: 'q' };
+
+/** A whole game needs every piece, check and mate. */
+const BEFORE_GAME = [...LEVELS[0]!, 'check', 'checkmate'];
+
+/**
+ * The class's game for a beginner who does not know every piece, check and mate yet: a small one with the piece just learnt,
+ * in the envelope's words ('stars:r'). Null once a whole game makes sense.
+ */
+export function smallGame(s: AppState, lesson: string): string | null {
+  if (s.start > 0 || BEFORE_GAME.every(id => s.done[id] || (id === 'checkmate' && lesson === id))) return null;
+  return HERO[lesson] ? 'stars:' + HERO[lesson] : lesson === 'pawn' ? 'pawns' : lesson === 'check' ? 'king' : 'stars:r';
+}
 
 /** What the envelope after a class about `lesson` holds: 'famous:<id>', 'challenge:<theme>', 'stars:<piece>', 'pawns', 'king' or 'capture'. */
 export function giftFor(s: AppState, lesson: string): string {
@@ -62,6 +75,15 @@ export const giftShown = (s: AppState, d: number): boolean => !!s.gift && (!s.gi
 export function starTarget(s: AppState, piece: Hero): number {
   for (let n = 1; n <= STAR_LEVELS; n++) if (starOpen(s, piece, n) && !s.fun?.stars[starKey(piece, n)]) return n;
   return STAR_LEVELS;
+}
+
+/** The game on the board for 'stars:<piece>', 'pawns' or 'king'; undefined for anything else. */
+export function miniOf(s: AppState, id: string): Options['mini'] {
+  const [kind, x] = id.split(':');
+  if (kind === 'stars') return { game: 'stars', piece: x as Hero, n: starTarget(s, x as Hero) };
+  if (kind === 'pawns') return { game: 'pawns', level: Math.min(3, (s.fun?.pawns ?? 0) + 1) as 1 | 2 | 3 };
+  if (kind === 'king') return { game: 'king', seed: Math.floor(Math.random() * 1e9) };
+  return undefined;
 }
 
 /** The coach's challenge: an unseen puzzle a little above the learner's rating, or the one nearest to that. */

@@ -10,13 +10,17 @@ const slip = (due: number) => ({ fen: '8/8/8/8/8/8/8/8 w - - 0 1', played: ['a1'
 describe('coachLine', () => {
   // A fork class: learn, ask, practice, game, wrap (no warm-up: nothing is due).
   const forkClass = (done: StepKind[] = []): [AppState, ClassView] => {
-    const s = fresh(); s.cls = { id: 'fork', d: D, done };
+    const s = fresh(); s.start = 2; s.cls = { id: 'fork', d: D, done };
     return [s, classFor(s, D)];
   };
 
   test('coach line counts the class minutes left', () => {
+    const [s, v] = forkClass();
+    expect(coachLine(s, D, null, v)).toEqual({ key: 'ready', m: 4 + 5 + 5 + 8 + 2 });
+  });
+  test('after the lesson the line says what comes now, not the same lesson again', () => {
     const [s, v] = forkClass(['learn']);
-    expect(coachLine(s, D, null, v)).toEqual({ key: 'ready', m: 5 + 5 + 8 + 2 });
+    expect(coachLine(s, D, null, v)).toEqual({ key: 'next', now: 'ask' });
   });
 
   test('due mistakes make the line', () => {

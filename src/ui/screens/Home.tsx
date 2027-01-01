@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { StepKind } from '../../core/types.ts';
 import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
 import { levelOf } from '../../core/levels.ts';
-import { ASK_N, PRACTICE_N, linePositions, tomorrow } from '../../core/klass.ts';
+import { ASK_N, PRACTICE_N, linePositions, nextClass, tomorrow } from '../../core/klass.ts';
 import { weekOf } from '../../core/gift.ts';
 import { raw } from '../../content/i18n/index.ts';
 import { due, streak, today } from '../../core/srs.ts';
@@ -19,7 +19,7 @@ import { RouteLines } from '../RouteLines.tsx';
 import { examDue } from '../../core/exam.ts';
 import { ExamCard } from '../ExamCard.tsx';
 import { LevelTrack } from '../LevelTrack.tsx';
-import { Envelope, Sealed } from '../Envelope.tsx';
+import { Envelope, Sealed, giftText } from '../Envelope.tsx';
 import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
 /** Until the coach knows the learner's level, Home is about finding it. */
@@ -29,8 +29,8 @@ export function Home() {
 }
 
 function Today() {
-  const { s, lang, tr, me, start, go } = useApp();
-  const { view, run, homework, busy, note } = useClass();
+  const { s, lang, tr, me, start, go, update } = useApp();
+  const { view, run, homework, busy, note, stepName: name } = useClass();
   const d = today(), k = streak(s);
   // Building the last game's review is not free: do it again only when that game or its analysis changes.
   const g = s.games[0];
@@ -38,14 +38,14 @@ function Today() {
 
   const title = LESSONS[view.id]!.text[lang].title;
   const idea = tr('ideas.' + view.id);
-  const name = (x: StepKind) => tr('ui.cls.step.' + x);
   const sub = (x: StepKind) =>
     x === 'warm' ? tr('ui.cls.sub.warm', { n: Math.min(3, due(s, d).length) || 1 })
     : x === 'learn' ? tr('ui.cls.sub.learn', { title })
     : x === 'ask' ? tr('ui.cls.sub.ask', { n: view.line ? linePositions(lesson(view.id)).length : ASK_N })
     : x === 'practice' ? tr('ui.cls.sub.practice', { theme: tr('ui.pzThemes.' + view.theme), n: PRACTICE_N })
+    : x === 'game' && view.small ? giftText(view.small, tr).line
     : x === 'game' ? tr(view.resume ? 'ui.cls.sub.resume' : 'ui.cls.sub.game')
-    : tr('ui.cls.sub.wrap');
+    : tr(view.small ? 'ui.cls.sub.wrapSmall' : 'ui.cls.sub.wrap');
   const left = view.steps.filter(x => !x.done).reduce((a, x) => a + x.minutes, 0);
   const doneN = view.steps.filter(x => x.done).length;
   const more = () => start(s.game ? { mode: 'free', resume: s.game } : { mode: 'free' });
@@ -53,7 +53,8 @@ function Today() {
   const L = coachLine(s, d, weak, view);
   const said = L.key === 'weak' || L.key === 'weakPractice' ? tr('ui.coachLine.' + L.key, { text: tr('review.weak.' + L.weak) })
     : L.key === 'due' ? tr('ui.coachLine.due', { n: L.n })
-    : L.key === 'done' ? tr('ui.coachLine.done')
+    : L.key === 'done' ? tr(view.small ? 'ui.coachLine.doneSmall' : 'ui.coachLine.done')
+    : L.key === 'next' ? tr('ui.coachLine.next', { title, step: name(L.now) })
     : tr('ui.coachLine.ready', { title, n: levelOf(view.id), stage: tr(`ui.path6.${levelOf(view.id)}.t`) });
   const learnt = LESSON_IDS.filter(id => s.done[id]).length;
   const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
@@ -66,6 +67,7 @@ function Today() {
 
   const exam = examDue(s);
   const nextId = tomorrow(s, view, d), wd = raw<string[]>(lang, 'ui.wd');
+  const onward = () => { let id = ''; update(x => { id = nextClass(x, d); }); start({ mode: 'learn', id, cls: 'learn' }); };
   const clue = nextId && <section className="clue" aria-labelledby="clue-h">
     <h2 id="clue-h">{tr('ui.day.clue')}</h2>
     <p>{tr('clues.' + nextId)}</p>
@@ -118,11 +120,12 @@ function Today() {
       {view.finished ? <>
         <section className="class-done">
           <span className="pmark" aria-hidden="true">✓</span>
-          <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr('ui.cls.doneSub', { title })}</p></div>
+          <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr(view.small ? 'ui.cls.doneSmall' : 'ui.cls.doneSub', { title })}</p></div>
         </section>
-        {clue}
+        {/* Someone still learning the pieces goes on to the next one when they like; a whole game would be too early. */}
+        {view.small && nextId ? <button className="main wide" onClick={onward}>{tr('ui.cls.nextLesson', { title: LESSONS[nextId]!.text[lang].title })}</button> : clue}
         {s.hw && hwCard}
-        <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>
+        {!view.small && <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>}
       </> : <>
         {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
         {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>

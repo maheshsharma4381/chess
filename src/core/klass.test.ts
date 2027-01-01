@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { fresh, nextLesson, addSlip } from './srs.ts';
 import { LESSON_IDS, lesson } from './lessons.ts';
 import { uciMove } from './judge.ts';
-import { classFor, markStep, markFromResult, homeworkFor, linePositions, askPositions, gameStartFen, LESSON_THEME, STEP_MIN } from './klass.ts';
+import { classFor, markStep, nextClass, markFromResult, homeworkFor, linePositions, askPositions, gameStartFen, LESSON_THEME, STEP_MIN } from './klass.ts';
 import type { AppState } from './types.ts';
 import type { Puzzle, Result } from '../play/session.ts';
 
@@ -224,4 +224,32 @@ test('a replayed class game replaces the kept moment, even with no slip', () => 
   markFromResult(s, gameR({ slips: [], gameId: 'g2' }), 100);
   expect(s.cls!.gameId).toBe('g2');
   expect(s.cls!.moment).toBeUndefined();
+});
+
+test('a beginner plays a small game with the piece just learnt; a whole one comes after the pieces, check and mate', () => {
+  const s = ready({ game: { pgn: '1. e4', side: 'w' } }), seen: (string | null)[] = [];
+  for (const id of ['rook', 'bishop', 'queen', 'king', 'knight', 'pawn', 'check', 'checkmate']) {
+    s.cls = { id, d: 100, done: [] };
+    const v = classFor(s, 100);
+    seen.push(v.small);
+    expect(v.resume).toBe(!v.small);
+    s.done[id] = 3;
+  }
+  expect(seen).toEqual(['stars:r', 'stars:b', 'stars:q', 'stars:q', 'stars:n', 'pawns', 'king', null]);
+  s.cls = { id: 'fork', d: 100, done: [] };
+  expect(classFor(s, 100).small).toBeNull();
+  expect(classFor(ready({ start: 1 }), 100).small).toBeNull();
+});
+
+test('the small game counts for its step, won or lost, and the next lesson can start the same day', () => {
+  const s = ready();
+  classFor(s, 100); s.done.rook = 3; markStep(s, 'learn', 100);
+  const mini: Result = { kind: 'mini', game: 'stars', won: false, stars: 0, xp: 0, party: false };
+  markFromResult(s, mini, 100);
+  expect(s.cls!.done).toEqual(['learn']);
+  markFromResult(s, { ...mini, cls: 'game' }, 100);
+  expect(s.cls!.done).toEqual(['learn', 'game']);
+  markStep(s, 'wrap', 100);
+  expect(nextClass(s, 100)).toBe('bishop');
+  expect(s.cls).toMatchObject({ id: 'bishop', d: 100, done: [] });
 });

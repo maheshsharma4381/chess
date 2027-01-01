@@ -6,12 +6,14 @@ import { classFor, markStep, askPositions, pickSome, gameStartFen, GAME_FROM_PUZ
 import { lesson } from '../core/lessons.ts';
 import { due, today } from '../core/srs.ts';
 import { choosePuzzle, loadTheme } from '../content/puzzles.ts';
+import { miniOf } from '../core/gift.ts';
+import { giftText } from './Envelope.tsx';
 import { useApp } from './ctx.tsx';
 
 /** Homework puzzles in one sitting. */
 const HW_N = 3;
 
-export function useClass(): { view: ClassView; run(kind: StepKind): Promise<void>; homework(): Promise<void>; busy: StepKind | 'hw' | null; note: string } {
+export function useClass(): { view: ClassView; run(kind: StepKind): Promise<void>; homework(): Promise<void>; busy: StepKind | 'hw' | null; note: string; stepName(kind: StepKind): string } {
   const { s, update, start, go, tr } = useApp();
   const d = today();
   // Building the class can start or roll it, or decide today's warm-up: then it is saved once.
@@ -55,6 +57,7 @@ export function useClass(): { view: ClassView; run(kind: StepKind): Promise<void
       return begin({ mode: 'set', set: { step: kind, list: set }, cls: kind });
     }
     if (kind === 'game') {
+      if (view.small) return begin({ mode: 'mini', mini: miniOf(s, view.small), cls: 'game' });
       if (s.game) return begin({ mode: 'free', resume: s.game, cls: 'game' });
       // A puzzle that cannot load leaves the normal start position.
       const list = theme && GAME_FROM_PUZZLE.includes(theme) ? await puzzles(theme, kind) : null;
@@ -74,7 +77,9 @@ export function useClass(): { view: ClassView; run(kind: StepKind): Promise<void
     begin({ mode: 'set', set: { step: 'practice', list: set } });
   };
 
-  return { view, run, homework, busy, note };
+  /** A beginner's small game goes by its own name. */
+  const stepName = (kind: StepKind) => kind === 'game' && view.small ? giftText(view.small, tr).title : tr('ui.cls.step.' + kind);
+  return { view, run, homework, busy, note, stepName };
 }
 
 /** The homework line: a theme's puzzles, or a lesson again (a line lesson from memory); or that it is done. */

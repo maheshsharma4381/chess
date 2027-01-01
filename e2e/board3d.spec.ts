@@ -1,6 +1,6 @@
 // The light 3D board (on by default) and its flat option: taps and drags must land on the right square.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard, freshGame } from './helpers.ts';
+import { fakeVoice, move, piece, noOverflow, watchErrors, tab, onboard, freshGame, resumeGame } from './helpers.ts';
 
 const centre = async (page: Page, sq: string) => {
   const r = (await page.locator(`#board [data-s=${sq}]`).boundingBox())!;
@@ -97,8 +97,7 @@ test('drag and tap on the 3D board and the flat board', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-board', 'flat');
   await noOverflow(page);
 
-  await tab(page, 'आज').click();
-  await page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ }).click();
+  await resumeGame(page);
   await expect(page.locator('#plane')).toHaveCSS('transform', 'none');
   await move(page, 'a2', 'a3');
   await piece(page, 'a3', 'wp');
