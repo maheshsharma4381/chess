@@ -10,7 +10,7 @@ const list = data as Lesson[];
 export const LESSONS: Record<string, Lesson> = Object.fromEntries(list.map(l => [l.id, l]));
 export const LESSON_IDS: string[] = list.map(l => l.id);
 export const lessonsIn = (s: Stage): string[] => list.filter(l => l.stage === s).map(l => l.id);
-/** Without the deep lessons of the last stage: what a boss or a stage badge asks for. */
+/** Without the deep lessons of the last stages: what a boss or a stage badge asks for. */
 export const coreIn = (s: Stage): string[] => lessonsIn(s).filter(id => !LESSONS[id]!.deep);
 export const lesson = (id: string): Lesson => {
   const l = LESSONS[id];
@@ -27,5 +27,6 @@ export const LESSON_THEME: Record<string, Theme | null> = {
   deflection: 'mateIn2', weakf7: 'mateIn1', defender: 'hangingPiece', openfile: 'mateIn2', smothered: 'mateIn2',
   opposition: 'pawnEndgame', lucena: 'rookEndgame', queenmate: 'mateIn1', tworooks: 'mateIn1', rookmate: 'mateIn1', square: 'pawnEndgame', breakthrough: 'pawnEndgame',
   catalan: null, nimzo: null, greekgift: 'mateIn2', twobishops: 'mateIn2', windmill: 'discoveredAttack',
-  triangle: 'pawnEndgame', philidor: 'rookEndgame', queenpawn: null
+  triangle: 'pawnEndgame', philidor: 'rookEndgame', queenpawn: null,
+  slav: null, evans: null, anastasia: 'mateIn3', doublecheck: 'doubleCheck', xray: 'xRayAttack', boden: 'mateIn3', wrongbishop: 'bishopEndgame', pawnrace: 'pawnEndgame', najdorf: null, english: null, interference: 'interference', clearance: 'clearance', zwischenzug: 'intermezzo', attraction: 'attraction', zugzwang: 'zugzwang', reti: 'pawnEndgame', grunfeld: null, vienna: null, trapped: 'trappedPiece', kinghunt: 'attraction', overload: 'deflection', underpromotion: 'underPromotion', saavedra: 'rookEndgame', simplify: 'queenEndgame'
 };

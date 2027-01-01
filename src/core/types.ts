@@ -83,7 +83,7 @@ export type TrialKind = 'fide' | 'chesscom' | 'lichess';
 export interface TrialGame { n: number; side: Color; r: 'w' | 'l' | 'd'; moves: number }
 
 /** The learner's reason for a move that went wrong. */
-export type Thought = 'attack' | 'defend' | 'place' | 'missed' | 'hurry';
+export type Thought = 'attack' | 'defend' | 'place' | 'missed' | 'hurry' | 'trade' | 'king' | 'unsure';
 
 /** A finished game, kept for review. */
 export interface GameRecord {

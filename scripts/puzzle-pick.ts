@@ -1,9 +1,11 @@
 // Which Lichess puzzles to keep (PRD 10.2). Pure functions, used by build-puzzles.ts.
-const MIN = 600, MAX = 1800, BUCKET = 100;
+const MIN = 600, MAX = 2600, BUCKET = 100;
+/** Where the harder themes start: below this they would repeat what the first themes teach. */
+export const DEEP_MIN = 1100;
 
 export type Row = [id: string, fen: string, moves: string, rating: number];
 
-/** Keep a row? PRD 10.2: popular, played often, rating settled, between 600 and 1800. */
+/** Keep a row? PRD 10.2: popular, played often, rating settled, between 600 and 2600. */
 export function keep(cols: string[]): boolean {
   const [, , , rating, rd, pop, plays] = cols;
   const r = Number(rating);

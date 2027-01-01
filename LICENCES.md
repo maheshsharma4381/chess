@@ -26,8 +26,9 @@ The server, the academy dashboard, the brand and the reviewed lesson text are ke
 | Lichess chess-openings (`src/content/openings.json`) | Opening names and moves | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | Lichess open game database, the first 6 million games of November 2026 counted into move trees (`src/content/explorer/*.json`, built by `scripts/build-explorer.ts`) | How often each opening move is played, by level | CC0 1.0 | https://database.lichess.org/#standard_games |
 | Eight historic games, moves only (`src/content/famous.json`) | The envelope after a class | Facts, no licence needed; the stories are our own words | Checked with chess.js: each is legal and ends in mate |
-| Lichess puzzle database (`public/puzzles/*.json`) | Puzzles, 400 per theme | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Lichess puzzle database (`public/puzzles/*.json`) | Puzzles, 330 to 660 per theme | CC0 1.0 | https://database.lichess.org/#puzzles |
 | Lichess puzzle database, six of the puzzles above (`src/content/placement.json`, built by `scripts/build-placement.ts`) | Placement test positions | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Lichess puzzle database, positions of lessons in stages 8 to 10 (`src/content/lessons.json`) | Lesson positions | CC0 1.0 | https://database.lichess.org/#puzzles |
 
 Development only (not shipped): Vite, Vitest, Playwright, TypeScript, fake-indexeddb, Capacitor CLI (MIT / Apache 2.0).
 

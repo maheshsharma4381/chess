@@ -1617,5 +1617,1024 @@
         "win": "Use checks to drive the king in front of its pawn, then bring your own king one step. Keep repeating that."
       }
     }
+  },
+  {
+    "id": "slav",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bp",
+    "goal": "line",
+    "line": [
+      "d4",
+      "d5",
+      "c4",
+      "c6",
+      "Nf3",
+      "Nf6",
+      "Nc3",
+      "dxc4",
+      "a4",
+      "Bf5",
+      "e3",
+      "e6",
+      "Bxc4",
+      "Bb4"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "स्लाव",
+        "steps": [
+          "आप काले हैं। बीच में अपना प्यादा दो घर आगे कीजिए।",
+          "बगल के प्यादे को एक घर आगे रखकर बीच को सहारा दीजिए। सफ़ेद घरों वाले बिशप का रास्ता खुला रहता है।",
+          "घोड़ा बाहर। ये भी बीच को सहारा देता है।",
+          "अब मेरा प्यादा ले लीजिए। उसे वापस लेने में मेरा समय जाएगा।",
+          "सफ़ेद घरों वाला बिशप अभी बाहर निकालिए, प्यादों के पीछे बंद होने से पहले।",
+          "अब ये प्यादा एक घर आगे। बिशप बाहर है, इसलिए वो बंद नहीं हुआ।",
+          "दूसरा बिशप मेरे घोड़े के सामने लाइए, वो पिन हो जाएगा।"
+        ],
+        "win": "सफ़ेद घरों वाला बिशप पहले बाहर, फिर प्यादा। स्लाव में यही क्रम याद रखिए।"
+      },
+      "en": {
+        "title": "Slav",
+        "steps": [
+          "You are Black. Push your pawn in the centre two squares.",
+          "Support it with the pawn beside it, one square. The way for your light-squared bishop stays open.",
+          "Bring out the knight. It supports the centre too.",
+          "Now take my pawn. I will need time to win it back.",
+          "Bring the light-squared bishop out now, before the pawns shut it in.",
+          "Now this pawn, one square. The bishop is outside, so it is not shut in.",
+          "Bring the other bishop against my knight, and it is pinned."
+        ],
+        "win": "The light-squared bishop first, then the pawn. Remember that order in the Slav."
+      }
+    }
+  },
+  {
+    "id": "evans",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "b4",
+      "Bxb4",
+      "c3",
+      "Ba5",
+      "d4",
+      "exd4",
+      "O-O"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "इवांस गैम्बिट",
+        "steps": [
+          "किंग के सामने का प्यादा दो घर आगे।",
+          "घोड़ा बाहर, और मेरे प्यादे पर हमला।",
+          "बिशप को वहाँ रखिए जहाँ से वो मेरे किंग के पास वाले प्यादे को देखे।",
+          "अब एक प्यादा दीजिए। मेरा बिशप उसे लेने आएगा।",
+          "इस प्यादे से बिशप को भगाइए। अब बीच में बढ़ने की तैयारी है।",
+          "बीच में दो घर आगे। जो प्यादा दिया था, उसके बदले ये जगह मिली।",
+          "कैसल कीजिए। आपके मोहरे तैयार हैं, मेरा किंग अभी बीच में है।"
+        ],
+        "win": "एक प्यादा देकर आपने समय और बीच की जगह ली। गैम्बिट में हमला जल्दी कीजिए, वरना प्यादा कम ही रह जाएगा।"
+      },
+      "en": {
+        "title": "Evans Gambit",
+        "steps": [
+          "The pawn in front of the king, two squares.",
+          "Bring out the knight and attack my pawn.",
+          "Put the bishop where it looks at the pawn next to my king.",
+          "Now offer a pawn. My bishop will come to take it.",
+          "Chase the bishop with this pawn. It also prepares the centre.",
+          "Two squares in the centre. This space is what you got for the pawn.",
+          "Castle. Your pieces are ready and my king is still in the middle."
+        ],
+        "win": "For one pawn you took time and the centre. After a gambit attack quickly, or you are simply a pawn down."
+      }
+    }
+  },
+  {
+    "id": "anastasia",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "line",
+    "fen": "r4rk1/1p3ppp/p7/3N4/4Pp2/4Q2R/PPq3PP/6K1 w - - 0 22",
+    "line": [
+      "Ne7+",
+      "Kh8",
+      "Rxh7+",
+      "Kxh7",
+      "Qh3#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "घोड़े और किनारे की मात",
+        "steps": [
+          "घोड़े से चेक दीजिए। वो मेरे किंग के दो घर भी बंद कर देगा।",
+          "अब रूक दीजिए। किंग के सामने वाला प्यादा मारकर चेक।",
+          "क्वीन को किनारे वाली लाइन पर लाइए। किंग के पास कोई घर नहीं, मात।"
+        ],
+        "win": "घोड़े ने बगल के घर बंद किए और किनारे की लाइन खुल गई। इसे अनास्तासिया की मात कहते हैं।"
+      },
+      "en": {
+        "title": "Mate on the edge with a knight",
+        "steps": [
+          "Check with the knight. It also shuts two squares next to my king.",
+          "Now give the rook. Take the pawn in front of the king, with check.",
+          "Bring the queen to the edge file. The king has no square left, mate."
+        ],
+        "win": "The knight shut the squares beside the king and the edge file came open. This is called Anastasia's mate."
+      }
+    }
+  },
+  {
+    "id": "doublecheck",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "fen": "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9",
+    "line": [
+      "Qd8+",
+      "Kxd8",
+      "Bg5+",
+      "Kc7",
+      "Bd8#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "दोहरा चेक",
+        "steps": [
+          "रेटी ने ये 1910 में खेला था। क्वीन दे दीजिए, ताकि मेरा किंग उसी लाइन पर आ जाए।",
+          "बिशप हटाइए। अब बिशप और रूक दोनों से एक साथ चेक है, इसलिए किंग को हिलना ही पड़ेगा।",
+          "बिशप को आखिरी लाइन तक ले जाइए। मात।"
+        ],
+        "win": "दो मोहरे एक साथ चेक दें तो न बीच में कुछ रखा जा सकता है, न दोनों को मारा जा सकता है। किंग को भागना ही पड़ता है।"
+      },
+      "en": {
+        "title": "Double check",
+        "steps": [
+          "Reti played this in 1910. Give up the queen to bring my king onto that file.",
+          "Move the bishop. Now bishop and rook both give check at once, so the king has to move.",
+          "Take the bishop to the last rank. Mate."
+        ],
+        "win": "When two pieces give check at once, nothing can be put in between and both cannot be taken. The king has to run."
+      }
+    }
+  },
+  {
+    "id": "xray",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "bq",
+    "goal": "line",
+    "fen": "2r3k1/5p1p/p3p1p1/1p1pN3/1P1Q4/q1R1P3/5PPP/2R3K1 b - - 0 24",
+    "line": [
+      "Qxc1+",
+      "Rxc1",
+      "Rxc1+",
+      "Qd1",
+      "Rxd1#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "आर-पार की नज़र",
+        "steps": [
+          "आप काले हैं। आपका रूक मेरे आगे वाले रूक के पार पीछे वाले रूक को भी देख रहा है। क्वीन से पीछे वाला रूक मारिए, चेक।",
+          "आगे वाला रूक हट गया और रास्ता खुल गया। अब रूक से मारिए, फिर चेक।",
+          "मेरी क्वीन बीच में आई है। उसे भी मार लीजिए, मात।"
+        ],
+        "win": "एक लाइन पर मोहरों के पीछे भी देखिए। जो रास्ता अभी बंद है, वो एक अदला-बदली के बाद खुल सकता है।"
+      },
+      "en": {
+        "title": "Seeing through a piece",
+        "steps": [
+          "You are Black. Your rook looks through my front rook at the one behind it. Take the back rook with your queen, with check.",
+          "My front rook has left and the file is open. Take with the rook, check again.",
+          "My queen stepped in between. Take it too, and it is mate."
+        ],
+        "win": "Look behind the pieces on a line as well. A way that is shut now can open after one exchange."
+      }
+    }
+  },
+  {
+    "id": "boden",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "fen": "3r3r/1pkn4/p1n1b3/P3P3/1B1P3q/3BNPp1/2Q3p1/R4RK1 w - - 2 30",
+    "line": [
+      "Bd6+",
+      "Kc8",
+      "Qxc6+",
+      "bxc6",
+      "Bxa6#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "दो बिशप की कैंची",
+        "steps": [
+          "बिशप से चेक दीजिए। वो मेरे किंग के निकलने के घर भी बंद करता है।",
+          "अब क्वीन दीजिए। घोड़ा मारकर चेक, ताकि मेरा प्यादा अपनी जगह छोड़ दे।",
+          "दूसरे बिशप से प्यादा मारिए। दोनों तिरछी लाइनें किंग पर मिल गईं, मात।"
+        ],
+        "win": "दो बिशप दो तरफ़ से कैंची की तरह काटते हैं। इसे बोडेन की मात कहते हैं।"
+      },
+      "en": {
+        "title": "The bishops as scissors",
+        "steps": [
+          "Check with the bishop. It also shuts the squares where my king could get out.",
+          "Now give the queen. Take the knight with check, so that my pawn leaves its place.",
+          "Take the pawn with the other bishop. The two diagonals meet at the king, mate."
+        ],
+        "win": "Two bishops cut from two sides like scissors. This is called Boden's mate."
+      }
+    }
+  },
+  {
+    "id": "wrongbishop",
+    "stage": "endgame",
+    "side": "b",
+    "piece": "bk",
+    "goal": "line",
+    "fen": "6k1/8/8/6KP/8/3B4/8/8 b - - 0 1",
+    "line": [
+      "Kg7",
+      "h6+",
+      "Kh8",
+      "Kg6",
+      "Kg8",
+      "Bc4+",
+      "Kh8"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "गलत रंग का बिशप",
+        "steps": [
+          "आप काले हैं। मेरे पास बिशप और प्यादा ज़्यादा है, फिर भी आप बच सकते हैं। किंग को कोने के पास रखिए।",
+          "कोने में चले जाइए। वो घर काला है, और मेरा बिशप सफ़ेद घरों पर ही चलता है।",
+          "कोने के आसपास ही रहिए।",
+          "बिशप ने चेक दिया, फिर कोने में लौट जाइए। मैं आपको यहाँ से निकाल नहीं सकता।"
+        ],
+        "win": "किनारे का प्यादा और ऐसा बिशप जो उस कोने के रंग पर न चले, जीत नहीं सकते। हारते समय ये याद रखिए।"
+      },
+      "en": {
+        "title": "The wrong bishop",
+        "steps": [
+          "You are Black. I have a bishop and a pawn more, and still you can hold. Keep your king near the corner.",
+          "Go into the corner. That square is dark, and my bishop moves only on light squares.",
+          "Stay around the corner.",
+          "The bishop gives check, so go back to the corner. I cannot drive you out of it."
+        ],
+        "win": "An edge pawn with a bishop that does not control the corner cannot win. Remember it when you are losing."
+      }
+    }
+  },
+  {
+    "id": "pawnrace",
+    "stage": "endgame",
+    "side": "b",
+    "piece": "bp",
+    "goal": "line",
+    "fen": "8/8/1K6/3p4/2p1k3/8/PPP5/8 b - - 0 59",
+    "line": [
+      "d4",
+      "a4",
+      "d3",
+      "cxd3+",
+      "cxd3",
+      "a5",
+      "d2",
+      "a6",
+      "d1=Q"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "प्यादों की दौड़",
+        "steps": [
+          "आप काले हैं। पहले गिनिए: मेरे किनारे वाले प्यादे को पाँच चाल चाहिए, आपके इस प्यादे को चार। दौड़ शुरू कीजिए।",
+          "बिना रुके आगे। मेरा प्यादा रास्ते में है, उसे हटना पड़ेगा।",
+          "वापस मारिए। आपका प्यादा अब भी दौड़ में है।",
+          "एक घर और। अब बस एक चाल बाकी है।",
+          "क्वीन बना लीजिए। मेरा प्यादा अभी दो चाल दूर है।"
+        ],
+        "win": "दौड़ शुरू करने से पहले दोनों की चालें गिनिए। एक चाल का फ़र्क ही पूरा गेम है।"
+      },
+      "en": {
+        "title": "The pawn race",
+        "steps": [
+          "You are Black. Count first: my edge pawn needs five moves, this pawn of yours needs four. Start the race.",
+          "Go on without stopping. My pawn is in the way and has to give way.",
+          "Take back. Your pawn is still in the race.",
+          "One more square. Only one move is left.",
+          "Make a queen. My pawn is still two moves away."
+        ],
+        "win": "Before a race starts, count the moves of both sides. One move is the whole game."
+      }
+    }
+  },
+  {
+    "id": "najdorf",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bn",
+    "goal": "line",
+    "line": [
+      "e4",
+      "c5",
+      "Nf3",
+      "d6",
+      "d4",
+      "cxd4",
+      "Nxd4",
+      "Nf6",
+      "Nc3",
+      "a6",
+      "Be2",
+      "e5",
+      "Nb3",
+      "Be7"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "नाइडोर्फ़",
+        "steps": [
+          "आप काले हैं। बगल से बीच पर नज़र रखिए, ये सिसिलियन है।",
+          "एक छोटा प्यादा आगे। ये बीच को सहारा देता है।",
+          "मेरा बीच वाला प्यादा मार लीजिए।",
+          "घोड़ा बाहर, और मेरे प्यादे पर हमला।",
+          "किनारे का प्यादा एक घर आगे। अब मेरे घोड़े और बिशप उस तरफ़ नहीं आ सकते। नाइडोर्फ़ की पहचान यही चाल है।",
+          "बीच में दो घर आगे, और मेरे घोड़े को हटना पड़ेगा।",
+          "बिशप बाहर। अब कैसल की तैयारी है।"
+        ],
+        "win": "एक छोटी सी चाल ने मेरे मोहरों का अच्छा घर छीन लिया, और फिर आपने बीच में जगह ली।"
+      },
+      "en": {
+        "title": "Najdorf",
+        "steps": [
+          "You are Black. Watch the centre from the side, this is the Sicilian.",
+          "A small pawn step. It supports the centre.",
+          "Take my pawn in the centre.",
+          "Bring out the knight and attack my pawn.",
+          "The edge pawn, one square. Now my knights and bishop cannot come there. This move is the mark of the Najdorf.",
+          "Two squares in the centre, and my knight has to move.",
+          "Bring out the bishop. Now you are ready to castle."
+        ],
+        "win": "One small move took a good square away from my pieces, and then you took space in the centre."
+      }
+    }
+  },
+  {
+    "id": "english",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wp",
+    "goal": "line",
+    "line": [
+      "c4",
+      "e5",
+      "Nc3",
+      "Nf6",
+      "Nf3",
+      "Nc6",
+      "g3",
+      "d5",
+      "cxd5",
+      "Nxd5",
+      "Bg2",
+      "Nb6",
+      "O-O"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "इंग्लिश ओपनिंग",
+        "steps": [
+          "इस बार बीच में नहीं, बगल से शुरू कीजिए। बिशप के सामने का प्यादा दो घर आगे।",
+          "घोड़ा बाहर। ये बीच के घरों पर नज़र रखता है।",
+          "दूसरा घोड़ा बाहर, और मेरे प्यादे पर हमला।",
+          "एक छोटा प्यादा आगे। बिशप कोने में बैठेगा।",
+          "मेरा प्यादा मार लीजिए। मेरा घोड़ा उसे वापस लेगा।",
+          "बिशप कोने में। आगे वाला घोड़ा हटते ही वो पूरी लंबी तिरछी लाइन देखेगा।",
+          "कैसल कीजिए। किंग सुरक्षित है, और बीच पर दूर से दबाव है।"
+        ],
+        "win": "आपने बीच को प्यादों से भरने की जगह दूर से उस पर दबाव बनाया। ये भी एक अच्छा तरीका है।"
+      },
+      "en": {
+        "title": "English Opening",
+        "steps": [
+          "This time start from the side, not the centre. The pawn in front of the bishop, two squares.",
+          "Bring out the knight. It watches the centre squares.",
+          "Bring out the other knight and attack my pawn.",
+          "A small pawn step. The bishop will sit in the corner.",
+          "Take my pawn. My knight will take back.",
+          "The bishop into the corner. Once the knight in front of it moves, it looks along the whole diagonal.",
+          "Castle. The king is safe, and you press on the centre from afar."
+        ],
+        "win": "Instead of filling the centre with pawns you pressed on it from a distance. That is a good way too."
+      }
+    }
+  },
+  {
+    "id": "interference",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "br",
+    "goal": "line",
+    "fen": "5rk1/6p1/p3R1pq/1p1p1r2/3P4/2PQ1N2/PP3PPb/4RK2 b - - 4 24",
+    "line": [
+      "Rxf3",
+      "gxf3",
+      "Qh3+",
+      "Ke2",
+      "Qxe6+"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "रास्ते में दीवार",
+        "steps": [
+          "आप काले हैं। रूक से घोड़ा मारिए। मुझे प्यादे से वापस मारना पड़ेगा।",
+          "मेरा प्यादा अब मेरी ही क्वीन के रास्ते में खड़ा है। क्वीन से चेक दीजिए, उसी चाल में मेरे रूक पर भी हमला है।",
+          "रूक मार लीजिए, वो भी चेक के साथ।"
+        ],
+        "win": "मेरे ही प्यादे ने मेरी क्वीन का रास्ता रोक दिया। सोचिए कि सामने वाला कहाँ मारेगा, और वहाँ से क्या बंद होगा।"
+      },
+      "en": {
+        "title": "A wall on the line",
+        "steps": [
+          "You are Black. Take the knight with the rook. I have to take back with a pawn.",
+          "My pawn now stands in the way of my own queen. Check with your queen, and the same move attacks my rook.",
+          "Take the rook, with check again."
+        ],
+        "win": "My own pawn blocked my own queen. Ask where the other side will take, and what gets shut when they do."
+      }
+    }
+  },
+  {
+    "id": "clearance",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "line",
+    "fen": "7k/6p1/p5Qp/2p1N3/P2p1rPq/3P3n/1PP3K1/4R3 w - - 0 31",
+    "line": [
+      "Nf7+",
+      "Rxf7",
+      "Re8+",
+      "Rf8",
+      "Rxf8#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "अपना रास्ता साफ़ करना",
+        "steps": [
+          "आपका घोड़ा आपके ही रूक का रास्ता रोक रहा है। घोड़े को चेक देकर हटाइए।",
+          "लाइन खाली हो गई। रूक को आखिरी लाइन तक ले जाइए, चेक।",
+          "मेरा रूक बीच में आया है। उसे मार लीजिए, मात।"
+        ],
+        "win": "घोड़ा गया, पर उसने जो लाइन छोड़ी वो ज़्यादा कीमती थी। चेक देकर हटे तो सामने वाले को समय नहीं मिलता।"
+      },
+      "en": {
+        "title": "Clearing your own line",
+        "steps": [
+          "Your knight is standing in the way of your own rook. Move it away with check.",
+          "The file is clear. Take the rook all the way to the last rank, check.",
+          "My rook came in between. Take it, and it is mate."
+        ],
+        "win": "The knight is gone, but the line it left was worth more. Leaving with check gives the other side no time."
+      }
+    }
+  },
+  {
+    "id": "zwischenzug",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "br",
+    "goal": "line",
+    "fen": "2r1k3/pp3p2/2b2p1p/3Qr3/8/P1R2PP1/1PP4P/2K1R3 b - - 0 25",
+    "line": [
+      "Rxe1+",
+      "Kd2",
+      "Bxd5",
+      "Rxc8+",
+      "Kd7"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "बीच की चाल",
+        "steps": [
+          "आप काले हैं। मेरी क्वीन सामने है, पर रुकिए। पहले रूक से मेरा रूक मारिए, क्योंकि उसमें चेक है।",
+          "क्वीन अब भी वहीं है। अब उसे मार लीजिए।",
+          "मैंने चेक दिया है। किंग को मेरे रूक के पास लाइए। मैं आपका रूक मारूँ, तो आप मेरा मार लेंगे।"
+        ],
+        "win": "जो चाल साफ़ दिखे, उससे पहले एक चेक ढूँढिए। बीच की ऐसी चाल से अक्सर एक और मोहरा मिल जाता है।"
+      },
+      "en": {
+        "title": "The move in between",
+        "steps": [
+          "You are Black. My queen is right there, but wait. First take my rook with yours, because that is check.",
+          "The queen is still there. Now take it.",
+          "I gave a check. Bring your king next to my rook. If I take your rook, you take mine."
+        ],
+        "win": "Before the obvious move, look for a check. Such a move in between often wins one more piece."
+      }
+    }
+  },
+  {
+    "id": "attraction",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "bq",
+    "goal": "line",
+    "fen": "rnb1k2r/ppp2p2/8/7q/4P3/2NB1pR1/PPPQ1P2/R3K3 b Qkq - 0 15",
+    "line": [
+      "Qh1+",
+      "Bf1",
+      "Qxf1+",
+      "Kxf1",
+      "Rh1+",
+      "Rg1",
+      "Bh3+",
+      "Ke1",
+      "Rxg1#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "किंग को बुलाना",
+        "steps": [
+          "आप काले हैं। क्वीन को आखिरी लाइन तक ले जाइए, चेक।",
+          "अब क्वीन दे दीजिए। बिशप मारिए, मेरे किंग को उसी घर पर आना पड़ेगा।",
+          "रूक से चेक। मेरा किंग अब आपके मोहरों के बीच है।",
+          "मेरा रूक पिन है, वो हिल नहीं सकता। बिशप से चेक दीजिए।",
+          "अब रूक मार लीजिए। मात।"
+        ],
+        "win": "क्वीन देकर किंग को उस घर पर बुलाया जहाँ रूक और बिशप इंतज़ार कर रहे थे।"
+      },
+      "en": {
+        "title": "Inviting the king",
+        "steps": [
+          "You are Black. Take the queen all the way to the last rank, check.",
+          "Now give the queen. Take the bishop, and my king has to come to that square.",
+          "Check with the rook. My king now stands among your pieces.",
+          "My rook is pinned and cannot move away. Check with the bishop.",
+          "Now take the rook. Mate."
+        ],
+        "win": "You gave the queen to call the king to a square where the rook and the bishop were waiting."
+      }
+    }
+  },
+  {
+    "id": "zugzwang",
+    "stage": "endgame",
+    "side": "b",
+    "piece": "bk",
+    "goal": "line",
+    "fen": "8/7p/1p3k2/p1p2p1P/P1P2K2/2P3P1/8/8 b - - 0 49",
+    "line": [
+      "h6",
+      "Ke3",
+      "Kg5",
+      "Kf3",
+      "Kxh5",
+      "Kf4",
+      "Kg6"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "चलना ही मुसीबत",
+        "steps": [
+          "आप काले हैं। किंग मत हिलाइए, एक छोटा प्यादा चलिए। अब मुझे चलना है, और मेरी हर चाल मेरी जगह बिगाड़ती है।",
+          "मेरा किंग हटा, और आपको रास्ता मिल गया। अंदर आइए।",
+          "मेरा किनारे वाला प्यादा मार लीजिए।",
+          "अपने प्यादे को बचाते हुए लौट आइए। अब आपके पास एक प्यादा ज़्यादा है।"
+        ],
+        "win": "जब हर चाल नुकसान करे, तो उसे ज़ुगज़्वांग कहते हैं। एंडगेम में एक बची हुई प्यादे की चाल बहुत कीमती है।"
+      },
+      "en": {
+        "title": "When moving hurts",
+        "steps": [
+          "You are Black. Do not move the king, make a small pawn move. Now I have to move, and every move spoils my position.",
+          "My king moved away and you have a way in. Step forward.",
+          "Take my edge pawn.",
+          "Come back and keep your own pawn safe. Now you are a pawn ahead."
+        ],
+        "win": "When every move does harm, it is called zugzwang. In the endgame a spare pawn move is worth a lot."
+      }
+    }
+  },
+  {
+    "id": "reti",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wk",
+    "goal": "line",
+    "fen": "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
+    "line": [
+      "Kg7",
+      "h4",
+      "Kf6",
+      "Kb6",
+      "Ke5",
+      "h3",
+      "Kd6",
+      "h2",
+      "c7",
+      "h1=Q",
+      "c8=Q"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "एक चाल, दो काम",
+        "steps": [
+          "रेटी ने ये 1921 में बनाया था। मेरा प्यादा बहुत दूर दिखता है, फिर भी किंग को तिरछा चलाइए।",
+          "फिर तिरछा। आप मेरे प्यादे के भी पास आ रहे हैं, और अपने प्यादे के भी।",
+          "एक बार और तिरछा। मैं आपका प्यादा मारूँ तो आप मेरा पकड़ लेंगे।",
+          "मैंने अपना प्यादा बढ़ाया, तो आप अपने प्यादे के पास पहुँच जाइए।",
+          "अब अपना प्यादा बढ़ाइए।",
+          "दोनों की क्वीन बन गई। जो गेम हारा हुआ दिखता था, वो बराबर है।"
+        ],
+        "win": "तिरछा चलता किंग एक साथ दो तरफ़ पास आता है। सीधी दौड़ हार जाती, ये नहीं हारी।"
+      },
+      "en": {
+        "title": "One move, two jobs",
+        "steps": [
+          "Reti made this in 1921. My pawn looks far too far away, and still, move the king diagonally.",
+          "Diagonally again. You get closer to my pawn and to your own pawn too.",
+          "Once more. If I take your pawn now, you catch mine.",
+          "I pushed my pawn, so go to the side of your own pawn.",
+          "Now push your pawn.",
+          "Both sides have a queen. The game that looked lost is a draw."
+        ],
+        "win": "A king moving diagonally comes closer on two sides at once. A straight race would have lost, this did not."
+      }
+    }
+  },
+  {
+    "id": "grunfeld",
+    "stage": "opening",
+    "side": "b",
+    "piece": "bb",
+    "goal": "line",
+    "line": [
+      "d4",
+      "Nf6",
+      "c4",
+      "g6",
+      "Nc3",
+      "d5",
+      "cxd5",
+      "Nxd5",
+      "e4",
+      "Nxc3",
+      "bxc3",
+      "Bg7",
+      "Nf3",
+      "c5"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "ग्रुनफ़ेल्ड",
+        "steps": [
+          "आप काले हैं। घोड़ा बाहर निकालिए।",
+          "एक छोटा प्यादा आगे। बिशप कोने में बैठेगा।",
+          "अब बीच में दो घर आगे, और मेरे प्यादे को ललकारिए।",
+          "घोड़े से वापस मारिए।",
+          "मैंने बड़ा बीच बना लिया। घबराइए मत, घोड़े से घोड़ा बदल लीजिए।",
+          "बिशप कोने में। उसकी नज़र मेरे बीच पर है।",
+          "अब बगल से वार। मेरे बड़े बीच पर दो तरफ़ से दबाव है।"
+        ],
+        "win": "आपने मुझे बीच दिया, और फिर उसी को निशाना बनाया। बड़ा बीच ताकत भी है और बोझ भी।"
+      },
+      "en": {
+        "title": "Grunfeld",
+        "steps": [
+          "You are Black. Bring out the knight.",
+          "A small pawn step. The bishop will sit in the corner.",
+          "Now two squares in the centre, and challenge my pawn.",
+          "Take back with the knight.",
+          "I built a big centre. Do not worry, trade the knights.",
+          "The bishop into the corner. It looks at my centre.",
+          "Now strike from the side. My big centre is pressed from two sides."
+        ],
+        "win": "You let me have the centre, and then made it your target. A big centre is a strength and a burden."
+      }
+    }
+  },
+  {
+    "id": "vienna",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wn",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Nc3",
+      "Nf6",
+      "f4",
+      "d5",
+      "fxe5",
+      "Nxe4",
+      "Nf3",
+      "Be7",
+      "d4",
+      "O-O",
+      "Bd3"
+    ],
+    "deep": true,
+    "previewPly": 7,
+    "text": {
+      "hi": {
+        "title": "वियना",
+        "steps": [
+          "किंग के सामने का प्यादा दो घर आगे।",
+          "इस बार क्वीन की तरफ़ वाला घोड़ा पहले। ये आपके प्यादे को बचाता है।",
+          "अब बिशप के सामने का प्यादा दो घर आगे, और मेरे बीच पर वार।",
+          "मेरा प्यादा मार लीजिए।",
+          "घोड़ा बाहर। ये आपके किंग के पास चेक आने से भी रोकता है।",
+          "बीच में दो घर आगे। आपका आगे वाला प्यादा अब मज़बूत है।",
+          "बिशप से मेरे घोड़े पर नज़र रखिए। अब कैसल की तैयारी है।"
+        ],
+        "win": "घोड़े ने पहले बीच बचाया, इसलिए आप बगल का प्यादा आराम से बढ़ा सके।"
+      },
+      "en": {
+        "title": "Vienna",
+        "steps": [
+          "The pawn in front of the king, two squares.",
+          "This time the queen-side knight first. It protects your pawn.",
+          "Now the pawn in front of the bishop, two squares, and hit my centre.",
+          "Take my pawn.",
+          "Bring out the knight. It also keeps checks away from your king.",
+          "Two squares in the centre. Your front pawn is strong now.",
+          "Point the bishop at my knight. Now you are ready to castle."
+        ],
+        "win": "The knight guarded the centre first, so you could push the side pawn in peace."
+      }
+    }
+  },
+  {
+    "id": "trapped",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wr",
+    "goal": "line",
+    "fen": "r4rk1/p4ppp/n2p4/3P4/1ppNPP2/5N1P/qPK3P1/3R3Q w - - 0 22",
+    "line": [
+      "Ra1",
+      "b3+",
+      "Kc3",
+      "Nc5",
+      "Rxa2"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "क्वीन को फँसाना",
+        "steps": [
+          "मेरी क्वीन आपके घर में अकेली घुसी है। चेक मत ढूँढिए, रूक को चुपचाप उसके सामने रखिए।",
+          "मैंने चेक दिया, पर क्वीन का रास्ता अब भी बंद है। किंग को आगे बढ़ाइए।",
+          "क्वीन मार लीजिए।"
+        ],
+        "win": "मोहरे को पकड़ने के लिए पहले उसके रास्ते देखिए। जिसके पास जाने का घर नहीं, उस पर एक हमला काफ़ी है।"
+      },
+      "en": {
+        "title": "Trapping the queen",
+        "steps": [
+          "My queen went into your camp alone. Do not look for checks, quietly put the rook against it.",
+          "I gave a check, but the queen still has no way out. Step the king forward.",
+          "Take the queen."
+        ],
+        "win": "To catch a piece, first look at its ways out. When it has none, a single attack is enough."
+      }
+    }
+  },
+  {
+    "id": "kinghunt",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wq",
+    "goal": "line",
+    "fen": "k2r3r/pp3ppp/2p1p3/4Qn2/R7/1P1P1q1P/1PPK1P2/6R1 w - - 0 23",
+    "line": [
+      "Rxa7+",
+      "Kxa7",
+      "Ra1+",
+      "Kb6",
+      "Qa5#"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "किंग का पीछा",
+        "steps": [
+          "मेरा किंग कोने में है, उसे बाहर निकालिए। रूक देकर प्यादा मारिए, चेक।",
+          "दूसरा रूक उसी खड़ी लाइन पर लाइए, चेक।",
+          "मेरा किंग आगे आया। क्वीन को उसके पास रखिए, उसके सारे घर बंद हैं। मात।"
+        ],
+        "win": "पहला रूक दीवार तोड़ने के लिए था, दूसरा पीछा करने के लिए। मेरे ही प्यादे ने मेरे किंग का एक घर रोक रखा था।"
+      },
+      "en": {
+        "title": "The king hunt",
+        "steps": [
+          "My king sits in the corner, so bring it out. Give the rook for the pawn, with check.",
+          "Bring the other rook to the same file, check.",
+          "My king stepped forward. Put the queen close, all its squares are shut. Mate."
+        ],
+        "win": "The first rook broke the wall, the second did the chasing. My own pawn took one square away from my king."
+      }
+    }
+  },
+  {
+    "id": "overload",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "br",
+    "goal": "line",
+    "fen": "3rr1k1/5pp1/p2R1q1p/8/6P1/1PPQ4/P4PP1/3R2K1 b - - 0 27",
+    "line": [
+      "Rxd6",
+      "Qxd6",
+      "Re1+",
+      "Rxe1",
+      "Qxd6"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "एक पहरेदार, दो काम",
+        "steps": [
+          "आप काले हैं। पहले रूक बदल लीजिए।",
+          "मेरा आखिरी रूक दो काम कर रहा है: क्वीन को बचाना और आखिरी लाइन पर पहरा। रूक से चेक देकर उसे हटाइए।",
+          "पहरेदार हट गया। अब क्वीन मार लीजिए।"
+        ],
+        "win": "जो मोहरा दो काम करे, उसे एक काम में लगा दीजिए। दूसरा काम अपने आप छूट जाएगा।"
+      },
+      "en": {
+        "title": "One guard, two jobs",
+        "steps": [
+          "You are Black. First trade the rooks.",
+          "My last rook has two jobs: protecting the queen and watching the back rank. Pull it away with a rook check.",
+          "The guard has left. Now take the queen."
+        ],
+        "win": "When a piece has two jobs, keep it busy with one. The other job is dropped."
+      }
+    }
+  },
+  {
+    "id": "underpromotion",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "bn",
+    "goal": "line",
+    "fen": "6k1/4pr1p/1q1P2p1/8/2Q3P1/1P2pR1P/8/6K1 b - - 0 32",
+    "line": [
+      "e2+",
+      "Kg2",
+      "e1=N+",
+      "Kf1",
+      "Nxf3"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "क्वीन नहीं, घोड़ा",
+        "steps": [
+          "आप काले हैं। प्यादा आगे बढ़ाइए, पीछे से क्वीन का चेक खुल जाएगा।",
+          "अब प्यादा आखिरी लाइन पर है। क्वीन नहीं, घोड़ा बनाइए। ये किंग को चेक भी देता है और रूक पर हमला भी।",
+          "किंग हटा, अब रूक मार लीजिए।"
+        ],
+        "win": "क्वीन घोड़े की तरह नहीं कूद सकती। प्यादा बदलने से पहले सोचिए कि यहाँ किस मोहरे की चाल काम आएगी।"
+      },
+      "en": {
+        "title": "A knight, not a queen",
+        "steps": [
+          "You are Black. Push the pawn, and your queen behind it gives check.",
+          "Now the pawn is at the last rank. Make a knight, not a queen. It checks the king and attacks the rook.",
+          "The king moved, now take the rook."
+        ],
+        "win": "A queen cannot jump like a knight. Before you promote, think which piece's move you need here."
+      }
+    }
+  },
+  {
+    "id": "saavedra",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wp",
+    "goal": "line",
+    "fen": "8/8/1KP5/3r4/8/8/8/k7 w - - 0 1",
+    "line": [
+      "c7",
+      "Rd6+",
+      "Kb5",
+      "Rd5+",
+      "Kb4",
+      "Rd4+",
+      "Kb3",
+      "Rd3+",
+      "Kc2",
+      "Rd4",
+      "c8=R",
+      "Ra4",
+      "Kb3"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "सावेद्रा की चाल",
+        "steps": [
+          "ये 1895 की मशहूर पहेली है। प्यादा बढ़ाइए, वो क्वीन बनने से एक घर दूर है।",
+          "मैं चेक देता रहूँगा। किंग को एक घर नीचे लाइए, प्यादे के सामने वाली लाइन पर नहीं।",
+          "फिर एक घर नीचे।",
+          "एक और घर नीचे।",
+          "अब प्यादे वाली लाइन पर आ जाइए। मेरे चेक खत्म हो गए।",
+          "रुकिए! क्वीन बनाई तो मैं रूक देकर गेम बराबर करा लूँगा। रूक बनाइए, किनारे पर मात की धमकी है।",
+          "किंग आगे। मेरे रूक पर हमला भी है और मात की धमकी भी, मैं दोनों नहीं बचा सकता।"
+        ],
+        "win": "सावेद्रा ने देखा कि क्वीन से गेम बराबर होता है और रूक से जीत। आखिरी चाल तक ध्यान रखिए।"
+      },
+      "en": {
+        "title": "Saavedra's move",
+        "steps": [
+          "This is a famous puzzle from 1895. Push the pawn, it is one square from queening.",
+          "I will keep giving checks. Bring the king one square down, not onto the pawn's file.",
+          "One square down again.",
+          "And one more.",
+          "Now step onto the pawn's file. My checks have run out.",
+          "Stop! If you make a queen, I give my rook and get a draw. Make a rook, and mate on the edge is threatened.",
+          "Step the king forward. It attacks my rook and threatens mate, and I cannot stop both."
+        ],
+        "win": "Saavedra saw that a queen only draws and a rook wins. Stay alert until the last move."
+      }
+    }
+  },
+  {
+    "id": "simplify",
+    "stage": "endgame",
+    "side": "w",
+    "piece": "wq",
+    "goal": "line",
+    "fen": "8/8/P7/8/3pk3/2Qp1qPK/8/8 w - - 0 50",
+    "line": [
+      "Qc6+",
+      "Ke3",
+      "Qxf3+",
+      "Kxf3",
+      "a7",
+      "d2",
+      "a8=Q+"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "बदलो और दौड़ो",
+        "steps": [
+          "दोनों के पास क्वीन है और दोनों के प्यादे आगे हैं। पहले चेक देकर मेरे किंग को हटाइए।",
+          "अब क्वीन बदल लीजिए। आपका प्यादा मेरे प्यादे से आगे है।",
+          "प्यादा बढ़ाइए। मैं एक चाल पीछे हूँ।",
+          "क्वीन बनाइए, और वो चेक भी देती है। मेरा प्यादा अब क्वीन नहीं बन पाएगा।"
+        ],
+        "win": "क्वीन बदलने से पहले आपने दौड़ गिन ली थी। आपकी नई क्वीन चेक के साथ बनी, यही फ़र्क था।"
+      },
+      "en": {
+        "title": "Trade, then run",
+        "steps": [
+          "Both sides have a queen and a pawn far ahead. First give a check to move my king.",
+          "Now trade the queens. Your pawn is ahead of mine.",
+          "Push the pawn. I am one move behind.",
+          "Make a queen, and it gives check too. Now my pawn will not get to queen."
+        ],
+        "win": "You had counted the race before trading queens. Your new queen came with check, and that was the difference."
+      }
+    }
   }
 ]

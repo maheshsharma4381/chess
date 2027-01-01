@@ -56,10 +56,16 @@ describe('a move that lost something', () => {
     expect(say(s)[0]).toBe('Now my knight can jump to g2 and attack two of your pieces at once.');
   });
 
-  test('with no computed reason it says so, and still gives the better move', () => {
+  test('with no weighty reason it names the strongest reply and what that does', () => {
     const vague = rec('1. Nc3', { evals: [L(80, 'e2e4'), L(35, 'e7e5')] });
-    expect(say(vague)).toEqual(['This made the position weaker, but I found no single clear reason.', 'Better was pawn to e4, taking space in the centre.']);
-    expect(say(vague, 0, 'hi')).toEqual(['इससे स्थिति कमज़ोर हुई, पर कोई एक साफ़ कारण नहीं मिला।', 'बेहतर चाल थी प्यादा e4 पर, उससे बीच में जगह मिलती।']);
+    expect(say(vague)).toEqual(['The strongest reply now is pawn to e5, taking space in the centre.', 'Better was pawn to e4, taking space in the centre.']);
+    expect(say(vague, 0, 'hi')).toEqual(['अब सबसे अच्छा जवाब है प्यादा e5 पर, उससे बीच में जगह मिलती है।', 'बेहतर चाल थी प्यादा e4 पर, उससे बीच में जगह मिलती।']);
+  });
+
+  test('a quiet drawback of the move itself comes before a harmless reply, and the better line is the one shown', () => {
+    const r = rec('1. f3', { evals: [L(55, 'e2e4', 'e7e5', 'g1f3'), L(55, 'e7e5')] });
+    expect(say(r)[0]).toBe('This pawn stood guard near the king, and now the king is more open.');
+    expect(told(r).ahead?.bad).toBe(false);
   });
 
   test('where a mate was allowed, the better move is the one without it', () => {

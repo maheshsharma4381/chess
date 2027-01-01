@@ -64,6 +64,39 @@ test('at a mistake the coach asks first, then answers from the position', async 
   expect(errs).toEqual([]);
 });
 
+test('the learner answers in their own words, typed or spoken, and can say they were misunderstood', async ({ page }) => {
+  const errs = watchErrors(page);
+  await open(page, { games: [MATED] });
+  await review(page);
+  for (let i = 0; i < 6 && !(await caption(page).textContent())?.includes(Q); i++) await button(page, 'अगली चाल').click();
+  const box = page.getByRole('textbox', { name: 'या अपने शब्दों में बताइए' }), top = (await page.locator('nav.tabs').boundingBox())!.y, at = (await box.boundingBox())!;
+  expect(at.y + at.height).toBeLessThanOrEqual(top);
+  const write = async (words: string) => { await box.fill(words); await button(page, 'भेजें').click(); };
+  // Not understood: it says so, and the answers stay.
+  await write('केला');
+  await expect(caption(page)).toContainText('समझ नहीं पाया');
+  await expect(page.locator('.think button')).not.toHaveCount(0);
+  // Something more important than chess.
+  await write('वो मुझे मारते हैं');
+  await expect(caption(page)).toContainText('1098');
+  await write('मुझे रानी पर हमला करना था');
+  await expect(page.locator('.coach .now')).toContainText('आपने कहा: मुझे रानी पर हमला करना था');
+  await expect(page.locator('.coach .now')).toContainText('मैंने समझा: हमला करना था');
+  await expect(caption(page)).toContainText('क्वीन पर कोई हमला नहीं');
+  await page.screenshot({ path: 'test-results/own-words.png', fullPage: true });
+  await button(page, 'मेरा मतलब ये नहीं था').click();
+  await expect(caption(page)).toHaveText(Q);
+  // By voice. Only the kind of answer is saved, never the words.
+  await page.evaluate(() => { (window as unknown as { nextHeard: string }).nextHeard = 'मैंने देखा ही नहीं'; });
+  await button(page, 'बोलकर जवाब दें').click();
+  await expect(page.locator('.coach .now')).toContainText('मैंने देखा ही नहीं');
+  const games = (await state(page)).games;
+  expect(Object.values(games[0].thoughts)).toEqual(['missed']);
+  expect(JSON.stringify(games)).not.toContain('देखा ही');
+  await noOverflow(page);
+  expect(errs).toEqual([]);
+});
+
 test('a move the coach took back is part of the walk, and the question can be put off', async ({ page }) => {
   await open(page, { games: [TAKEN] });
   await review(page);
@@ -112,7 +145,7 @@ test('a passed stage says so on Learn, the card is gone, and a habit is shown', 
   await expect(page.locator('.home-top')).toBeVisible();
   await expect(page.locator('.exam')).toHaveCount(0);
   await tab(page, 'सीखें').click();
-  await expect(page.locator('.lvl')).toHaveCount(7);
+  await expect(page.locator('.lvl')).toHaveCount(10);
   await expect(page.locator('.lvl').nth(2)).toContainText('टेस्ट पास');
   const habit = page.getByRole('region', { name: 'आपकी सोचने की आदत' });
   await expect(habit).toContainText('पिछली 4 गलतियों में से 3 में');

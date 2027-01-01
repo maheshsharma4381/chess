@@ -10,7 +10,7 @@ import { countPuzzle, today } from './srs.ts';
 
 export const EXAM_N = 6, EXAM_PASS = 4;
 /** The puzzle rating aimed at, by stage. */
-const RATING = [450, 600, 800, 1000, 1200, 1400, 1600];
+const RATING = [450, 600, 800, 1000, 1200, 1400, 1600, 1750, 1900, 2050];
 /** At most this many of the six come from the stage's move-by-move lessons. */
 const LINES = 2, NEAR = 12;
 

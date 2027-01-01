@@ -133,7 +133,7 @@ test('home is today\'s class', async ({ page }) => {
   await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
   await expect(main).toHaveText('आगे: कोच से खेल');
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
-  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 48/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 72/ })).toBeVisible();
 
   // A row starts its own step
   await rows.nth(1).locator('button').click();

@@ -1,4 +1,4 @@
-// The learning path in seven steps of skill (spec 2027-01-01 levels). Each mixes openings, tactics and endgames that a player
+// The learning path in ten steps of skill (spec 2027-01-01 levels). Each mixes openings, tactics and endgames that a player
 // of that strength can use. The reviewing chess coach checks this table.
 import type { AppState } from './types.ts';
 
@@ -9,9 +9,12 @@ export const LEVELS: string[][] = [
   ['skewer', 'defender', 'rookmate', 'london', 'discovered', 'opposition', 'opera', 'square'],
   ['deflection', 'openfile', 'caro', 'sacrifice', 'breakthrough', 'queens', 'scotch'],
   ['smothered', 'lucena', 'ruylopez', 'sicilian', 'french', 'kingsindian'],
-  ['greekgift', 'philidor', 'catalan', 'twobishops', 'triangle', 'nimzo', 'windmill', 'queenpawn']
+  ['greekgift', 'philidor', 'catalan', 'twobishops', 'triangle', 'nimzo', 'windmill', 'queenpawn'],
+  ['anastasia', 'slav', 'wrongbishop', 'doublecheck', 'evans', 'xray', 'pawnrace', 'boden'],
+  ['interference', 'najdorf', 'zugzwang', 'zwischenzug', 'english', 'clearance', 'reti', 'attraction'],
+  ['trapped', 'grunfeld', 'simplify', 'overload', 'vienna', 'underpromotion', 'saavedra', 'kinghunt']
 ];
-/** 1..7, as shown. */
+/** 1..10, as shown. */
 export const levelOf = (id: string): number => LEVELS.findIndex(l => l.includes(id)) + 1;
 
 /** Levels the learner's answers say they know already: how the pieces move, and for a player also check, mate and the rules. */

@@ -99,7 +99,7 @@ describe('classSummary', () => {
     expect(classSummary(classOf(['Student1', 'A', [card({ parts: [80, 70, 40] })]], ['Student2', 'B', [card({ parts: [80, null, null] })]]))).toBeNull();
   });
   it('has no lesson when they have done them all', () => {
-    const all = withDone(['opposition', 'lucena', 'queenmate', 'tworooks', 'rookmate', 'square', 'breakthrough', 'triangle', 'philidor', 'queenpawn']);
+    const all = withDone(['opposition', 'lucena', 'queenmate', 'tworooks', 'rookmate', 'square', 'breakthrough', 'triangle', 'philidor', 'queenpawn', 'wrongbishop', 'pawnrace', 'zugzwang', 'reti', 'saavedra', 'simplify']);
     const c = classOf(['Student1', 'A', [card({ parts: [80, 70, 40], done: all })]], ['Student2', 'B', [card({ parts: [80, 70, 40], done: all })]]);
     expect(classSummary(c)).toEqual({ part: 'endgame', n: 2, lesson: null });
   });
