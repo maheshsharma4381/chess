@@ -14,7 +14,7 @@ interface Reason { id: string; vars: Vars }
 export interface Ahead { fen: string; moves: string[]; bad: boolean }
 export interface Told { lines: string[]; ahead: Ahead | null }
 
-const PRAISED: Mark[] = ['great', 'good', 'ok'];
+const PRAISED: Mark[] = ['great', 'best', 'good', 'ok'];
 /** The longest line shown, in half-moves with the move itself. */
 const AHEAD = 7;
 
@@ -45,6 +45,11 @@ const guarded = (g: Chess, c: Color, s: Square) => g.attackers(s, c).length > 0;
 const realPin = (pinned: unknown, behind: unknown) => pinned !== 'p' || behind === 'k';
 const reach = (g: Chess, s: Square) => g.moves({ square: s }).length;
 
+/** Whether the side to move can mate at once. */
+const matesNow = (g: Chess) => g.moves().some(san => san.endsWith('#'));
+/** Whether the side that is not to move threatens mate in one. In check there is no such question. */
+const threatensMate = (g: Chess) => !g.inCheck() && !g.isGameOver() && matesNow(flip(g.fen()));
+
 /** What a move does, the most telling first. The quiet ones at the end are true of the move, not proof that it is best. */
 function deeds(x: FactInput, m: Move, g: Chess): Reason[] {
   const out: Reason[] = [];
@@ -55,7 +60,11 @@ function deeds(x: FactInput, m: Move, g: Chess): Reason[] {
   const from = (id: FactId) => { const f = had(id); if (f) add(id, f.vars); };
   from('givesMate');
   if (!g.isCheckmate() && top?.mate != null && top.mate > 0 && top.pv[0] === x.move) add('matesSoon', { n: top.mate });
-  from('winsMaterial'); from('makesFork'); from('stopsThreat');
+  from('winsMaterial');
+  if (threatensMate(g0) && !matesNow(g)) add('stopsMate');
+  from('makesFork');
+  if (threatensMate(g) && !matesNow(g)) add('threatensMate');
+  from('stopsThreat');
   if (m.san.startsWith('O-O')) add('castles');
   const pin = pinBy(g, m.to);
   if (pin && realPin(g.get(pin[0])!.type, g.get(pin[1])!.type)) add('pins', { pinned: g.get(pin[0])!.type, behind: g.get(pin[1])!.type });
@@ -133,7 +142,8 @@ function betterText(x: FactInput, best: Move, g: Chess, wrong: Reason | null, me
   const key = wrong && LOSES[wrong.id], piece = key ? (wrong.vars[key] as PieceSymbol) : null;
   // The first sentence was already about this move.
   if (wrong && MISSED.includes(wrong.id)) return say({ id: 'plain', vars: {} });
-  const line = x.before[0]!.pv;
+  const top = x.before[0]!, line = top.pv;
+  if (wrong && ['allowsMate', 'backRankWeak'].includes(wrong.id) && top.mate == null) return say({ id: 'stopsMate', vars: {} });
   if (piece && line.length > 1 && balance(x.fen, line, me).net >= 0 && !balance(x.fen, line, me).lost.includes(piece)) return say({ id: 'keeps', vars: { piece } });
   const does = deeds({ ...x, move: best.lan }, best, g).find(r => r.id !== 'safe' && r.id !== 'best');
   return say(does ?? { id: 'plain', vars: {} });

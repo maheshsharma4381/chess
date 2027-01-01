@@ -12,7 +12,7 @@ test('the placement table', () => {
   expect(placementFrom(n(3))).toEqual({ start: 1, level: 1, talk: 'normal', pz: 800 });
   expect(placementFrom(n(4))).toEqual({ start: 2, level: 2, talk: 'normal', pz: 1050 });
   expect(placementFrom(n(5))).toEqual({ start: 2, level: 2, talk: 'normal', pz: 1050 });
-  expect(placementFrom(n(6))).toEqual({ start: 2, level: 3, talk: 'less', pz: 1300 });
+  expect(placementFrom(n(6))).toEqual({ start: 3, level: 3, talk: 'less', pz: 1300 });
 });
 test('only the number right counts, not which', () => {
   expect(placementFrom([false, false, false, false, true, true])).toEqual(placementFrom(n(2)));

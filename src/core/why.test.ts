@@ -62,6 +62,11 @@ describe('a move that lost something', () => {
     expect(say(vague, 0, 'hi')).toEqual(['इससे स्थिति कमज़ोर हुई, पर कोई एक साफ़ कारण नहीं मिला।', 'बेहतर चाल थी प्यादा e4 पर, उससे बीच में जगह मिलती।']);
   });
 
+  test('where a mate was allowed, the better move is the one without it', () => {
+    const r = rec('1. f3 e5 2. g4', { evals: [L(50, 'e2e4'), L(50, 'e7e5'), L(45, 'e2e3', 'd8h4'), [{ mate: 1, pv: ['d8h4'] }]] });
+    expect(say(r, 2)[1]).toBe('Better was pawn to e3, and there is no checkmate.');
+  });
+
   test('the taken-back try is explained, not the corrected move', () => {
     const r = rec('1. Ra8+', { start: HANG.start, evals: [L(50, 'a1a8'), L(50, 'e8e7')], attempts: [{ ply: 0, uci: 'a1a5', san: 'Ra5', after: L(95, 'd5a5') }] });
     expect(say(r, 0, 'en', true)[0]).toBe('After this move I can win your rook on a5.');
@@ -82,6 +87,12 @@ describe('a good move', () => {
   });
   test('taking back after an even trade is not called winning material', () => {
     expect(say(even('1... Bxc3 2. bxc3', '4k3/8/8/8/1b6/2N5/1P6/K7 b - - 0 1'), 1)).toEqual(['This move takes back on c3.']);
+  });
+  test('a threat of mate, and stopping one, say so', () => {
+    // Scholar's mate: the queen and the bishop both look at f7.
+    const r = even('1. e4 e5 2. Bc4 Nc6 3. Qh5 Qe7');
+    expect(say(r, 4)).toEqual(['This move threatens checkmate next move.']);
+    expect(say(r, 5)).toEqual(['This move stops a checkmate.']);
   });
   test('is only called safe when nothing can be won next move', () => {
     expect(say(even('1. Kf1', '4k3/8/8/3p4/8/8/3P4/4K3 w - - 0 1'))).toEqual(['A safe move, nothing can be won against it next turn.']);

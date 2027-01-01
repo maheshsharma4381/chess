@@ -1,7 +1,7 @@
 // XP, levels and badges. Badges are worked out from the saved state, so each is earned once.
 import type { AppState } from './types.ts';
 import { streak, today } from './srs.ts';
-import { STAGES, lessonsIn } from './lessons.ts';
+import { STAGES, coreIn } from './lessons.ts';
 
 export const XP = { star: 10, puzzle: 5, game: 10, win: 20, fixed: 5, rush: 2, funStar: 5, pawnWin: 10, capture: 2, king: 1, boss: 50, bossAgain: 10 };
 
@@ -17,7 +17,7 @@ const wins = (s: AppState, from: number) => s.wins.slice(from).reduce((a, n) => 
 
 const RULES: Record<string, (s: AppState, d: number) => boolean> = {
   firstLesson: s => Object.keys(s.done).length > 0,
-  ...Object.fromEntries(STAGES.map(st => [st, (s: AppState) => lessonsIn(st).every(id => s.done[id])])),
+  ...Object.fromEntries(STAGES.map(st => [st, (s: AppState) => coreIn(st).every(id => s.done[id])])),
   firstWin: s => wins(s, 0) >= 1,
   beatMedium: s => wins(s, 1) >= 1,
   beatHard: s => wins(s, 2) >= 1,

@@ -49,13 +49,13 @@ async function mate(page: Page) {
 test('a fresh learner sees today\'s class with one main button', async ({ page }) => {
   const errs = watchErrors(page);
   await start(page);
-  await expect(page.locator('.idea')).toContainText('आज का विचार');
+  await expect(page.locator('.idea')).toContainText('आज की क्लास');
   await expect(page.locator('.idea h2')).toHaveText('रूक');
   // The rook lesson has no puzzle theme and no line: learn, the game, then the wrap.
   expect(await page.locator('.cls-steps li').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.kind))).toEqual(['learn', 'game', 'wrap']);
   await expect(page.locator('.cls-steps li[data-st=now]')).toHaveAttribute('data-kind', 'learn');
   await expect(mainButton(page)).toHaveCount(1);
-  await expect(mainButton(page)).toHaveText('आगे: समझिए');
+  await expect(mainButton(page)).toHaveText('क्लास शुरू करें');
   expect(errs).toEqual([]);
 });
 
@@ -69,9 +69,9 @@ test('a full class moves step by step', async ({ page }) => {
   await expect(page.locator('.idea')).toContainText('1 / 5');
 
   // You tell me: four positions, then the result offers practice
-  await expect(mainButton(page)).toHaveText('आगे: आप बताइए');
+  await expect(mainButton(page)).toHaveText('आगे: आप चाल बताइए');
   await mainButton(page).click();
-  await expect(page.locator('#lessonbar h2')).toHaveText('फोर्क · आप बताइए');
+  await expect(page.locator('#lessonbar h2')).toHaveText('फोर्क · आप चाल बताइए');
   for (let i = 0; i < 4; i++) await mate(page);
   await expect(page.locator('h1')).toHaveText('हो गया!', { timeout: 20_000 });
   await expect(page.locator('.tag')).toContainText('4 में से 4');
@@ -85,7 +85,7 @@ test('a full class moves step by step', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('हो गया!', { timeout: 20_000 });
 
   // The game: from a fork puzzle's position, mate in one
-  await page.getByRole('button', { name: 'आगे: खेल', exact: true }).click();
+  await page.getByRole('button', { name: 'आगे: कोच से खेल', exact: true }).click();
   await piece(page, 'd8', 'br');
   await move(page, 'd8', 'd1');
   await expect(page.locator('h1')).toHaveText('आप जीत गए', { timeout: 20_000 });
@@ -94,7 +94,7 @@ test('a full class moves step by step', async ({ page }) => {
   expect(s.cls.gameId).toBeTruthy();
 
   // The wrap: no slip in that game, the homework, then the class is finished
-  await page.getByRole('button', { name: 'आगे: समीक्षा और गृहकार्य', exact: true }).click();
+  await page.getByRole('button', { name: 'आगे: सार और गृहकार्य', exact: true }).click();
   await expect(page.locator('#main')).toContainText('इस खेल में कोई बड़ी गलती नहीं मिली।');
   await expect(page.locator('#main')).toContainText('गृहकार्य: फोर्क की 3 पहेलियाँ');
   await page.getByRole('button', { name: 'क्लास पूरी करें', exact: true }).click();
@@ -118,13 +118,13 @@ test('class steps pass on when puzzles cannot load', async ({ page }) => {
   await page.route('**/puzzles/*.json', r => r.abort());
   await start(page);
   await seedClass(page, { id: 'fork', d: 0, done: ['learn'] });
-  await expect(mainButton(page)).toHaveText('आगे: आप बताइए');
+  await expect(mainButton(page)).toHaveText('आगे: आप चाल बताइए');
   await mainButton(page).click();
   await expect(page.locator('[role=status].note')).toContainText('पहेलियाँ अभी नहीं खुलीं');
   // It promises nothing the app does not do: the skipped steps do not come back in the next class
   await expect(page.locator('[role=status].note')).not.toContainText('अगली क्लास');
   await expect(page.locator('.cls-steps li[data-st=now]')).toHaveAttribute('data-kind', 'game');
-  await expect(mainButton(page)).toHaveText('आगे: खेल');
+  await expect(mainButton(page)).toHaveText('आगे: कोच से खेल');
   // The game starts from the normal position when its puzzle cannot load
   await mainButton(page).click();
   await piece(page, 'e2', 'wp');

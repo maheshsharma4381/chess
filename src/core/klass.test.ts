@@ -35,7 +35,7 @@ test('a piece lesson has no ask or practice', () => {
   expect(kinds(s)).toEqual(['learn', 'game', 'wrap']);
 });
 test('an opening has ask but no practice', () => {
-  const s = ready({ start: 1 });
+  const s = ready({ start: 2, cls: { id: 'italian', d: 100, done: ['learn'] } });
   const v = classFor(s, 100);
   expect(v.id).toBe('italian');
   expect(v.line).toBe(true);

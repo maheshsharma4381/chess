@@ -200,7 +200,7 @@ export function BoardScreen() {
   // A step of today's class reads "{idea} · {step}" (spec 2026-12-27); a lesson its title.
   const clsId = session.opts.cls && s.cls?.id;
   const title = !goal ? '' : clsId ? `${LESSONS[clsId]?.text[lang].title ?? ''} · ${tr('ui.cls.step.' + session.opts.cls)}`
-    : session.opts.gift ? giftText(session.opts.gift, tr).title : testing ? tr('ui.wlc.testTitle') : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
+    : session.opts.gift ? giftText(session.opts.gift, tr).title : session.opts.exam ? tr('ui.exam.title', { n: session.opts.exam.n }) : testing ? tr('ui.wlc.testTitle') : session.opts.id ? LESSONS[session.opts.id]?.text[lang].title ?? '' : '';
   const counted = goal && (goal.kind === 'collect' || goal.kind === 'line' || goal.kind === 'recall');
   // In a Puzzle Rush: the clock, the score and the lives left (PRD 6.3).
   const rush = session.rushInfo;
@@ -213,7 +213,7 @@ export function BoardScreen() {
   // A game of the ladder: who it is against, and how many wins so far (spec 2026-12-30 coach ladder).
   const foe = session.ladder, names = useCoachNames();
   // Where the exit button goes: the tab, or the game review that "try it yourself" came from.
-  const place = session.opts.reviewId ? tr('ui.review') : testing ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.trial ? tr('ui.trial.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
+  const place = session.opts.reviewId ? tr('ui.review') : testing && !session.opts.exam ? tr('ui.wlc.back') : session.opts.from === 'games' ? tr('ui.fun.title') : session.trial ? tr('ui.trial.title') : session.opts.from ? tr('ui.ladder.all') : tr('ui.tabs.' + origin);
 
   return (
     <div id="game" data-s={state} className={[goal || rush || bar || foe !== null ? 'lesson' : '', rush ? 'rush' : '', tip ? 'tipping' : ''].join(' ').trim() || undefined}>

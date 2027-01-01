@@ -39,7 +39,7 @@ test('a leftover address (an old link, or a reload on the board) still shows Hom
   await page.goto('/#progress');
   await onTab(page, 'आज');
   await expect(page.locator('.idea')).toBeVisible();
-  await expect(page.locator('#main button.main')).toHaveText('आगे: समझिए');
+  await expect(page.locator('#main button.main')).toHaveText('क्लास शुरू करें');
 });
 
 test('a puzzle file that arrives after the child has left the tab does not open the board', async ({ page }) => {

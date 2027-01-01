@@ -34,6 +34,7 @@ test('first open: the level path to the lesson board, hello spoken once', async 
   await start.click();
   const hellos = async () => (await said(page)).filter(x => /कंप्यूटर प्रोग्राम/.test(x)).length;
   await expect.poll(hellos).toBe(1);
+  await page.getByRole('button', { name: /^नहीं, मुझे खेलना आता है/ }).click();
   await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   const first = page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true });
   await expect(first).toBeDisabled();
@@ -109,17 +110,19 @@ test('home is today\'s class', async ({ page }) => {
   await onboard(page);
   await piece(page, 'a1', 'wr');
   // The first lesson is the first class's learn step: its result offers the next step
-  await expect(page.locator('#lessonbar h2')).toHaveText('रूक · समझिए');
+  await expect(page.locator('#lessonbar h2')).toHaveText('रूक · सबक');
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
-  await expect(page.getByRole('button', { name: 'आगे: खेल', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'आगे: कोच से खेल', exact: true })).toBeVisible();
   await tab(page, 'आज').click();
 
   const main = page.locator('#main .main');
   await expect(main).toHaveCount(1);
   // The coach says where we are, the goal and how (spec 2026-12-29 coach route)
-  const route = page.locator('.home-coach .route li');
-  await expect(route).toHaveText([/^अभी मोहरों की चाल: 12 में से 1 सबक/, /^लक्ष्य हर मोहरा सही चलाना/, /^कैसे रोज़ एक क्लास। इस हिस्से के बाकी सबक: 11।$/]);
+  const route = page.locator('.mine .route li');
+  await expect(route).toHaveText([/^अभी पड़ाव 1, मोहरों की चाल: 6 में से 1 सबक/, /^लक्ष्य हर मोहरा सही चलाना/, /^कैसे रोज़ एक क्लास। इस पड़ाव के बाकी सबक: 5।$/]);
+  await expect(page.locator('.home-coach')).toContainText('आप पड़ाव 1 पर हैं: मोहरों की चाल। आज का सबक: रूक।');
+  await expect(page.locator('.track [aria-current=step]')).toContainText('पड़ाव 1');
   await expect(page.locator('.idea')).toContainText('1 / 3 हो गए');
   const rows = page.locator('.cls-steps li');
   await expect(rows).toHaveCount(3);
@@ -128,9 +131,9 @@ test('home is today\'s class', async ({ page }) => {
   await expect(rows.nth(1).locator('button')).toHaveAttribute('aria-current', 'step');
   // A later step's number is readable: the dark ink on the light row
   await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
-  await expect(main).toHaveText('आगे: खेल');
+  await expect(main).toHaveText('आगे: कोच से खेल');
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
-  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 40/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 48/ })).toBeVisible();
 
   // A row starts its own step
   await rows.nth(1).locator('button').click();

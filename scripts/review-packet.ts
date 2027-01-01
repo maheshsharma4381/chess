@@ -1,5 +1,5 @@
 // Builds the printable review packet for the outside chess coach and Hindi teacher (PRD section 14):
-// all 40 lessons, the coach's answers to 50 real mistakes, the goals, and which mistake leads to which lesson, each with a board, the exact app text in Hindi and English,
+// all lessons, the coach's answers to 50 real mistakes, the goals, and which mistake leads to which lesson, each with a board, the exact app text in Hindi and English,
 // and boxes for right / wrong / correction. Writes packet.html and packet.pdf to the folder given (default review-packet/).
 // Run after review-mistakes:  node scripts/review-packet.ts [out-folder]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -13,7 +13,7 @@ export interface Step { view: View; lines: string[] }
 export const stepFrom = ({ at, attempt }: View, d: number, last: number): View =>
   ({ at: Math.max(0, Math.min(last, at + (attempt && d > 0 ? 0 : d))), attempt: false });
 
-const PRAISED: Mark[] = ['great', 'good', 'ok'];
+const PRAISED: Mark[] = ['great', 'best', 'good', 'ok'];
 
 /** The move as it counts for the player: the first try where the coach took one back. */
 export const counted = (review: Review, ply: number) => review.moves[ply]!.attempt ?? review.moves[ply]!;

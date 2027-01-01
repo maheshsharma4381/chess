@@ -1,7 +1,7 @@
 // खेल का मैदान progress (spec 2026-12-27 fun games, sections 9 and 10): best results, what is open, XP, day credit and the cards.
 import type { AppState, FunState, Stage } from '../types.ts';
 import { countFun, today } from '../srs.ts';
-import { STAGES, LESSON_IDS, lessonsIn } from '../lessons.ts';
+import { STAGES, LESSON_IDS, coreIn, lessonsIn } from '../lessons.ts';
 import { XP } from '../rewards.ts';
 import { HEROES, STAR_LEVELS, type Hero } from './stars.ts';
 import { captureStars } from './capture.ts';
@@ -27,7 +27,7 @@ export function starTotal(s: AppState): { got: number; max: number } {
 export const gameOpen = (s: AppState, g: GameId): boolean => g !== 'king' || !!s.done.check;
 
 export function bossOpen(s: AppState, st: Stage): { open: boolean; done: number; total: number } {
-  const ids = lessonsIn(st), done = ids.filter(id => s.done[id]).length;
+  const ids = coreIn(st), done = ids.filter(id => s.done[id]).length;
   return { open: done === ids.length, done, total: ids.length };
 }
 

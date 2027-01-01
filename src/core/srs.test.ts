@@ -15,16 +15,16 @@ describe('lessons', () => {
 });
 
 describe('lesson order and stars', () => {
-  test('a new learner starts with the rook; level 2 starts with openings', () => {
+  test('a new learner starts with the rook; who knows the moves starts with check', () => {
     const s = S.fresh();
     expect(S.nextLesson(s)).toBe('rook');
     s.start = 1;
-    expect(S.nextLesson(s)).toBe('italian');
+    expect(S.nextLesson(s)).toBe('check');
   });
   test('stars: 3 for no slips, 2 for one or two, 1 for more; best star is kept', () => {
     const s = S.fresh(); s.start = 1;
-    expect(S.finishLesson(s, 'italian', 1, 100)).toBe(2);
-    expect(S.nextLesson(s)).toBe('london');
+    expect(S.finishLesson(s, 'check', 1, 100)).toBe(2);
+    expect(S.nextLesson(s)).toBe('checkmate');
     expect(S.finishLesson(s, 'london', 0, 100)).toBe(3);
     expect(S.finishLesson(s, 'london', 5, 100)).toBe(1);
     expect(s.done.london).toBe(3);

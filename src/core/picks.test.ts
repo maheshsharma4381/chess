@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 import type { AppState, GameRecord } from './types.ts';
 import type { FactId } from './facts.ts';
 import { fresh, order } from './srs.ts';
-import { LESSONS, lessonsIn } from './lessons.ts';
+import { LESSONS } from './lessons.ts';
+import { LEVELS } from './levels.ts';
 import { classFor, markFromResult, markStep } from './klass.ts';
 import { firm, picks, shownPicks, trend, WEAK_LESSON } from './picks.ts';
 import { raw } from '../content/i18n/index.ts';
@@ -25,12 +26,12 @@ const lessonDone = (s: AppState, id: string, when: number) => { s.done[id] = 2; 
 describe('picks', () => {
   test('with no games the picks are the next lessons on the path', () => {
     expect(picks(at(0))).toEqual(['rook', 'bishop', 'queen'].map(id => ({ id, why: { key: 'next' } })));
-    expect(ids(at(2))).toEqual(lessonsIn('middlegame').slice(0, 3));
+    expect(ids(at(2))).toEqual(LEVELS[2]!.slice(0, 3));
   });
   test('a mistake that repeats comes first, with its count', () => {
     const s = at(3, { games: games(null, 'allowsFork', 'missesFork', null) });
     expect(picks(s)[0]).toEqual({ id: 'fork', why: { key: 'weak', weak: 'allowsFork', n: 2, of: 4 } });
-    expect(ids(s).slice(1)).toEqual(lessonsIn('endgame').slice(0, 2));
+    expect(ids(s).slice(1)).toEqual(LEVELS[3]!.slice(0, 2));
   });
   test('one old mistake is not a pattern; one in the newest game is worth a lesson', () => {
     expect(ids(at(3, { games: games(null, 'missesPin') }))).not.toContain('pin');
@@ -55,6 +56,8 @@ describe('picks', () => {
     const s = at(0, { games: games('hangs') });
     lessonDone(s, 'values', 1);
     expect(picks(s)[0]!.why.key).toBe('again');
+    // Someone who knows the moves is sent to a rule that keeps going wrong, but not yet to forks.
+    expect(ids(at(1, { games: games('hangs', 'allowsFork') }))).toEqual(['values', 'check', 'checkmate']);
   });
   test('the weakest part comes before the path, unless it is already strong', () => {
     const skill = (o: number) => ({ opening: { moves: 100, slips: o }, middlegame: { moves: 100, slips: 5 } });
@@ -78,7 +81,7 @@ describe('today\'s class', () => {
   });
   test('a class not begun gives way to a mistake found since', () => {
     const s = at(3);
-    expect(classFor(s, 100).id).toBe('opposition');
+    expect(classFor(s, 100).id).toBe('skewer');
     s.games = games('missesPin');
     expect(classFor(s, 100).id).toBe('pin');
     expect(shownPicks(s)[0]!.id).toBe('pin');
@@ -88,10 +91,10 @@ describe('today\'s class', () => {
     classFor(s, 100);
     markStep(s, 'learn', 100);
     s.games = games('missesPin', 'missesPin');
-    expect(classFor(s, 100).id).toBe('opposition');
-    expect(shownPicks(s).map(p => p.id)).toEqual(['opposition', 'pin', 'lucena']);
-    s.cls = { id: 'skewer', d: 100, done: ['learn'] };
-    expect(shownPicks(s)[0]).toEqual({ id: 'skewer', why: { key: 'today' } });
+    expect(classFor(s, 100).id).toBe('skewer');
+    expect(shownPicks(s).map(p => p.id)).toEqual(['skewer', 'pin', 'defender']);
+    s.cls = { id: 'opera', d: 100, done: ['learn'] };
+    expect(shownPicks(s)[0]).toEqual({ id: 'opera', why: { key: 'today' } });
     expect(shownPicks(s)).toHaveLength(3);
   });
 });

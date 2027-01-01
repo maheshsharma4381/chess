@@ -4,7 +4,7 @@ import { facts, PRIORITY, type FactId } from './facts.ts';
 import { judge, phase, SLIP_LOSS, toSan, uciMove, win } from './judge.ts';
 import type { Attempt, Color, GamePhase, GameRecord, Line } from './types.ts';
 
-export type Mark = 'great' | 'good' | 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
+export type Mark = 'great' | 'best' | 'good' | 'ok' | 'inaccuracy' | 'mistake' | 'blunder';
 
 /** Losses of win chance from which a move is no longer good, no longer ok, and a blunder. */
 const OK_LOSS = 3, INACCURACY_LOSS = 7, BLUNDER_LOSS = 25;
@@ -67,7 +67,8 @@ function assess(before: Line[] | null | undefined, uci: string, reply: Line[] | 
   const j = judge(before, uci, reply);
   // judge() takes a missing reply as "nothing lost", which is right for checkmate but not for a draw.
   const loss = reply === null && !new Chess(fenAfter).isCheckmate() ? Math.max(0, j.best - 50) : j.loss;
-  return { loss, mark: markOf(loss, j.kind === 'great') };
+  const mark = markOf(loss, j.kind === 'great');
+  return { loss, mark: mark === 'good' && before[0]?.pv[0] === uci ? 'best' as const : mark };
 }
 
 /** The win chance of `color` in a position with these engine lines; undefined until it is analysed. */
@@ -123,7 +124,7 @@ function momentsOf(color: Color, moves: Counted[], fens: string[], evals: (Line[
   const turning = moves.find(m => !m.taken && m.loss >= INACCURACY_LOSS
     && (wins[m.ply] ?? 0) >= 50 && wins.slice(m.ply + 1).every(w => w !== undefined && w < 50));
 
-  const hardest = (mark: Mark) => moves.filter(m => m.mark === mark).sort((a, b) => wins[a.ply]! - wins[b.ply]!)[0];
+  const hardest = (mark: Mark) => moves.filter(m => m.mark === mark || (mark === 'good' && m.mark === 'best')).sort((a, b) => wins[a.ply]! - wins[b.ply]!)[0];
   const good = hardest('good');
   const best = hardest('great') ?? (good && wins[good.ply]! < 40 ? good : undefined);
 
@@ -177,6 +178,23 @@ export function buildReview(r: GameRecord): Review {
   const players: Review['players'] = {};
   for (const c of r.side ? [r.side] : (['w', 'b'] as const)) players[c] = summarise(c, counted[c], fens, evals, done === total);
   return { moves, fens, players, done, total };
+}
+
+/** From best to worst, as the report lists them. */
+export const MARKS: Mark[] = ['great', 'best', 'good', 'ok', 'inaccuracy', 'mistake', 'blunder'];
+
+/** Both sides' accuracy and how many moves got each mark; a first try counts in place of the move played after it. */
+export function tally({ moves, players }: Review): Record<Color, { accuracy: number | null; counts: Record<Mark, number> }> {
+  const side = (c: Color) => {
+    const counts = Object.fromEntries(MARKS.map(m => [m, 0])) as Record<Mark, number>, scores: number[] = [];
+    for (const m of moves) {
+      const { mark, loss } = m.attempt ?? m;
+      if (m.color !== c || mark === null || loss === null) continue;
+      counts[mark]++; scores.push(moveAccuracy(loss));
+    }
+    return { accuracy: players[c]?.accuracy ?? (scores.length ? mean(scores) : null), counts };
+  };
+  return { w: side('w'), b: side('b') };
 }
 
 /** The players' accuracy from a review, as it is stored on the record. */

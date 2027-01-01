@@ -12,10 +12,18 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('.lead')).toContainText('computer program');
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: /^No, I can play/ }).click();
   await page.getByRole('button', { name: 'I know my level', exact: true }).click();
   await page.locator('.opts button').nth(1).click();
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start the first lesson', exact: true }).click();
+
+  // An opening, for its moves from the normal start
+  await expect(page.locator('#board')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('nav.tabs').getByRole('button', { name: 'Learn', exact: true }).click();
+  await page.locator('.lvl summary', { hasText: 'First tactics' }).click();
+  await page.locator('.path').getByRole('button', { name: /^Italian/ }).click();
 
   // The coach's words appear under the board
   await piece(page, 'e2', 'wp');
@@ -41,7 +49,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#cap')).not.toHaveText('what is the threat', { timeout: 15_000 });
 
   // In the box, Escape only closes it; the box gives up focus, so the next Escape goes back to the tab the lesson
-  // was opened from: Home
+  // was opened from: Learn
   await page.locator('#tools').getByRole('button', { name: 'Type', exact: true }).click();
   await expect(page.locator('#txt')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -49,7 +57,7 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#txt')).not.toBeFocused();
   await expect(page.locator('#board')).toBeVisible();
   await page.keyboard.press('Escape');
-  await onTab(page, 'Today');
+  await onTab(page, 'Learn');
   await noOverflow(page);
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });

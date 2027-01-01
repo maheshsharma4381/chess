@@ -1,6 +1,6 @@
 // Login for adults (spec 2026-12-27 login and coach, section 3). Both ways in stay off until the 18+ tick.
 import { useEffect, useRef, useState } from 'react';
-import { raw } from '../../content/i18n/index.ts';
+import { Terms } from './Terms.tsx';
 import type { Profile } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
 import { Avatar, Page, Seg } from '../bits.tsx';
@@ -40,7 +40,7 @@ function PickProfiles({ ask }: { ask: Asking }) {
 }
 
 export function Login() {
-  const { tr, lang, go, s, update } = useApp();
+  const { tr, go, s, update } = useApp();
   const { cloud, account, afterLogin, setNote } = useCloud();
   const [adult, setAdult] = useState(false);
   const [email, setEmail] = useState('');
@@ -165,10 +165,9 @@ export function Login() {
   const tickInForm = (making && !second) || (withEmail && !sent);
   const tick = <label className="tick">
     <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
-    <span>{tr('ui.account.adult')}</span>
+    <span>{tr('ui.account.adult')} <Terms /> {tr('ui.account.agree')}</span>
   </label>;
   const resetting = forgot && passwordReset() && !withEmail;
-  const what = raw<string[]>(lang, 'ui.account.whatList');
   return (
     <Page here="login" onBack={resetting ? () => pickMode('in') : second ? () => toStep('email') : undefined}>
       <div className="login">
@@ -230,10 +229,7 @@ export function Login() {
           {!tickInForm && tick}
           <button className="wide google" disabled={!adult || busy} onClick={() => void google()}>{tr('ui.account.google')}</button>
         </>}
-        <details className="fold what">
-          <summary>{tr('ui.account.what')}</summary>
-          <ul>{what.map((x, k) => <li key={k}>{x}</li>)}</ul>
-        </details>
+        {!tickInForm && !(withGoogle && !second) && <p className="what"><Terms /></p>}
       </>}
       </div>
     </Page>

@@ -12,6 +12,7 @@ async function toTest(page: Page) {
   await fakeVoice(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.getByRole('button', { name: /^नहीं, मुझे खेलना आता है/ }).click();
   await page.getByRole('button', { name: 'छोटा टेस्ट शुरू करें (लगभग 2 मिनट)', exact: true }).click();
   await expect(page.locator('#board')).toBeVisible();
 }
@@ -25,7 +26,7 @@ async function oppPlayed(page: Page, fen: string, [opp]: [string, string]) {
     .map(i => `${i.parentElement!.dataset.s}:${i.className}`).sort().join(' ')), { timeout: 20_000 }).toBe(want);
 }
 
-test('the test places a strong player in the middlegame', async ({ page }) => {
+test('the test places a strong player at the fourth stage', async ({ page }) => {
   test.setTimeout(120_000);
   await toTest(page);
   // No teaching aids in the test, and no tabs
@@ -37,11 +38,11 @@ test('the test places a strong player in the middlegame', async ({ page }) => {
     await oppPlayed(page, fen, moves);
     await move(page, moves[1].slice(0, 2), moves[1].slice(2, 4));
   }
-  await expect(page.locator('h1')).toHaveText('आप यहाँ से शुरू करेंगे: मिडिलगेम', { timeout: 20_000 });
+  await expect(page.locator('h1')).toHaveText('आप यहाँ से शुरू करेंगे: मज़बूत खेल', { timeout: 20_000 });
   await expect(page.locator('#main')).toContainText('छह में से 6 सही');
-  await expect(page.locator('.route')).toContainText('पहला: फोर्क।');
+  await expect(page.locator('.route')).toContainText('पहला: स्क्यूअर।');
   await page.getByRole('button', { name: 'पहली क्लास शुरू करें', exact: true }).click();
-  await expect(page.locator('#lessonbar h2')).toHaveText('फोर्क · समझिए');
+  await expect(page.locator('#lessonbar h2')).toHaveText('स्क्यूअर · सबक');
 });
 
 test('skipping everything starts at the basics', async ({ page }) => {
@@ -53,14 +54,14 @@ test('skipping everything starts at the basics', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('आप यहाँ से शुरू करेंगे: मोहरों की चाल', { timeout: 20_000 });
   await page.getByRole('button', { name: 'पहली क्लास शुरू करें', exact: true }).click();
   await piece(page, 'a1', 'wr');
-  await expect(page.locator('#lessonbar h2')).toHaveText('रूक · समझिए');
+  await expect(page.locator('#lessonbar h2')).toHaveText('रूक · सबक');
 });
 
 test('leaving the test goes back to the welcome', async ({ page }) => {
   await toTest(page);
   await oppPlayed(page, ROWS[0]![1], ROWS[0]![2]);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'छोटा टेस्ट शुरू करें (लगभग 2 मिनट)', exact: true })).toBeVisible();
+  await expect(page.getByText('क्या आप शतरंज में बिल्कुल नए हैं?')).toBeVisible();
   await expect(page.locator('nav.tabs')).toHaveCount(0);
   // Still not set up: a reload comes back to the welcome
   await page.reload();
@@ -76,31 +77,39 @@ test('I know my level still works in under 30 seconds', async ({ page }) => {
   expect(Date.now() - t0).toBeLessThan(30_000);
 });
 
-test('choosing a level says where we are, the goal and how; the list marks the place and leaves the basics last', async ({ page }) => {
+test('choosing a level says where we are, the goal and how; the path opens at that stage', async ({ page }) => {
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
+  await page.getByRole('button', { name: /^नहीं, मुझे खेलना आता है/ }).click();
   await page.getByRole('button', { name: 'मुझे अपना स्तर पता है', exact: true }).click();
   await expect(page.locator('.route')).toHaveCount(0);
   await page.locator('.opts button').nth(0).click();
   await expect(page.locator('.route')).toContainText('पहला: रूक।');
   await page.locator('.opts button').nth(3).click();
-  await expect(page.locator('.route')).toContainText('एंडगेम: 7 में से 0 सबक हुए।');
+  await expect(page.locator('.route')).toContainText('पड़ाव 4, मज़बूत खेल: 8 में से 0 सबक हुए।');
   // On a small phone the three lines and the button come into view by themselves
   await expect(page.locator('.route')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true }).click();
-  await expect(page.locator('#lessonbar h2')).toContainText('समझिए');
+  await expect(page.locator('#lessonbar h2')).toContainText('सबक');
   await page.keyboard.press('Escape');
   await page.locator('nav.tabs button').nth(0).click();
   await page.getByRole('button', { name: /सारे सबक देखें/ }).click();
   await expect(page.locator('#main h1')).toBeFocused();
   // The coach's three picks, then all forty
   await expect(page.locator('.picks .lessons li')).toHaveCount(3);
-  await expect(page.locator('.path .lessons li')).toHaveCount(40);
+  await expect(page.locator('.path .lessons li')).toHaveCount(48);
   await expect(page.locator('.lessons .here')).toHaveCount(1);
-  await expect(page.locator('.path .lessons button').first()).toHaveClass('here');
-  await expect(page.locator('.path h3').last()).toContainText('मोहरों की चाल');
+  // Seven stages: only the learner's own is open, the ones below it are marked as known
+  await expect(page.locator('.lvl')).toHaveCount(7);
+  await expect(page.locator('.lvl[open]')).toHaveCount(1);
+  await expect(page.locator('.lvl[open] summary')).toContainText('मज़बूत खेल');
+  await expect(page.locator('.lvl[open] .lessons button').first()).toHaveClass('here');
+  await expect(page.locator('.lvl').first()).toContainText('आता है');
+  // No stage is locked
+  await page.locator('.lvl').first().locator('summary').click();
+  await expect(page.locator('.lvl').first().getByRole('button', { name: /^रूक,/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

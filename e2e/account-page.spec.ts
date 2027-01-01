@@ -2,7 +2,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fakeCloud, fakeVoice, noOverflow, onboard, openRow, tab, watchErrors } from './helpers.ts';
 
-const ADULT = 'मैं 18+ हूँ।';
+const ADULT = 'मैं 18+ हूँ और नियम और शर्तें मुझे मंज़ूर हैं।';
 const card = (page: Page) => page.getByRole('heading', { name: 'अपना खाता' });
 
 async function ready(page: Page) {

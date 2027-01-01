@@ -12,15 +12,18 @@ const list = (side: 'w' | null, pgn: string, start?: string) => renderToStaticMa
   at: 0, onMove() {}, onAttempt() {}
 }));
 
-test('the two columns are headed सफ़ेद and काला, in coach and friend games', () => {
+test('the moves are one list, each named with its number and side', () => {
   for (const html of [list('w', '1. f3 e5 2. g4'), list(null, '1. f3 e5')]) {
-    expect(html).toMatch(/<table[^>]*aria-label="सारी चालें"/);
-    expect(html).toMatch(/<th scope="col">सफ़ेद<\/th><th scope="col">काला<\/th>/);
-    expect(html).toContain('<th scope="row">1.</th>');
+    expect(html).toMatch(/<ol[^>]*aria-label="सारी चालें"/);
+    expect(html).toContain('aria-label="1. सफ़ेद f3"');
+    expect(html).toContain('aria-label="1. काला e5"');
   }
+  // The number is written once for the pair.
+  expect(list('w', '1. f3 e5').match(/>1\.</g)).toHaveLength(1);
 });
 
-test('a game that starts with Black to move leaves the White cell of its first row empty', () => {
+test('a game that starts with Black to move says so', () => {
   const html = list(null, '1... e5 2. e4', 'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1');
-  expect(html).toMatch(/<th scope="row">1\.<\/th><td><\/td><td><div><button[^>]*>e5/);
+  expect(html).toContain('>1…</span>');
+  expect(html).toContain('aria-label="1. काला e5"');
 });

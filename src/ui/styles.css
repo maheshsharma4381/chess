@@ -75,7 +75,21 @@ body.playing .tabs { display: none }
 html { scroll-padding-bottom: 80px }
 .backb { margin: max(8px, env(safe-area-inset-top)) 0 0 max(8px, calc(50vw - 372px)); border: 0; gap: 4px; padding: 8px 12px 8px 4px }
 #path-h { font-size: 30px }
-.path h3 { font-size: 20px; margin: 22px 0 8px; display: flex; justify-content: space-between } .path h3 span { color: var(--soft); font-weight: 500 }
+.path { display: grid; gap: 10px; max-width: 720px }
+.lvl { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 0 12px } .lvl[data-st=now] { border: 2px solid var(--teal) } .lvl[open] { padding-bottom: 12px }
+.lvl summary { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 0; cursor: pointer; list-style: none } .lvl summary::-webkit-details-marker { display: none }
+.lvl summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 6px 4px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg) } .lvl[open] summary::after { transform: rotate(225deg); margin-bottom: -4px }
+.lvl .txt { flex: 1; min-width: 0; display: grid } .lvl strong { font-size: 18px; line-height: 1.35 } .lvl small { font-size: 14px; line-height: 1.4; color: var(--soft) } .lvl em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--teal-d) }
+.lvl summary .pmark, .track li > :first-child { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-2); font-weight: 700; background: var(--card) }
+:is(.lvl[data-st=now] .pmark, .track [data-st=now] > :first-child) { background: var(--teal); border-color: var(--teal); color: var(--card) }
+:is(.lvl:is([data-st=done], [data-st=known]) .pmark, .track [data-st=done] > :first-child) { background: var(--ok); border-color: var(--ok); color: #fff }
+.track { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; position: relative } .track::before { content: ''; position: absolute; left: 16px; right: 16px; top: 16px; border-top: 2px solid var(--line-2) } .track li { position: relative }
+.ck-games, .ck-plan, .how3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } .ck-games li, .how3 li { display: flex; align-items: center; gap: 12px } .ck-games .txt, .ck-plan li { display: grid } .ck-games small, .ck-plan small { color: var(--soft); font-size: 14px; line-height: 1.4 }
+.ck-games li, .ck-plan li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card) } .ck-games [data-st=now] { border: 2px solid var(--teal); background: var(--tint) } .how3 { gap: 14px; font-size: 17px; line-height: 1.45 }
+:is(.ck-games, .how3) .pmark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line-2); font-weight: 700 } .ck-games [data-st=done] .pmark { background: var(--ok); border-color: var(--ok); color: #fff } .ck-games [data-st=now] .pmark { background: var(--teal); border-color: var(--teal); color: var(--card) }
+.terms { width: min(100% - 24px, 560px); max-height: 86dvh; padding: 0; border: 0; border-radius: 18px; background: var(--card); color: var(--ink) } .terms::backdrop { background: rgb(27 42 65 / .55) } .terms > div { padding: 20px } .terms h2 { margin: 0 0 10px; font-size: 22px } .terms ul { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 10px; font-size: 17px; font-weight: 400; line-height: 1.5 } .terms .main { width: 100% }
+.tick .link, .what .link { display: inline; min-height: 0; padding: 0; font: inherit; color: var(--teal-d); text-decoration: underline } .login .what { text-align: center }
+.mine { display: grid; gap: 12px; margin-top: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card) } .mine h2 { margin: 0; font-size: 20px } .mine .all-lessons { margin-top: 0 }
 .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 720px } .path .small { color: var(--soft); margin: 0 0 8px }
 .lessons button { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 68px; font-weight: 400; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px }
 .lessons button:hover { background: var(--tint) } .lessons .here { border: 2px solid var(--teal); background: var(--tint) }
@@ -256,40 +270,59 @@ label { font-weight: 600 }
 .people button { justify-content: flex-start } .people small { margin-left: auto }
 .people [aria-current] { border-color: var(--gold) }
 /* Game review: our own mark colours. A mark always comes with its symbol and name too. */
-:root { --mark-great: var(--amber-f); --mark-good: #8fce7a; --mark-ok: var(--soft); --mark-inaccuracy: #7cc4e8; --mark-mistake: #ff9a4d; --mark-blunder: var(--hear); --arrow-bad: #d63a2e; --arrow-better: var(--ok) }
-.review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start }
-.review > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
-.page .review .mini { justify-self: center; width: min(100%, 72dvh); max-width: none; scroll-margin: 12px }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
-.steps button { padding: 0; border-color: var(--line-2) } .steps [aria-disabled=true] { opacity: .4; cursor: default }
+:root { --mark-great: var(--amber-f); --mark-best: #4fc08d; --mark-good: #a9d99a; --mark-ok: #c9ced6; --mark-inaccuracy: #7cc4e8; --mark-mistake: #ff9a4d; --mark-blunder: var(--hear); --arrow-bad: #d63a2e; --arrow-better: var(--ok) }
+.report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 640px } .report .row { gap: 10px }
+.report .bubble { font-size: 18px; line-height: 1.5; padding: 10px 14px }
+.score { table-layout: fixed; font-size: 17px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; border-spacing: 0; border-collapse: separate; overflow: hidden }
+.score th, .score td { border: 0; border-top: 1px solid var(--line); padding: 8px 12px; text-align: center; font-variant-numeric: tabular-nums } .score thead th, .score thead td { border-top: 0 }
+.score tbody th { text-align: left; font-weight: 400 } .score th .mark { margin-right: 10px; vertical-align: middle } .score th:first-child, .score thead td { width: 48% }
+.score .acc td { font: 700 26px/1.2 Mukta, sans-serif } .score [data-me] { background: var(--tint); font-weight: 700 }
+/* The walk: the coach, the board, Next, then what can be done with this move. Beside the board on a wide screen. */
+.review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; --bd: min(100vw - 32px, 62dvh, 560px) }
+.rv-board { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 6px; width: var(--bd); justify-self: center; scroll-margin: 170px 0 12px }
+.page .review .mini { width: 100%; max-width: none; border-width: 0 }
+.evalbar { position: relative; border-radius: 5px; overflow: hidden; background: #2b2f36; box-shadow: 0 0 0 1px var(--line-2) } .evalbar b { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; transition: height .35s }
+.evalbar[data-side=b] b { bottom: auto; top: 0 }
+@media (prefers-reduced-motion: reduce) { .evalbar b { transition: none } }
+.mini .lit { box-shadow: inset 0 0 0 100px rgb(245 184 61 / .45) }
+.mini .pin { position: absolute; z-index: 2; line-height: 0 } .pin .mark { border-radius: 50%; width: 26px; height: 26px; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .4) }
+.steps { display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 52px; gap: 8px }
+.steps button { padding: 0; min-height: 52px } .steps button:not(.main) { border-color: var(--line-2) } .steps .main { font-size: 18px } .steps [aria-disabled=true] { opacity: .4; cursor: default }
 .steps svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
-.now { display: grid; gap: 4px; justify-items: center; align-content: start; text-align: center; min-height: 84px }
-.now strong { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 20px } .page .now p { color: var(--ink) }
+.think { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px } .think button { min-height: 44px; padding: 4px 8px; font-size: 15px; line-height: 1.25; border-color: var(--line-2) }
+.rv-do { min-height: 48px; justify-content: center } .rv-do button { border-color: var(--line-2) }
+.rv-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px } .rv-more .link { justify-self: center }
+.coach { display: flex; gap: 10px; align-items: flex-start } .coach .face { margin-top: 4px }
+.coach .told { position: relative; flex: 1; min-width: 0; min-height: 172px; display: grid; gap: 2px; align-content: start; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card) }
+.asking .coach .told { min-height: 0 } .asking .rv-do { display: none }
+.coach .sound { flex: none; width: 44px; min-height: 44px; padding: 0; border-color: var(--line-2) } .coach .sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.now strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 18px } .page .now p { color: var(--soft); font-size: 15px }
+.page .coach .caption { color: var(--ink); font-size: 17px; line-height: 1.45 }
 .mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; color: var(--ink); font: 700 15px/1 system-ui, sans-serif }
-[data-mark=great] .mark { background: var(--mark-great) } [data-mark=good] .mark { background: var(--mark-good) } [data-mark=ok] .mark { background: var(--mark-ok) }
+[data-mark=great] .mark { background: var(--mark-great) } [data-mark=best] .mark { background: var(--mark-best) } [data-mark=good] .mark { background: var(--mark-good) } [data-mark=ok] .mark { background: var(--mark-ok) }
 [data-mark=inaccuracy] .mark { background: var(--mark-inaccuracy) } [data-mark=mistake] .mark { background: var(--mark-mistake) } [data-mark=blunder] .mark { background: var(--mark-blunder) }
-.evalgraph svg { width: 100%; height: auto; display: block; border-radius: 10px; background: var(--card); border: 1px solid var(--line); cursor: pointer }
-.evalgraph polyline { fill: none; stroke: var(--light); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
-.evalgraph .mid { stroke: var(--line-2); stroke-dasharray: 4 4 } .evalgraph .here { stroke: var(--gold); stroke-width: 2 } .evalgraph circle { fill: var(--gold) }
+.evalgraph svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #2b2f36; border: 1px solid var(--line-2); cursor: pointer }
+.evalgraph polygon { fill: #fff }
+.evalgraph polyline { fill: none; stroke: #8b929c; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+.evalgraph .mid { stroke: #8b929c; stroke-dasharray: 4 4 } .evalgraph .here { stroke: var(--gold); stroke-width: 2 } .evalgraph circle { fill: var(--gold) }
 .evalgraph { display: grid; gap: 6px } .page .evalgraph p { font-size: 15px }
-.movelist { table-layout: fixed; font-size: 17px } .movelist thead td { width: 2.4em }
-.movelist th, .movelist td { border: 0; padding: 3px } .movelist thead th { text-align: center; font-size: 15px }
-.movelist tbody th { line-height: 48px; font-weight: 400; text-align: right }
-.movelist td > div { display: grid; gap: 4px }
-.movelist button { flex-wrap: wrap; column-gap: 6px; row-gap: 0; padding: 6px; border-color: var(--line); font-weight: 600 }
-.movelist small { font-size: 14px; font-weight: 400; color: var(--soft) }
+.movelist { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 2px 0 8px; list-style: none; font-size: 16px }
+.movelist li { display: flex; flex: none; align-items: center; gap: 4px } .movelist li > span { color: var(--soft); padding-left: 6px }
+.movelist button { min-height: 44px; padding: 4px 10px; gap: 6px; border-color: var(--line); font-weight: 600; white-space: nowrap }
+.movelist .mark { width: 20px; height: 20px; font-size: 12px }
 .movelist [aria-current] { border-color: var(--gold); background: var(--tint) }
-.movelist .stop { font-size: 14px; font-weight: 400; min-height: 44px; border-style: dashed; border-color: var(--line-2) }
+.movelist .stop { font-size: 14px; font-weight: 400; border-style: dashed; border-color: var(--line-2) }
 .games button { flex-direction: column; align-items: flex-start; gap: 0 }
-.coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center; text-align: center }
-.coach .row { justify-content: center } .coach button:not(.main), .summary button { border-color: var(--line-2) }
-.page .coach .caption { color: var(--ink); font-size: 18px; line-height: 1.5; min-height: 54px; max-width: 34em }
-.page .coach .caption:not(:empty) { width: 100%; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); text-align: left }
-.coach .expert { font-size: 15px }
+.summary button { border-color: var(--line-2) }
+.expert { font-size: 15px }
 .summary { display: grid; gap: 12px; margin-top: 8px } .summary .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px }
 .summary section { display: grid; gap: 6px; align-content: start; justify-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 12px }
 .summary h3, .summary h4 { margin: 0 } .summary .accuracy { font-size: 24px; font-weight: 600 }
-@media (min-width: 760px) { .review { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (min-width: 760px) {
+  .page:has(> .review) { max-width: 1120px } .backb:has(~ .page > .review) { margin-left: max(8px, calc(50vw - 552px)) }
+  .review { --bd: min(46vw, 78dvh, 600px); grid-template-columns: var(--bd) minmax(0, 1fr); gap: 14px 24px; grid-template-rows: auto auto auto auto 1fr }
+  .rv-board { grid-column: 1; grid-row: 1 / -1 } .review > :not(.rv-board) { grid-column: 2 }
+}
 
 /* First open (PRD 6.1): paper, the coach's face and one teal button. */
 .wlc { min-height: 100dvh; max-width: 520px; align-content: start; padding-bottom: max(24px, env(safe-area-inset-bottom)) }
@@ -355,6 +388,7 @@ label { font-weight: 600 }
 .env { position: relative; display: block; width: 100%; height: 84px; margin-top: 12px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #F0C97A; color: #4A2B07 }
 .env .flap { position: absolute; inset: 0; width: 100%; height: 100% } .env .flap path { fill: #E0AE4C } .env .flap .fold-line { fill: none; stroke: #B9822A; stroke-width: 2 }
 .env .seal { position: absolute; left: 50%; top: 14px; width: 38px; height: 38px; margin-left: -19px } .env .seal circle { fill: var(--coral) } .env .seal path { fill: var(--amber-t) }
+.idea .env { height: 46px } .idea .env .flap { display: none } .idea .env .seal { left: 26px; top: 7px; width: 32px; height: 32px; margin-left: -16px } .idea .env span { left: 50px; bottom: 12px; text-align: left }
 .env span { position: absolute; left: 8px; right: 8px; bottom: 5px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.4 }
 .gift { margin: 12px 0 0 } .gift h2 { font-size: 20px }
 .env.ready { height: 124px; margin-top: 8px; box-shadow: 0 0 0 3px var(--amber-f) } .env.ready .seal { top: 24px; width: 54px; height: 54px; margin-left: -27px } .env.ready span { font-size: 18px; bottom: 8px }
@@ -379,7 +413,7 @@ label { font-weight: 600 }
 .class-done .pmark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 700 }
 .class-done h2 { margin: 0; font-size: 20px } .class-done p { margin: 2px 0 0; color: var(--soft) }
 .hw { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 10px 0 12px; padding: 14px 16px; border-radius: 14px; background: var(--amber-t) }
-.hw p { margin: 0; color: var(--ink); font-weight: 600 }
+.hw p { margin: 0; color: var(--ink); font-weight: 600 } .hw > div { flex: 1 1 240px; min-width: 0; display: grid; gap: 4px } .hw small { font-size: 15px; line-height: 1.4; color: var(--ink) } .hw h2 { margin: 0; font-size: 20px }
 .wrap-moment { display: grid; gap: 8px; justify-items: start } .page .wrap-moment .mini { width: min(100%, 240px) }
 .hw-line { font-weight: 600 }
 .main.wide { width: 100%; min-height: 56px; font-size: 18px } .idea ~ .main.wide { margin-top: 0 }

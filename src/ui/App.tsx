@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../core/types.ts';
 import { erased, fresh, replaceState, today } from '../core/srs.ts';
+import { takeGame } from '../core/check.ts';
+import { takeExam } from '../core/exam.ts';
 import { markFromResult } from '../core/klass.ts';
 import { gameById } from '../core/games.ts';
 import { t } from '../content/i18n/index.ts';
@@ -138,7 +140,7 @@ export function App({ platform }: { platform: Platform }) {
       if (r.kind === 'fix' && r.reviewId) { setReviewId(r.reviewId); go('review'); return; }
       if (r.kind === 'game' && r.trial) { go('trial'); return; }
       // A class step's result moves today's class on (and homework counts down) before the result screen reads it.
-      markFromResult(state.current, r, today()); save();
+      markFromResult(state.current, r, today()); takeGame(state.current, r); takeExam(state.current, r); save();
       setResult(r); go('result');
     },
     leave: () => go('home'),

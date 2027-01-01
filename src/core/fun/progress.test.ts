@@ -73,9 +73,9 @@ describe('fun progress', () => {
 });
 
 describe('cards', () => {
-  test('48 cards: lessons, games and bosses', () => {
-    expect(CARD_IDS).toHaveLength(48);
-    expect(CARD_IDS.filter(c => c.startsWith('lesson:'))).toHaveLength(40);
+  test('56 cards: lessons, games and bosses', () => {
+    expect(CARD_IDS).toHaveLength(56);
+    expect(CARD_IDS.filter(c => c.startsWith('lesson:'))).toHaveLength(48);
     expect(CARD_IDS.slice(-8)).toEqual(['game:stars', 'game:pawns', 'game:capture', 'game:king', 'boss:basics', 'boss:opening', 'boss:middlegame', 'boss:endgame']);
   });
   test('cards come from what was done', () => {

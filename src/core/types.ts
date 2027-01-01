@@ -28,6 +28,8 @@ export interface Lesson {
   best?: string;
   /** For line lessons: how many plies of the line the home-screen preview shows. */
   previewPly?: number;
+  /** A lesson of the last stage: it does not count for the bosses and badges. */
+  deep?: boolean;
   text: Record<Lang, LessonText>;
   reviewedBy?: string;
 }
@@ -80,6 +82,9 @@ export type TrialKind = 'fide' | 'chesscom' | 'lichess';
 /** `n` is the coach (0 = the first), `r` the tester's result, `moves` their own moves. */
 export interface TrialGame { n: number; side: Color; r: 'w' | 'l' | 'd'; moves: number }
 
+/** The learner's reason for a move that went wrong. */
+export type Thought = 'attack' | 'defend' | 'place' | 'missed' | 'hurry';
+
 /** A finished game, kept for review. */
 export interface GameRecord {
   id: string;
@@ -103,6 +108,8 @@ export interface GameRecord {
   evals?: (Line[] | null)[];
   /** Each player's accuracy, stored when the analysis completes, so that lists need not build the review again. */
   accuracy?: Partial<Record<Color, number | null>>;
+  /** What the learner said they were thinking, by half-move (core/think.ts). */
+  thoughts?: Record<number, Thought>;
   /** The review's mistakes are already in "My mistakes". */
   slipsAdded?: boolean;
 }
@@ -137,7 +144,7 @@ export interface PuzzleStats { rating: number; solved: number; tried: number; se
 export interface AppState extends Settings {
   ready: boolean;
   greeted: boolean;
-  /** First stage index chosen at first open (0 basics, 1 opening, 2 middlegame, 3 endgame). */
+  /** Where the path starts (core/levels.ts): 0 is the first level. */
   start: number;
   done: Record<string, number>;
   slips: Slip[];
@@ -185,6 +192,10 @@ export interface AppState extends Settings {
   synced?: number;
   ladder?: Ladder;
   trial?: Trial;
+  /** The stage tests taken (core/exam.ts), by stage: the most right answers, and when it was last taken (ms). */
+  exams?: Record<number, { best: number; at: number }>;
+  /** The first games, from which the coach finds the learner's level (core/check.ts); `end` is when the plan was taken (ms). */
+  check?: { games: { id: string; opp: number; score: number }[]; end?: number };
 }
 
 export interface Tally { theme: Record<string, number>; lessonAt: Record<string, number>; coachGames: number }
