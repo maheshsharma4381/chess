@@ -97,6 +97,33 @@ test('the learner answers in their own words, typed or spoken, and can say they 
   expect(errs).toEqual([]);
 });
 
+test.describe('on a phone with the keyboard open', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('the box for own words is never covered', async ({ page }) => {
+    await open(page, { games: [MATED] });
+    await review(page);
+    const box = page.locator('.think input');
+    for (let i = 0; i < 6 && !(await box.count()); i++) await button(page, 'अगली चाल').click();
+    const reachable = () => box.evaluate(e => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every(y => document.elementFromPoint(r.x + 20, y) === e); });
+    for (const [width, height] of [[320, 568], [360, 640], [393, 780]] as const) {
+      await page.setViewportSize({ width, height });
+      // The question shown afresh at this size.
+      await button(page, 'पिछली चाल').evaluate((b: HTMLElement) => { scrollTo(0, 0); b.click(); });
+      await button(page, 'अगली चाल').evaluate((b: HTMLElement) => b.click());
+      await expect.poll(reachable, { message: `${width}x${height}` }).toBe(true);
+      // The keyboard takes the lower part of the screen.
+      await box.tap();
+      await page.setViewportSize({ width, height: height - 290 });
+      await expect.poll(reachable, { message: `${width}x${height} with the keyboard` }).toBe(true);
+      await box.blur();
+      await expect(page.locator('nav.tabs')).toBeVisible();
+    }
+    // Sending by touch works although the tab bar comes back after it.
+    await box.fill('जल्दी में चल दिया'); await button(page, 'भेजें').tap();
+    await expect(page.locator('.coach .now')).toContainText('मैंने समझा: जल्दी में चल दिया');
+  });
+});
+
 test('a move the coach took back is part of the walk, and the question can be put off', async ({ page }) => {
   await open(page, { games: [TAKEN] });
   await review(page);
@@ -162,7 +189,7 @@ test('a deep lesson starts from its position and tells why for each move', async
   await page.screenshot({ path: 'test-results/stage7.png', fullPage: true });
   await last.getByRole('button', { name: /^किंग के घर पर वार/ }).click();
   await expect(page.locator('#lessonbar')).toContainText('0/8');
-  await expect.poll(async () => (await said(page)).join(' ')).toContain('कोई घोड़ा पहरा नहीं दे रहा');
+  await expect.poll(async () => (await said(page)).join(' ')).toContain('कोई घोड़ा नहीं है जो h7 को बचाए');
   await page.locator('#board [data-s=d3]').click();
   await page.locator('#board [data-s=h7]').click();
   await expect(page.locator('#lessonbar')).toContainText('1/8');

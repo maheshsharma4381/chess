@@ -16,9 +16,16 @@ interface Props {
 export function Think({ onPick, onWords, onSkip, onListen }: Props) {
   const { tr, lang, listener, micOk } = useApp();
   const [text, setText] = useState(''), [on, setOn] = useState(false), [refused, setRefused] = useState(false);
-  const box = useRef<HTMLInputElement>(null), live = useRef(false);
+  const box = useRef<HTMLInputElement>(null), live = useRef(false), root = useRef<HTMLDivElement>(null);
   // Leaving the question ends the listening, and what is heard after that is dropped.
   useEffect(() => () => { if (live.current) { live.current = false; listener.stop(); } }, [listener]);
+  // The whole question comes into view above the tab bar, and the box stays in view when the phone's keyboard opens.
+  useEffect(() => {
+    root.current?.scrollIntoView({ block: 'nearest' });
+    const fit = () => { if (document.activeElement === box.current) box.current?.scrollIntoView({ block: 'nearest' }); };
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
   const mic = () => {
     if (on) return listener.stop();
     onListen();
@@ -27,7 +34,7 @@ export function Think({ onPick, onWords, onSkip, onListen }: Props) {
     void listener.listen({ lang }).then(said => { if (ended()) onWords(said.trim()); }, () => { if (ended()) { setRefused(true); box.current?.focus(); } });
   };
   return (
-    <div className="think" role="group" aria-label={tr('ui.think.q')}>
+    <div className="think" ref={root} role="group" aria-label={tr('ui.think.q')}>
       {THOUGHTS.map(x => <button key={x} onClick={() => onPick(x)}>{tr('ui.think.opts.' + x)}</button>)}
       <button className="link" onClick={onSkip}>{tr('ui.think.skip')}</button>
       <form onSubmit={e => { e.preventDefault(); const v = text.trim(); if (v) { box.current?.blur(); onWords(v); } }}>

@@ -46,9 +46,14 @@ describe('nativeListener', () => {
     await expect(l.listen({ lang: 'hi' })).rejects.toThrow();
     expect(request).toHaveBeenCalledOnce();
   });
+  it('keeps what was said when the time limit ends a long answer', async () => {
+    let finish = (_: { matches: string[] }) => {};
+    const l = nativeListener(stt({ start: () => new Promise(ok => { finish = ok; }), stop: async () => { setTimeout(() => finish({ matches: ['a long answer'] }), 20); } }), 30, 500);
+    expect(await l.listen({ lang: 'en' })).toBe('a long answer');
+  });
   it('stops after the time limit with nothing heard', async () => {
     const stop = vi.fn(async () => {});
-    const l = nativeListener(stt({ start: () => new Promise(() => {}), stop }), 30);
+    const l = nativeListener(stt({ start: () => new Promise(() => {}), stop }), 30, 30);
     expect(await l.listen({ lang: 'en' })).toBe('');
     expect(stop).toHaveBeenCalled();
   });

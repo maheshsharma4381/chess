@@ -40,8 +40,9 @@ export function nativeVoice(tts: TtsPlugin): Voice {
   };
 }
 
-/** Listens once; the phone's recogniser ends by itself after a short silence. Throws when the microphone is not allowed. */
-export function nativeListener(stt: SttPlugin, maxMs = MAX_LISTEN_MS): Listener {
+/** Listens once; the phone's recogniser ends by itself after a short silence. Throws when the microphone is not allowed.
+ *  Stopped at the time limit, it still gets `graceMs` to hand over what was said until then. */
+export function nativeListener(stt: SttPlugin, maxMs = MAX_LISTEN_MS, graceMs = 1500): Listener {
   return {
     async available() { try { return (await stt.available()).available; } catch { return false; } },
     async listen(o) {
@@ -49,7 +50,7 @@ export function nativeListener(stt: SttPlugin, maxMs = MAX_LISTEN_MS): Listener 
       if (perm !== 'granted') perm = (await stt.requestPermissions()).speechRecognition;
       if (perm !== 'granted') throw new Error('microphone not allowed');
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const cap = new Promise<{ matches?: string[] }>(ok => { timer = setTimeout(() => { void stt.stop().catch(() => {}); ok({}); }, maxMs); });
+      const cap = new Promise<{ matches?: string[] }>(ok => { timer = setTimeout(() => { void stt.stop().catch(() => {}); timer = setTimeout(() => ok({}), graceMs); }, maxMs); });
       try {
         const r = await Promise.race([stt.start({ language: tag(o.lang), maxResults: 1, partialResults: false, popup: false }), cap]);
         return (r.matches?.[0] ?? '').trim();

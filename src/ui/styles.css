@@ -300,6 +300,10 @@ label { font-weight: 600 }
 .coach .told { position: relative; flex: 1; min-width: 0; min-height: 172px; display: grid; gap: 2px; align-content: start; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card) }
 /* On a phone the board gives up a little, so that the answers and the box fit above the tab bar. */
 @media (max-width: 600px) and (max-height: 800px) { .asking .rv-board { width: calc(100% - 44px); justify-self: center } }
+@media (max-width: 600px) and (max-height: 700px) { .asking .rv-board { width: calc(100% - 92px) } }
+.think, .think input { scroll-margin-bottom: 78px }
+/* While the box is used on a phone, the tab bar would sit on it, right above the keyboard. */
+@media (pointer: coarse) { body:has(.think form:focus-within) .tabs { display: none } }
 .asking .coach .told { min-height: 0 } .asking .rv-do { display: none }
 .coach .sound { flex: none; width: 44px; min-height: 44px; padding: 0; border-color: var(--line-2) } .coach .sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 .now strong { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 18px } .page .now p { color: var(--soft); font-size: 15px }

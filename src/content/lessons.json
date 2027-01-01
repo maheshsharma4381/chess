@@ -153,18 +153,18 @@
     "best": "Kxe2",
     "text": {
       "hi": {
-        "title": "चेक से बचो",
+        "title": "चेक से बचिए",
         "steps": [
-          "मेरी क्वीन आपके किंग को चेक दे रही है। चेक से बचने के तीन तरीके हैं: किंग हटाइए, बीच में मोहरा रखिए, या चेक देने वाले को मार दीजिए। यहाँ सबसे अच्छा कौन सा है?"
+          "मेरी क्वीन आपके किंग को चेक दे रही है। चेक से बचने के तीन तरीके हैं: किंग हटाइए, बीच में मोहरा रखिए, या चेक देने वाले को मार दीजिए। यहाँ इनमें से सिर्फ़ एक मुमकिन है। कौन सा?"
         ],
-        "win": "चेक देने वाला मोहरा अकेला था, तो उसे मार देना सबसे अच्छा। हर चेक पर पहले देखिए, क्या उसे मार सकते हैं।"
+        "win": "क्वीन को कोई बचा नहीं रहा था, इसलिए आपका किंग उसे मार सका। हर चेक पर पहले देखिए, क्या उसे मार सकते हैं।"
       },
       "en": {
         "title": "Getting out of check",
         "steps": [
-          "My queen is giving check to your king. There are three ways out of check: move the king, block, or capture the checking piece. Which is best here?"
+          "My queen is giving check to your king. There are three ways out of check: move the king, block, or capture the checking piece. Only one of them is possible here. Which one?"
         ],
-        "win": "The checking piece had no guard, so capturing it was best. On every check, first see whether you can capture the checker."
+        "win": "Nothing guarded the queen, so your king could take it. On every check, first see whether you can capture the checker."
       }
     }
   },
@@ -179,14 +179,14 @@
       "hi": {
         "title": "चेकमेट",
         "steps": [
-          "चेकमेट मतलब किंग पर चेक हो और बचने का कोई रास्ता न हो। आपका किंग मेरे किंग के पास के घर रोक रहा है। क्वीन से एक चाल में मात दीजिए।"
+          "चेकमेट मतलब किंग पर चेक हो और बचने का कोई रास्ता न हो। आपका किंग f7, g7 और h7 रोक रहा है। क्वीन से एक चाल में मात दीजिए।"
         ],
         "win": "किंग और क्वीन ने मिलकर हर घर बंद कर दिया। यही चेकमेट है, और गेम यहीं जीत जाते हैं।"
       },
       "en": {
         "title": "Checkmate",
         "steps": [
-          "Checkmate means the king is in check and has no way out. Your king already covers the squares next to mine. Mate me in one move with the queen."
+          "Checkmate means the king is in check and has no way out. Your king already covers f7, g7 and h7. Mate me in one move with the queen."
         ],
         "win": "King and queen together closed every square. That is checkmate, and that wins the game."
       }
@@ -201,18 +201,18 @@
     "fen": "k7/4Q3/1K6/8/8/8/8/8 w - - 0 1",
     "text": {
       "hi": {
-        "title": "स्टेलमेट से बचो",
+        "title": "स्टेलमेट से बचिए",
         "steps": [
-          "सावधान। अगर मेरे किंग पर चेक नहीं है पर उसकी कोई चाल भी नहीं, तो वो स्टेलमेट है, और गेम बराबर हो जाता है। मात देने वाली चाल ढूँढिए, स्टेलमेट वाली नहीं।"
+          "सावधान। अगर मेरे किंग पर चेक नहीं है पर मेरे पास कोई भी चाल नहीं बची, तो वो स्टेलमेट है, और गेम बराबर हो जाता है। मात देने वाली चाल ढूँढिए, स्टेलमेट वाली नहीं।"
         ],
-        "win": "बहुत अच्छे। जीतते समय हर चाल से पहले देखिए, मेरे किंग के पास कोई चाल बची है या नहीं।"
+        "win": "बहुत अच्छे। जीतते समय हर चाल से पहले देखिए: या तो मात हो, या मेरे पास कोई चाल बची रहे।"
       },
       "en": {
         "title": "Avoid stalemate",
         "steps": [
-          "Careful. If my king is not in check but has no move, that is stalemate, and the game is a draw. Find the move that mates, not one that stalemates."
+          "Careful. If my king is not in check but I have no move at all, that is stalemate, and the game is a draw. Find the move that mates, not one that stalemates."
         ],
-        "win": "Well done. When you are winning, check before each move that my king still has a move."
+        "win": "Well done. When you are winning, check before each move: either it is mate, or I still have a move."
       }
     }
   },
@@ -241,7 +241,7 @@
           "अब बिशप c4 पर। अब किंग और रूक के बीच कोई नहीं।",
           "अब कैसल कीजिए। किंग को दो घर रूक की तरफ़ ले जाइए, g1 पर, रूक अपने आप f1 पर आ जाएगा।"
         ],
-        "win": "कैसल से किंग कोने में सुरक्षित हुआ और रूक बीच में आ गया। जल्दी कैसल करना अच्छी आदत है।"
+        "win": "कैसल से किंग कोने के पास सुरक्षित हुआ और रूक बीच की तरफ़ आ गया। जल्दी कैसल करना अच्छी आदत है।"
       },
       "en": {
         "title": "Castling",
@@ -251,7 +251,7 @@
           "Now the bishop to c4. Nothing is left between king and rook.",
           "Now castle. Move the king two squares towards the rook, to g1, and the rook jumps to f1."
         ],
-        "win": "Castling put the king safe in the corner and brought the rook to the centre. Castling early is a good habit."
+        "win": "Castling put the king safe near the corner and brought the rook towards the centre. Castling early is a good habit."
       }
     }
   },
@@ -337,7 +337,7 @@
           "अब d3। जल्दी मत कीजिए। e4 को मज़बूत कीजिए और दूसरे बिशप का रास्ता खोलिए।",
           "अब कैसल कीजिए। किंग को दो घर दाईं तरफ़ ले जाइए। हमला करने से पहले किंग सुरक्षित होना चाहिए।"
         ],
-        "win": "ओपनिंग पूरी हुई। अब योजना ये है, b1 का घोड़ा d2 होकर f1 और फिर g3 जाएगा, और सही समय पर d4 खेलेंगे। अब आप खुद सोचकर खेलिए।"
+        "win": "ओपनिंग पूरी हुई। अब योजना ये है, पहले रूक e1 पर, फिर b1 का घोड़ा d2 और f1 होकर g3 पर, और सही समय पर d4। अब आप खुद सोचकर खेलिए।"
       },
       "en": {
         "title": "Italian Game",
@@ -349,7 +349,7 @@
           "Now d3. No hurry. Support e4 and open the way for your other bishop.",
           "Now castle. Move the king two squares to the right. Make the king safe before you attack."
         ],
-        "win": "The opening is done. The plan now is knight from b1 to d2, f1 and g3, and d4 at the right time. Now think and play on your own."
+        "win": "The opening is done. The plan now is rook to e1, then the b1 knight to d2, f1 and g3, and d4 at the right time. Now think and play on your own."
       }
     }
   },
@@ -434,7 +434,7 @@
           "अब c4। आप किनारे का प्यादा देकर मेरा बीच वाला प्यादा हटाना चाहते हैं।",
           "अब घोड़ा c3 पर। d5 पर दबाव बढ़ाइए।",
           "अब बिशप g5 पर। मेरा f6 वाला घोड़ा d5 को बचा रहा है, आप उसी को बाँध रहे हैं।",
-          "अब e3। c4 को सहारा मिला और दूसरा बिशप खुला।",
+          "अब e3। इससे दूसरा बिशप खुला, और वही अब c4 को बचाता है।",
           "अब घोड़ा f3 पर। लगभग सारे मोहरे बाहर, अब कैसल की तैयारी।"
         ],
         "win": "ओपनिंग पूरी। योजना है रूक को c1 पर लाना और c लाइन पर दबाव बनाना। अब आप खेलिए।"
@@ -446,7 +446,7 @@
           "Now c4. You offer a side pawn to remove my centre pawn.",
           "Now the knight to c3. Add pressure on d5.",
           "Now the bishop to g5. My knight on f6 defends d5, and you pin it.",
-          "Now e3. It supports c4 and opens the other bishop.",
+          "Now e3. It opens your other bishop, and that bishop now guards c4.",
           "Now the knight to f3. Your pieces are nearly all out. Get ready to castle."
         ],
         "win": "The opening is done. The plan is rook to c1 and pressure on the c file. Now you play."
@@ -672,7 +672,7 @@
           "अब d6। ये e5 को रोकता है और बिशप का रास्ता खोलता है।",
           "मैंने d4 खेला। c5 वाले प्यादे से मार दीजिए।",
           "अब घोड़ा f6 पर, मेरे e4 पर हमला।",
-          "अब a6। ये छोटी चाल मेरे घोड़े और बिशप को b5 पर आने से रोकती है।"
+          "अब a6। ये छोटी चाल मेरे घोड़ों और बिशप को b5 पर आने से रोकती है।"
         ],
         "win": "ओपनिंग पूरी। सिसिलियन में आपके पास आधी खुली c लाइन है, रूक को वहीं लाइए।"
       },
@@ -683,7 +683,7 @@
           "Now d6. It stops e5 and opens your bishop.",
           "I played d4. Take it with the c5 pawn.",
           "Now the knight to f6, attacking my e4 pawn.",
-          "Now a6. This small move keeps my knight and bishop off b5."
+          "Now a6. This small move keeps my knights and bishop off b5."
         ],
         "win": "The opening is done. In the Sicilian you have the half open c file; bring a rook there."
       }
@@ -714,7 +714,7 @@
         "steps": [
           "अब आप काले हैं। किंग्स इंडियन सीखते हैं। घोड़ा f6 पर लाइए।",
           "अब g6। बिशप के लिए लंबी लाइन बना रहे हैं।",
-          "अब बिशप g7 पर। यहाँ से वो पूरे बीच को देखता है।",
+          "अब बिशप g7 पर। f6 वाला घोड़ा हटेगा, तो ये e5 और d4 को देखेगा।",
           "अब d6। e5 की तैयारी।",
           "अब कैसल कीजिए। किंग सुरक्षित।"
         ],
@@ -725,7 +725,7 @@
         "steps": [
           "Now you are Black. Let us learn the King's Indian. Move the knight to f6.",
           "Now g6. You make a long road for the bishop.",
-          "Now the bishop to g7. From there it sees the whole centre.",
+          "Now the bishop to g7. When the f6 knight moves away, it will look at e5 and d4.",
           "Now d6. It prepares e5.",
           "Now castle. King safe."
         ],
@@ -747,14 +747,14 @@
         "steps": [
           "मिडिलगेम का पहला हथियार, फोर्क। एक मोहरा, दो निशाने। देखिए, आपका घोड़ा कहाँ जाकर मेरे किंग और रूक दोनों पर हमला करेगा?"
         ],
-        "win": "फोर्क में सामने वाला एक ही मोहरा बचा सकता है। हर चाल पर देखिए, घोड़ा कहाँ दो निशाने लगा सकता है।"
+        "win": "फोर्क में सामने वाला अक्सर एक ही मोहरा बचा पाता है। हर चाल पर देखिए, घोड़ा कहाँ दो निशाने लगा सकता है।"
       },
       "en": {
         "title": "Fork",
         "steps": [
           "The first weapon of the middlegame is the fork. One piece, two targets. Where can your knight attack my king and rook together?"
         ],
-        "win": "In a fork only one piece can be saved. On every move, look for a square where your knight hits two targets."
+        "win": "In a fork usually only one piece can be saved. On every move, look for a square where your knight hits two targets."
       }
     }
   },
@@ -845,16 +845,16 @@
       "hi": {
         "title": "किंग पर हमला",
         "steps": [
-          "अब किंग पर हमला। मेरे किंग के पास बचाव का घोड़ा नहीं है। आपके बिशप, घोड़ा और क्वीन, तीनों वहाँ पहुँच सकते हैं। पहली चाल कौन सी होगी?"
+          "अब किंग पर हमला। f6 पर मेरा कोई घोड़ा नहीं है जो h7 को बचाए। आपके बिशप, घोड़ा और क्वीन, तीनों वहाँ पहुँच सकते हैं। पहली चाल कौन सी होगी?"
         ],
-        "win": "बिशप देकर किंग बाहर आ गया। अब घोड़ा g5 पर और क्वीन h5 पर आती है। हमला तभी कीजिए जब तीन मोहरे साथ हों।"
+        "win": "मेरा किंग बिशप को मारे, तो आपका घोड़ा g5 पर चेक देगा, फिर क्वीन h5 पर आएगी। हमला तभी कीजिए जब तीन मोहरे साथ हों।"
       },
       "en": {
         "title": "King attack",
         "steps": [
-          "Now an attack on the king. No knight guards my king. Your bishop, knight and queen can all get there. What is the first move?"
+          "Now an attack on the king. There is no knight on f6 to guard h7. Your bishop, knight and queen can all get there. What is the first move?"
         ],
-        "win": "The bishop dragged the king out. Next come the knight to g5 and the queen to h5. Attack when three pieces can join."
+        "win": "If my king takes the bishop, your knight comes to g5 with check, then your queen to h5. Attack when three pieces can join."
       }
     }
   },
@@ -872,14 +872,14 @@
         "steps": [
           "स्क्यूअर में आप आगे वाले बड़े मोहरे पर हमला करते हैं, वो हटता है, और पीछे वाला मारा जाता है। मेरा किंग और क्वीन एक ही लाइन पर हैं। रूक से चेक दीजिए।"
         ],
-        "win": "किंग को हटना ही पड़ा, और पीछे की क्वीन मारी गई। एक लाइन पर दो मोहरे दिखें, तो स्क्यूअर सोचिए।"
+        "win": "मेरे किंग को हटना ही पड़ेगा, फिर आप पीछे की क्वीन मार लेंगे। एक लाइन पर दो मोहरे दिखें, तो स्क्यूअर सोचिए।"
       },
       "en": {
         "title": "Skewer",
         "steps": [
           "In a skewer you attack the big piece in front, it moves away, and the piece behind it falls. My king and queen stand on one line. Give check with the rook."
         ],
-        "win": "The king had to move, and the queen behind it fell. When two pieces stand on one line, think of a skewer."
+        "win": "My king has to move, and then you take the queen behind it. When two pieces stand on one line, think of a skewer."
       }
     }
   },
@@ -914,21 +914,21 @@
     "side": "w",
     "piece": "wr",
     "goal": "mate",
-    "fen": "3r2k1/2q2ppp/8/1Q6/8/8/5PPP/4R1K1 w - - 0 1",
+    "fen": "6k1/4q2p/4pRpQ/8/2r5/2P4R/r5P1/2K5 w - - 0 1",
     "text": {
       "hi": {
         "title": "डिफ़्लेक्शन",
         "steps": [
-          "मेरी आखिरी लाइन को सिर्फ़ d8 वाला रूक बचा रहा है। कुछ कुर्बान करके उसे उसकी जगह से खींच लीजिए, फिर मात।"
+          "आपकी क्वीन h7 पर मात दे सकती है, पर मेरी क्वीन उस घर को बचा रही है। रूक देकर उसे वहाँ से खींच लीजिए, फिर मात।"
         ],
-        "win": "मेरा रूक आपके रूक को मारने गया, और आखिरी लाइन खाली रह गई। बचाने वाले को हटाना, यही डिफ़्लेक्शन है।"
+        "win": "मेरी क्वीन आपके रूक को मारने गई, और h7 को बचाने वाला कोई नहीं रहा। बचाने वाले को हटाना, यही डिफ़्लेक्शन है।"
       },
       "en": {
         "title": "Deflection",
         "steps": [
-          "Only my rook on d8 guards my back rank. Sacrifice something to pull it away from its post, then mate."
+          "Your queen could mate on h7, but my queen guards that square. Give your rook to pull her away, then mate."
         ],
-        "win": "My rook went to take yours, and the back rank was left empty. Pulling a defender away is called deflection."
+        "win": "My queen went to take your rook, and nobody was left to guard h7. Pulling a defender away is called deflection."
       }
     }
   },
@@ -967,18 +967,18 @@
     "best": "Bxf6",
     "text": {
       "hi": {
-        "title": "बचाने वाले को हटाओ",
+        "title": "बचाने वाले को हटाइए",
         "steps": [
           "आपकी क्वीन और घोड़ा h7 पर मात देना चाहते हैं, पर f6 वाला मेरा घोड़ा h7 को बचा रहा है। उस बचाने वाले को हटाइए।"
         ],
-        "win": "बचाने वाला गया। अब h7 पर मात का खतरा है, और मुझे उसे रोकने में मोहरा देना पड़ेगा। हमले से पहले पूछिए, कौन बचा रहा है।"
+        "win": "आपने घोड़ा जीत लिया। मैं प्यादे से बिशप मारूँ, तो h7 पर क्वीन से मात है। हमले से पहले पूछिए, कौन बचा रहा है।"
       },
       "en": {
         "title": "Remove the defender",
         "steps": [
           "Your queen and knight want to mate on h7, but my knight on f6 guards h7. Remove that defender."
         ],
-        "win": "The defender is gone. Now mate on h7 is threatened, and stopping it will cost me material. Before an attack, ask who defends."
+        "win": "You won a knight. If my pawn takes the bishop, your queen mates on h7. Before an attack, ask who defends."
       }
     }
   },
@@ -1188,16 +1188,16 @@
       "hi": {
         "title": "प्यादों की तोड़",
         "steps": [
-          "तीन प्यादे तीन के सामने, और दोनों किंग दूर हैं। बीच वाले प्यादे को कुर्बान करके रास्ता तोड़िए, फिर एक प्यादा क्वीन बनेगा।"
+          "तीन प्यादे तीन के सामने, और दोनों किंग दूर हैं। पहले बीच वाला प्यादा बढ़ाइए, फिर मैं जिस तरफ़ से मारूँ, उसकी दूसरी तरफ़ वाला प्यादा भी दीजिए।"
         ],
-        "win": "बीच का प्यादा देकर आपने दीवार तोड़ दी। प्यादों का ढाँचा देखकर ही ऐसी तोड़ मिलती है।"
+        "win": "दो प्यादे देकर आपने तीसरे का रास्ता खोल दिया। प्यादों का ढाँचा देखकर ही ऐसी तोड़ मिलती है।"
       },
       "en": {
         "title": "Pawn breakthrough",
         "steps": [
-          "Three pawns face three, and both kings are far away. Give up the middle pawn to break through, then one pawn will queen."
+          "Three pawns face three, and both kings are far away. Push the middle pawn first, then give a second one on the other side from my capture."
         ],
-        "win": "Giving the middle pawn broke the wall. Looking at the pawn structure is how you find such a breakthrough."
+        "win": "You gave up two pawns and the third one got through. Looking at the pawn structure is how you find such a breakthrough."
       }
     }
   },
@@ -1229,7 +1229,7 @@
         "title": "कैटलन",
         "steps": [
           "क्वीन के सामने का प्यादा दो घर आगे। बीच में जगह लीजिए।",
-          "अब बगल का प्यादा दो घर आगे। ये मेरे बीच वाले घर पर दबाव बनाएगा।",
+          "अब बगल का प्यादा दो घर आगे। ये बीच के घर d5 पर दबाव बनाएगा।",
           "किंग की तरफ़ घोड़े के सामने का प्यादा एक घर आगे। यहाँ से बिशप के लिए लंबी तिरछी लाइन खुलेगी।",
           "बिशप को उसी कोने में बैठाइए। वहाँ से वो पूरे बोर्ड को देखता है।",
           "घोड़ा बाहर। ये बीच को सहारा देता है।",
@@ -1242,7 +1242,7 @@
         "title": "Catalan",
         "steps": [
           "The pawn in front of the queen, two squares. Take space in the centre.",
-          "Now the pawn beside it, two squares. It presses on my centre.",
+          "Now the pawn beside it, two squares. It presses on the centre square d5.",
           "The pawn in front of the king-side knight, one square. It opens the long diagonal for your bishop.",
           "Put the bishop in that corner. From there it looks across the whole board.",
           "Bring out the knight. It supports the centre.",
@@ -1331,13 +1331,13 @@
       "hi": {
         "title": "किंग के घर पर वार",
         "steps": [
-          "मेरे किंग के पास कोई घोड़ा पहरा नहीं दे रहा। बिशप से किंग के सामने वाला प्यादा मारिए और चेक दीजिए।",
+          "f6 पर मेरा कोई घोड़ा नहीं है जो h7 को बचाए। बिशप से किंग के सामने वाला प्यादा मारिए और चेक दीजिए।",
           "अब घोड़े से चेक। मेरा किंग खुले में आ गया है।",
           "क्वीन को किनारे वाली लाइन पर लाइए। अब मात की धमकी है।",
-          "मैंने भागने का रास्ता बनाया। क्वीन से प्यादा मारकर चेक दीजिए, वो रास्ता छोटा हो जाएगा।",
+          "मैंने भागने का रास्ता बनाया। क्वीन से f7 वाला प्यादा मारकर चेक दीजिए, उसके हटने से ही आखिर में मात होगी।",
           "क्वीन वापस किनारे वाली लाइन पर, फिर चेक।",
           "और पास आइए, चेक। घोड़ा क्वीन को बचा रहा है।",
-          "कोने तक पीछा कीजिए। किंग को बाहर निकलना पड़ेगा।",
+          "क्वीन को कोने में ले जाकर चेक दीजिए। मेरे किंग को e7 पर निकलना पड़ेगा।",
           "आखिरी वार। क्वीन से प्यादा मारिए, और मात।"
         ],
         "win": "तीन चीज़ें साथ थीं: बिशप, घोड़ा और क्वीन। ये वार तभी कीजिए जब तीनों पहुँच सकें और किंग के पास पहरेदार न हो।"
@@ -1345,13 +1345,13 @@
       "en": {
         "title": "Striking at the castled king",
         "steps": [
-          "No knight guards my king. Take the pawn in front of the king with your bishop, with check.",
+          "There is no knight on f6 to guard h7. Take the pawn in front of the king with your bishop, with check.",
           "Now check with the knight. My king is out in the open.",
           "Bring the queen to the edge file. Mate is threatened.",
-          "I made a way out. Take the pawn with your queen, with check, and that way gets narrow.",
+          "I made a way out. Take the f7 pawn with your queen, with check. With it gone, the mate at the end will work.",
           "The queen back to the edge file, check again.",
           "Come closer, check. The knight protects your queen.",
-          "Chase it into the corner. The king has to step out.",
+          "Check from the corner with your queen. My king has to step out to e7.",
           "The last blow. Take the pawn with the queen, and it is mate."
         ],
         "win": "Three pieces worked together: bishop, knight and queen. Strike like this only when all three can arrive and no guard stands near the king."
@@ -1390,13 +1390,13 @@
           "ये खेल लास्कर ने 1889 में खेला था। पहला बिशप दीजिए, किंग के सामने का प्यादा मारकर चेक।",
           "क्वीन से घोड़ा मारिए, और चेक। मेरा किंग अब अकेला है।",
           "अब दूसरा बिशप भी दीजिए। किंग के सामने की आखिरी दीवार गिर जाएगी।",
-          "क्वीन से चेक। मेरे किंग को किनारे पर जाना ही होगा।",
+          "क्वीन से चेक। मेरा किंग f6 पर गया तो g5 पर क्वीन से मात है, इसलिए वो किनारे भागेगा।",
           "अब रूक को ऊपर उठाइए। वो किनारे वाली लाइन पर आकर मात देना चाहता है।",
           "रूक से चेक। बचने के लिए मुझे क्वीन बीच में रखनी पड़ेगी।",
           "रूक देकर मेरी क्वीन ले लीजिए।",
           "अब एक साथ दो निशाने। क्वीन से मेरे दोनों बिशप पर हमला कीजिए।"
         ],
-        "win": "दो बिशप देकर दीवार टूटी, और फिर क्वीन और रूक ने काम पूरा किया। आखिरी चाल का फोर्क देखे बिना ये कुर्बानी अधूरी थी।"
+        "win": "दो बिशप देकर आपने दीवार तोड़ी, और फिर क्वीन और रूक ने काम पूरा किया। आखिरी चाल का फोर्क देखे बिना ये कुर्बानी अधूरी थी।"
       },
       "en": {
         "title": "The two-bishop sacrifice",
@@ -1404,7 +1404,7 @@
           "Lasker played this in 1889. Give the first bishop: take the pawn in front of the king, with check.",
           "Take the knight with your queen, with check. My king is alone now.",
           "Now give the second bishop too. The last wall in front of the king falls.",
-          "Check with the queen. My king must go to the edge.",
+          "Check with the queen. If my king goes to f6, your queen mates on g5, so it runs to the edge.",
           "Now lift the rook. It wants to reach the edge file and give mate.",
           "Check with the rook. To survive I must put my queen in between.",
           "Give the rook and take my queen.",
@@ -1447,7 +1447,7 @@
           "रूक से प्यादा मारकर चेक। किंग के पास एक ही घर है।",
           "रूक हटाइए और एक और प्यादा मारिए। पीछे से बिशप का चेक खुल जाता है।",
           "रूक वापस, फिर चेक। चक्की घूमने लगी।",
-          "फिर वही चाल, इस बार बिशप मारिए। चेक बिशप दे रहा है, इसलिए मुझे जवाब देने का समय नहीं।",
+          "फिर वही चाल, इस बार बिशप मारिए। चेक बिशप दे रहा है, इसलिए मुझे पहले किंग बचाना होगा।",
           "रूक एक बार फिर वापस, चेक।",
           "अब रूक को पीछे लाइए, बिशप का चेक खुलेगा। रूक की नज़र मेरी क्वीन पर है।",
           "क्वीन मार लीजिए।"
@@ -1461,7 +1461,7 @@
           "Take the pawn with the rook, with check. The king has only one square.",
           "Move the rook away and take another pawn. The bishop behind it gives check.",
           "The rook back, check again. The mill is turning.",
-          "The same again, this time take the bishop. Your bishop gives the check, so I have no time to answer.",
+          "The same again, this time take the bishop. Your bishop gives the check, so I must save my king first.",
           "The rook back once more, check.",
           "Now drop the rook back and open the bishop's check. The rook is looking at my queen.",
           "Take the queen."
@@ -1493,10 +1493,10 @@
       "hi": {
         "title": "तिकोन की चाल",
         "steps": [
-          "सीधे जाने से रास्ता नहीं मिलता। किंग को एक घर पीछे लीजिए, हम एक चाल बचाना चाहते हैं।",
+          "सीधे जाने से रास्ता नहीं मिलता। किंग को एक घर पीछे लीजिए, हम जान-बूझकर एक चाल गँवाना चाहते हैं।",
           "अब बगल में। आपका किंग तिकोन बना रहा है, पर मेरे किंग के पास ऐसी जगह नहीं।",
           "पहले वाले घर पर वापस आइए। पोज़ीशन वही है, पर अब बारी मेरी है।",
-          "मुझे रास्ता देना पड़ा। किंग को आगे बढ़ाइए।",
+          "अपना किंग c5 पर लाइए, मेरे किंग के सामने। अब मुझे रास्ता देना पड़ेगा।",
           "अब अंदर घुसिए। मेरा किनारे वाला प्यादा गिरने वाला है।"
         ],
         "win": "आपने तीन चालों में वो काम किया जो मैं दो में ही कर सकता था, इसलिए बारी मेरे ऊपर आ गई। एंडगेम में बारी देना भी एक हथियार है।"
@@ -1504,10 +1504,10 @@
       "en": {
         "title": "Triangulation",
         "steps": [
-          "Going straight does not get you in. Step the king back one square, we want to lose a move.",
+          "Going straight does not get you in. Step the king back one square, we want to lose a move on purpose.",
           "Now sideways. Your king is drawing a triangle, and my king has no room to do the same.",
           "Return to the first square. The position is the same, but now it is my turn.",
-          "I had to give way. Step the king forward.",
+          "Put your king on c5, face to face with mine. Now I have to give way.",
           "Now go in. My pawn on the edge is about to fall."
         ],
         "win": "You took three moves to do what I had to do in two, so the turn passed to me. In the endgame, handing over the move is a weapon."
@@ -1539,7 +1539,7 @@
         "steps": [
           "आप काले हैं और एक प्यादा पीछे, पर ये बराबर है। रूक को इसी लाइन पर रखिए, ताकि मेरा किंग आगे न आ सके।",
           "जल्दी कुछ नहीं। रूक उसी लाइन पर चलता रहे, दीवार बनी रहे।",
-          "मैंने प्यादा बढ़ा दिया, अब किंग के छुपने की जगह नहीं बची। रूक को एकदम पीछे ले जाइए।",
+          "मैंने प्यादा बढ़ा दिया, अब किंग के छुपने की जगह नहीं बची। रूक को दूसरे छोर पर ले जाइए, मेरे किंग और प्यादे के पीछे।",
           "पीछे से चेक दीजिए। प्यादा आगे है, इसलिए मेरे किंग को ओट नहीं मिलती।",
           "फिर चेक। मैं जीत नहीं सकता।"
         ],
@@ -1550,7 +1550,7 @@
         "steps": [
           "You are Black and a pawn down, but this is a draw. Keep the rook on this line so that my king cannot come forward.",
           "No hurry. Move the rook along the same line and the wall stays.",
-          "I pushed the pawn, so my king has lost its shelter. Take the rook all the way back.",
+          "I pushed the pawn, so my king has lost its shelter. Take the rook to the far end, behind my king and pawn.",
           "Check from behind. The pawn has gone ahead, so my king finds no cover.",
           "Check again. I cannot win this."
         ],
@@ -1591,12 +1591,12 @@
         "steps": [
           "मेरा प्यादा क्वीन बनने से एक घर दूर है। पहले क्वीन से चेक देकर पास आइए।",
           "प्यादे के पास बैठिए। मैंने क्वीन बनाई तो आप तुरंत मार लेंगे।",
-          "फिर चेक। मेरे किंग को प्यादे के सामने जाना पड़ेगा।",
+          "फिर चेक। प्यादा बचाने के लिए मेरे किंग को उसके सामने जाना पड़ेगा।",
           "मेरा किंग अपने ही प्यादे का रास्ता रोक रहा है। यही मौका है, अपना किंग एक कदम पास लाइए।",
           "प्यादे को पिन कीजिए, वो अब हिल नहीं सकता।",
           "चेक देकर और दबाइए।",
           "फिर प्यादे पर नज़र रखिए।",
-          "एक और चेक। मेरा किंग प्यादे से दूर जा रहा है।",
+          "एक और चेक। मेरा किंग प्यादे से हटा, तो आप प्यादा मार सकते हैं।",
           "प्यादा मार लीजिए।"
         ],
         "win": "चेक देकर किंग को प्यादे के सामने लाइए, फिर अपना किंग एक कदम बढ़ाइए। यही दोहराते रहिए।"
@@ -1606,12 +1606,12 @@
         "steps": [
           "My pawn is one square from queening. First come closer with a check from your queen.",
           "Sit next to the pawn. If I make a queen, you take it at once.",
-          "Check again. My king has to go in front of its pawn.",
+          "Check again. To keep the pawn, my king has to go in front of it.",
           "My king is blocking its own pawn. That is your chance, bring your king one step closer.",
           "Pin the pawn, now it cannot move.",
           "Press on with a check.",
           "Keep an eye on the pawn again.",
-          "One more check. My king is drifting away from the pawn.",
+          "One more check. If my king steps away from the pawn, you can take it.",
           "Take the pawn."
         ],
         "win": "Use checks to drive the king in front of its pawn, then bring your own king one step. Keep repeating that."
@@ -1646,7 +1646,7 @@
       "hi": {
         "title": "स्लाव",
         "steps": [
-          "आप काले हैं। बीच में अपना प्यादा दो घर आगे कीजिए।",
+          "आप काले हैं। क्वीन के सामने का प्यादा दो घर आगे कीजिए।",
           "बगल के प्यादे को एक घर आगे रखकर बीच को सहारा दीजिए। सफ़ेद घरों वाले बिशप का रास्ता खुला रहता है।",
           "घोड़ा बाहर। ये भी बीच को सहारा देता है।",
           "अब मेरा प्यादा ले लीजिए। उसे वापस लेने में मेरा समय जाएगा।",
@@ -1659,7 +1659,7 @@
       "en": {
         "title": "Slav",
         "steps": [
-          "You are Black. Push your pawn in the centre two squares.",
+          "You are Black. Push the pawn in front of your queen two squares.",
           "Support it with the pawn beside it, one square. The way for your light-squared bishop stays open.",
           "Bring out the knight. It supports the centre too.",
           "Now take my pawn. I will need time to win it back.",
@@ -1704,7 +1704,7 @@
           "अब एक प्यादा दीजिए। मेरा बिशप उसे लेने आएगा।",
           "इस प्यादे से बिशप को भगाइए। अब बीच में बढ़ने की तैयारी है।",
           "बीच में दो घर आगे। जो प्यादा दिया था, उसके बदले ये जगह मिली।",
-          "कैसल कीजिए। आपके मोहरे तैयार हैं, मेरा किंग अभी बीच में है।"
+          "कैसल कीजिए, प्यादा बाद में भी ले सकते हैं। आपका किंग सुरक्षित होगा, मेरा अभी बीच में है।"
         ],
         "win": "एक प्यादा देकर आपने समय और बीच की जगह ली। गैम्बिट में हमला जल्दी कीजिए, वरना प्यादा कम ही रह जाएगा।"
       },
@@ -1717,7 +1717,7 @@
           "Now offer a pawn. My bishop will come to take it.",
           "Chase the bishop with this pawn. It also prepares the centre.",
           "Two squares in the centre. This space is what you got for the pawn.",
-          "Castle. Your pieces are ready and my king is still in the middle."
+          "Castle, the pawn can wait. Your king will be safe, and mine is still in the middle."
         ],
         "win": "For one pawn you took time and the centre. After a gambit attack quickly, or you are simply a pawn down."
       }
@@ -1742,7 +1742,7 @@
       "hi": {
         "title": "घोड़े और किनारे की मात",
         "steps": [
-          "घोड़े से चेक दीजिए। वो मेरे किंग के दो घर भी बंद कर देगा।",
+          "घोड़े से चेक दीजिए। वहाँ से वो उन दो घरों पर भी नज़र रखेगा जिनकी मेरे किंग को बाद में ज़रूरत पड़ेगी।",
           "अब रूक दीजिए। किंग के सामने वाला प्यादा मारकर चेक।",
           "क्वीन को किनारे वाली लाइन पर लाइए। किंग के पास कोई घर नहीं, मात।"
         ],
@@ -1751,7 +1751,7 @@
       "en": {
         "title": "Mate on the edge with a knight",
         "steps": [
-          "Check with the knight. It also shuts two squares next to my king.",
+          "Check with the knight. From there it also guards two squares my king will need later.",
           "Now give the rook. Take the pawn in front of the king, with check.",
           "Bring the queen to the edge file. The king has no square left, mate."
         ],
@@ -1779,7 +1779,7 @@
         "title": "दोहरा चेक",
         "steps": [
           "रेटी ने ये 1910 में खेला था। क्वीन दे दीजिए, ताकि मेरा किंग उसी लाइन पर आ जाए।",
-          "बिशप हटाइए। अब बिशप और रूक दोनों से एक साथ चेक है, इसलिए किंग को हिलना ही पड़ेगा।",
+          "बिशप को किंग की तरफ़ वाले हिस्से में ले जाकर चेक दीजिए। बिशप और रूक दोनों से एक साथ चेक है, इसलिए किंग को हिलना ही पड़ेगा।",
           "बिशप को आखिरी लाइन तक ले जाइए। मात।"
         ],
         "win": "दो मोहरे एक साथ चेक दें तो न बीच में कुछ रखा जा सकता है, न दोनों को मारा जा सकता है। किंग को भागना ही पड़ता है।"
@@ -1788,7 +1788,7 @@
         "title": "Double check",
         "steps": [
           "Reti played this in 1910. Give up the queen to bring my king onto that file.",
-          "Move the bishop. Now bishop and rook both give check at once, so the king has to move.",
+          "Move the bishop towards the king side, with check. Bishop and rook both give check at once, so the king has to move.",
           "Take the bishop to the last rank. Mate."
         ],
         "win": "When two pieces give check at once, nothing can be put in between and both cannot be taken. The king has to run."
@@ -1891,9 +1891,9 @@
           "आप काले हैं। मेरे पास बिशप और प्यादा ज़्यादा है, फिर भी आप बच सकते हैं। किंग को कोने के पास रखिए।",
           "कोने में चले जाइए। वो घर काला है, और मेरा बिशप सफ़ेद घरों पर ही चलता है।",
           "कोने के आसपास ही रहिए।",
-          "बिशप ने चेक दिया, फिर कोने में लौट जाइए। मैं आपको यहाँ से निकाल नहीं सकता।"
+          "बिशप ने चेक दिया है, इसलिए कोने में लौट जाइए। मैं आपको वहाँ से निकाल नहीं सकता।"
         ],
-        "win": "किनारे का प्यादा और ऐसा बिशप जो उस कोने के रंग पर न चले, जीत नहीं सकते। हारते समय ये याद रखिए।"
+        "win": "आपका किंग कोने में पहुँच जाए, तो किनारे का प्यादा और गलत रंग का बिशप जीत नहीं सकते। हारते समय ये याद रखिए।"
       },
       "en": {
         "title": "The wrong bishop",
@@ -1903,7 +1903,7 @@
           "Stay around the corner.",
           "The bishop gives check, so go back to the corner. I cannot drive you out of it."
         ],
-        "win": "An edge pawn with a bishop that does not control the corner cannot win. Remember it when you are losing."
+        "win": "Once your king reaches the corner, an edge pawn and the wrong bishop cannot win. Remember it when you are losing."
       }
     }
   },
@@ -1931,8 +1931,8 @@
         "title": "प्यादों की दौड़",
         "steps": [
           "आप काले हैं। पहले गिनिए: मेरे किनारे वाले प्यादे को पाँच चाल चाहिए, आपके इस प्यादे को चार। दौड़ शुरू कीजिए।",
-          "बिना रुके आगे। मेरा प्यादा रास्ते में है, उसे हटना पड़ेगा।",
-          "वापस मारिए। आपका प्यादा अब भी दौड़ में है।",
+          "बिना रुके आगे। मेरे प्यादे को इसे मारना पड़ेगा, वरना ये क्वीन बन जाएगा।",
+          "प्यादे से वापस मारिए, किंग से नहीं। अब ये प्यादा दौड़ेगा।",
           "एक घर और। अब बस एक चाल बाकी है।",
           "क्वीन बना लीजिए। मेरा प्यादा अभी दो चाल दूर है।"
         ],
@@ -1942,8 +1942,8 @@
         "title": "The pawn race",
         "steps": [
           "You are Black. Count first: my edge pawn needs five moves, this pawn of yours needs four. Start the race.",
-          "Go on without stopping. My pawn is in the way and has to give way.",
-          "Take back. Your pawn is still in the race.",
+          "Go on without stopping. My pawn has to take it, or it will become a queen.",
+          "Take back with the pawn, not the king. Now this pawn runs.",
           "One more square. Only one move is left.",
           "Make a queen. My pawn is still two moves away."
         ],
@@ -1983,7 +1983,7 @@
           "एक छोटा प्यादा आगे। ये बीच को सहारा देता है।",
           "मेरा बीच वाला प्यादा मार लीजिए।",
           "घोड़ा बाहर, और मेरे प्यादे पर हमला।",
-          "किनारे का प्यादा एक घर आगे। अब मेरे घोड़े और बिशप उस तरफ़ नहीं आ सकते। नाइडोर्फ़ की पहचान यही चाल है।",
+          "किनारे का प्यादा एक घर आगे, नाइडोर्फ़ की पहचान यही चाल है। अब ये उस घर पर पहरा देता है जहाँ मेरे घोड़े और बिशप आना चाहते थे।",
           "बीच में दो घर आगे, और मेरे घोड़े को हटना पड़ेगा।",
           "बिशप बाहर। अब कैसल की तैयारी है।"
         ],
@@ -1996,7 +1996,7 @@
           "A small pawn step. It supports the centre.",
           "Take my pawn in the centre.",
           "Bring out the knight and attack my pawn.",
-          "The edge pawn, one square. Now my knights and bishop cannot come there. This move is the mark of the Najdorf.",
+          "The edge pawn, one square, the mark of the Najdorf. It now guards the square where my knights and bishop wanted to come.",
           "Two squares in the centre, and my knight has to move.",
           "Bring out the bishop. Now you are ready to castle."
         ],
@@ -2031,12 +2031,12 @@
       "hi": {
         "title": "इंग्लिश ओपनिंग",
         "steps": [
-          "इस बार बीच में नहीं, बगल से शुरू कीजिए। बिशप के सामने का प्यादा दो घर आगे।",
+          "इस बार बीच में नहीं, बगल से शुरू कीजिए। क्वीन की तरफ़ वाले बिशप के सामने का प्यादा दो घर आगे।",
           "घोड़ा बाहर। ये बीच के घरों पर नज़र रखता है।",
           "दूसरा घोड़ा बाहर, और मेरे प्यादे पर हमला।",
-          "एक छोटा प्यादा आगे। बिशप कोने में बैठेगा।",
+          "एक छोटा प्यादा आगे। अब बिशप लंबी तिरछी लाइन पर आ सकेगा।",
           "मेरा प्यादा मार लीजिए। मेरा घोड़ा उसे वापस लेगा।",
-          "बिशप कोने में। आगे वाला घोड़ा हटते ही वो पूरी लंबी तिरछी लाइन देखेगा।",
+          "बिशप को लंबी तिरछी लाइन पर रखिए। आगे वाला घोड़ा हटेगा, तो वो बीच पर दबाव डालेगा।",
           "कैसल कीजिए। किंग सुरक्षित है, और बीच पर दूर से दबाव है।"
         ],
         "win": "आपने बीच को प्यादों से भरने की जगह दूर से उस पर दबाव बनाया। ये भी एक अच्छा तरीका है।"
@@ -2044,12 +2044,12 @@
       "en": {
         "title": "English Opening",
         "steps": [
-          "This time start from the side, not the centre. The pawn in front of the bishop, two squares.",
+          "This time start from the side, not the centre. The pawn in front of the queen-side bishop, two squares.",
           "Bring out the knight. It watches the centre squares.",
           "Bring out the other knight and attack my pawn.",
-          "A small pawn step. The bishop will sit in the corner.",
+          "A small pawn step. It lets the bishop onto the long diagonal.",
           "Take my pawn. My knight will take back.",
-          "The bishop into the corner. Once the knight in front of it moves, it looks along the whole diagonal.",
+          "Put the bishop on the long diagonal. When the knight in front of it moves, it will press on the centre.",
           "Castle. The king is safe, and you press on the centre from afar."
         ],
         "win": "Instead of filling the centre with pawns you pressed on it from a distance. That is a good way too."
@@ -2190,7 +2190,7 @@
           "आप काले हैं। क्वीन को आखिरी लाइन तक ले जाइए, चेक।",
           "अब क्वीन दे दीजिए। बिशप मारिए, मेरे किंग को उसी घर पर आना पड़ेगा।",
           "रूक से चेक। मेरा किंग अब आपके मोहरों के बीच है।",
-          "मेरा रूक पिन है, वो हिल नहीं सकता। बिशप से चेक दीजिए।",
+          "मेरा रूक पिन है, इसलिए वो आपके बिशप का चेक नहीं रोक सकता। बिशप से चेक दीजिए।",
           "अब रूक मार लीजिए। मात।"
         ],
         "win": "क्वीन देकर किंग को उस घर पर बुलाया जहाँ रूक और बिशप इंतज़ार कर रहे थे।"
@@ -2201,7 +2201,7 @@
           "You are Black. Take the queen all the way to the last rank, check.",
           "Now give the queen. Take the bishop, and my king has to come to that square.",
           "Check with the rook. My king now stands among your pieces.",
-          "My rook is pinned and cannot move away. Check with the bishop.",
+          "My rook is pinned, so it cannot block a check from your bishop. Check with the bishop.",
           "Now take the rook. Mate."
         ],
         "win": "You gave the queen to call the king to a square where the rook and the bishop were waiting."
@@ -2229,7 +2229,7 @@
       "hi": {
         "title": "चलना ही मुसीबत",
         "steps": [
-          "आप काले हैं। किंग मत हिलाइए, एक छोटा प्यादा चलिए। अब मुझे चलना है, और मेरी हर चाल मेरी जगह बिगाड़ती है।",
+          "आप काले हैं। किंग मत हिलाइए, किनारे का प्यादा एक घर चलिए। अब मुझे चलना है, और मेरी हर चाल मेरी जगह बिगाड़ती है।",
           "मेरा किंग हटा, और आपको रास्ता मिल गया। अंदर आइए।",
           "मेरा किनारे वाला प्यादा मार लीजिए।",
           "अपने प्यादे को बचाते हुए लौट आइए। अब आपके पास एक प्यादा ज़्यादा है।"
@@ -2239,7 +2239,7 @@
       "en": {
         "title": "When moving hurts",
         "steps": [
-          "You are Black. Do not move the king, make a small pawn move. Now I have to move, and every move spoils my position.",
+          "You are Black. Do not move the king, move the edge pawn one square. Now I have to move, and every move spoils my position.",
           "My king moved away and you have a way in. Step forward.",
           "Take my edge pawn.",
           "Come back and keep your own pawn safe. Now you are a pawn ahead."
@@ -2325,11 +2325,11 @@
         "title": "ग्रुनफ़ेल्ड",
         "steps": [
           "आप काले हैं। घोड़ा बाहर निकालिए।",
-          "एक छोटा प्यादा आगे। बिशप कोने में बैठेगा।",
+          "एक छोटा प्यादा आगे। अब बिशप लंबी तिरछी लाइन पर आ सकेगा।",
           "अब बीच में दो घर आगे, और मेरे प्यादे को ललकारिए।",
           "घोड़े से वापस मारिए।",
           "मैंने बड़ा बीच बना लिया। घबराइए मत, घोड़े से घोड़ा बदल लीजिए।",
-          "बिशप कोने में। उसकी नज़र मेरे बीच पर है।",
+          "बिशप को लंबी तिरछी लाइन पर रखिए। उसकी नज़र मेरे बीच पर है।",
           "अब बगल से वार। मेरे बड़े बीच पर दो तरफ़ से दबाव है।"
         ],
         "win": "आपने मुझे बीच दिया, और फिर उसी को निशाना बनाया। बड़ा बीच ताकत भी है और बोझ भी।"
@@ -2338,11 +2338,11 @@
         "title": "Grunfeld",
         "steps": [
           "You are Black. Bring out the knight.",
-          "A small pawn step. The bishop will sit in the corner.",
+          "A small pawn step. It lets the bishop onto the long diagonal.",
           "Now two squares in the centre, and challenge my pawn.",
           "Take back with the knight.",
           "I built a big centre. Do not worry, trade the knights.",
-          "The bishop into the corner. It looks at my centre.",
+          "Put the bishop on the long diagonal. It looks at my centre.",
           "Now strike from the side. My big centre is pressed from two sides."
         ],
         "win": "You let me have the centre, and then made it your target. A big centre is a strength and a burden."
@@ -2379,8 +2379,8 @@
           "किंग के सामने का प्यादा दो घर आगे।",
           "इस बार क्वीन की तरफ़ वाला घोड़ा पहले। ये आपके प्यादे को बचाता है।",
           "अब बिशप के सामने का प्यादा दो घर आगे, और मेरे बीच पर वार।",
-          "मेरा प्यादा मार लीजिए।",
-          "घोड़ा बाहर। ये आपके किंग के पास चेक आने से भी रोकता है।",
+          "बगल वाले प्यादे से मेरा किंग के सामने वाला प्यादा मारिए।",
+          "घोड़ा बाहर। ये मेरी क्वीन को किनारे से चेक देने से भी रोकता है।",
           "बीच में दो घर आगे। आपका आगे वाला प्यादा अब मज़बूत है।",
           "बिशप से मेरे घोड़े पर नज़र रखिए। अब कैसल की तैयारी है।"
         ],
@@ -2392,8 +2392,8 @@
           "The pawn in front of the king, two squares.",
           "This time the queen-side knight first. It protects your pawn.",
           "Now the pawn in front of the bishop, two squares, and hit my centre.",
-          "Take my pawn.",
-          "Bring out the knight. It also keeps checks away from your king.",
+          "With your side pawn, take the pawn in front of my king.",
+          "Bring out the knight. It also stops my queen's check from the side.",
           "Two squares in the centre. Your front pawn is strong now.",
           "Point the bishop at my knight. Now you are ready to castle."
         ],
@@ -2460,7 +2460,7 @@
           "दूसरा रूक उसी खड़ी लाइन पर लाइए, चेक।",
           "मेरा किंग आगे आया। क्वीन को उसके पास रखिए, उसके सारे घर बंद हैं। मात।"
         ],
-        "win": "पहला रूक दीवार तोड़ने के लिए था, दूसरा पीछा करने के लिए। मेरे ही प्यादे ने मेरे किंग का एक घर रोक रखा था।"
+        "win": "पहला रूक दीवार तोड़ने के लिए था, दूसरा पीछा करने के लिए। मेरे ही दो प्यादों ने मेरे किंग के दो घर रोक रखे थे।"
       },
       "en": {
         "title": "The king hunt",
@@ -2469,7 +2469,7 @@
           "Bring the other rook to the same file, check.",
           "My king stepped forward. Put the queen close, all its squares are shut. Mate."
         ],
-        "win": "The first rook broke the wall, the second did the chasing. My own pawn took one square away from my king."
+        "win": "The first rook broke the wall, the second did the chasing. My own two pawns took two squares away from my king."
       }
     }
   },
@@ -2529,7 +2529,7 @@
         "title": "क्वीन नहीं, घोड़ा",
         "steps": [
           "आप काले हैं। प्यादा आगे बढ़ाइए, पीछे से क्वीन का चेक खुल जाएगा।",
-          "अब प्यादा आखिरी लाइन पर है। क्वीन नहीं, घोड़ा बनाइए। ये किंग को चेक भी देता है और रूक पर हमला भी।",
+          "प्यादे को आखिरी लाइन पर ले जाइए, और क्वीन नहीं, घोड़ा बनाइए। वो किंग को चेक भी देगा और रूक पर हमला भी करेगा।",
           "किंग हटा, अब रूक मार लीजिए।"
         ],
         "win": "क्वीन घोड़े की तरह नहीं कूद सकती। प्यादा बदलने से पहले सोचिए कि यहाँ किस मोहरे की चाल काम आएगी।"
@@ -2538,7 +2538,7 @@
         "title": "A knight, not a queen",
         "steps": [
           "You are Black. Push the pawn, and your queen behind it gives check.",
-          "Now the pawn is at the last rank. Make a knight, not a queen. It checks the king and attacks the rook.",
+          "Move the pawn to the last rank and make a knight, not a queen. It checks the king and attacks the rook.",
           "The king moved, now take the rook."
         ],
         "win": "A queen cannot jump like a knight. Before you promote, think which piece's move you need here."
@@ -2572,7 +2572,7 @@
       "hi": {
         "title": "सावेद्रा की चाल",
         "steps": [
-          "ये 1895 की मशहूर पहेली है। प्यादा बढ़ाइए, वो क्वीन बनने से एक घर दूर है।",
+          "ये 1895 की मशहूर पहेली है। प्यादा बढ़ाइए, फिर वो क्वीन बनने से बस एक घर दूर होगा।",
           "मैं चेक देता रहूँगा। किंग को एक घर नीचे लाइए, प्यादे के सामने वाली लाइन पर नहीं।",
           "फिर एक घर नीचे।",
           "एक और घर नीचे।",
@@ -2585,7 +2585,7 @@
       "en": {
         "title": "Saavedra's move",
         "steps": [
-          "This is a famous puzzle from 1895. Push the pawn, it is one square from queening.",
+          "This is a famous puzzle from 1895. Push the pawn, then it is just one square from queening.",
           "I will keep giving checks. Bring the king one square down, not onto the pawn's file.",
           "One square down again.",
           "And one more.",
@@ -2619,7 +2619,7 @@
         "title": "बदलो और दौड़ो",
         "steps": [
           "दोनों के पास क्वीन है और दोनों के प्यादे आगे हैं। पहले चेक देकर मेरे किंग को हटाइए।",
-          "अब क्वीन बदल लीजिए। आपका प्यादा मेरे प्यादे से आगे है।",
+          "अब क्वीन बदल लीजिए। दोनों प्यादों को दो-दो चाल चाहिए, पर बदलने के बाद पहली चाल आपकी है।",
           "प्यादा बढ़ाइए। मैं एक चाल पीछे हूँ।",
           "क्वीन बनाइए, और वो चेक भी देती है। मेरा प्यादा अब क्वीन नहीं बन पाएगा।"
         ],
@@ -2629,7 +2629,7 @@
         "title": "Trade, then run",
         "steps": [
           "Both sides have a queen and a pawn far ahead. First give a check to move my king.",
-          "Now trade the queens. Your pawn is ahead of mine.",
+          "Now trade the queens. Both pawns need two moves, but after the trade you move first.",
           "Push the pawn. I am one move behind.",
           "Make a queen, and it gives check too. Now my pawn will not get to queen."
         ],
