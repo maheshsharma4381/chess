@@ -7,8 +7,9 @@ import type { Summary } from '../core/summary.ts';
 import { GAME_TARGET, type CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
 import { today } from '../core/srs.ts';
+import { act, GAMES_A_DAY, isKey, isNameCode, KEEP_MS, MINUTES, newGame, OPEN_INVITES, settle, sit, viewOf, type FriendGame } from '../core/friendGame.ts';
 
-const DB = 'cloud-fake-db', SESSION = 'cloud-fake-session';
+const DB = 'cloud-fake-db', SESSION = 'cloud-fake-session', GAMES = 'cloud-fake-games';
 export const FAKE_CODE = '123456', FAKE_GOOGLE = 'google@test.local';
 const MAX_CLASSES = 3;
 
@@ -24,10 +25,11 @@ interface Db {
   nudges: Record<string, { hwId: string; profileId: string; at: number; seen: boolean }>;
   /** Test passwords by email, kept plain: only the pretend server has them. */
   passwords: Record<string, string>;
+  friends: Record<string, FriendGame>;
 }
-const empty = (): Db => ({ consents: [], profiles: {}, classes: {}, members: {}, stats: {}, homework: {}, progress: {}, nudges: {}, passwords: {} });
+const empty = (): Db => ({ consents: [], profiles: {}, classes: {}, members: {}, stats: {}, homework: {}, progress: {}, nudges: {}, passwords: {}, friends: {} });
 
-type Msg = { t: 'live'; owner: string; profileId: string; s: LiveState | null } | { t: 'hello' };
+type Msg = { t: 'live'; owner: string; profileId: string; s: LiveState | null } | { t: 'hello' } | { t: 'friend'; id: string };
 
 let seq = 0;
 const id = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -46,13 +48,32 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
 
   const read = (): Db => ({ ...empty(), ...JSON.parse(store.getItem(DB) ?? 'null') as Db | null });
   const write = (db: Db) => store.setItem(DB, JSON.stringify(db));
+  /** One change to the friend games at a time, as the real server's row lock: two tabs writing one localStorage value at once
+      lose a move. In the browser they are therefore one IndexedDB transaction; if `f` throws, nothing is kept. */
+  async function games<T>(f: (all: Record<string, FriendGame>) => T): Promise<T> {
+    if (!sess || typeof indexedDB === 'undefined') { const db = read(), x = f(db.friends); write(db); return x; }
+    const base = await new Promise<IDBDatabase>((ok, no) => {
+      const q = indexedDB.open(GAMES, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('all'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error!);
+    });
+    try {
+      return await new Promise<T>((ok, no) => {
+        const tx = base.transaction('all', 'readwrite'), all = tx.objectStore('all'), q = all.get(1);
+        let x: T, bad: unknown;
+        q.onsuccess = () => { try { const gs = (q.result ?? {}) as Record<string, FriendGame>; x = f(gs); all.put(gs, 1); } catch (e) { bad = e; tx.abort(); } };
+        tx.oncomplete = () => ok(x); tx.onabort = () => no(bad ?? tx.error);
+      });
+    } finally { base.close(); }
+  }
   function setMe(a: Account | null) {
     me = a;
     if (sess) { if (a) sess.setItem(SESSION, JSON.stringify(a)); else sess.removeItem(SESSION); }
     for (const f of listeners) f(a);
   }
   // e2e's 'no internet': every call that would reach the server fails, as a real one would offline.
-  const user = (): Account => { if (store.getItem('cloud-fake-down') === '1') throw new Error('offline'); if (!me) throw denied(); return me; };
+  // In sessionStorage it is this tab's only: one of two phones loses its internet.
+  const reach = () => { if (store.getItem('cloud-fake-down') === '1' || sess?.getItem('cloud-fake-down') === '1') throw new Error('offline'); };
+  const user = (): Account => { reach(); if (!me) throw denied(); return me; };
   const ownProfile = (db: Db, pid: string) => { const u = user(); if (db.profiles[pid]?.owner !== u.id) throw denied(); return u; };
   const ownClass = (db: Db, cid: string) => { const u = user(), k = db.classes[cid]; if (!k || k.owner !== u.id) throw denied(); return k; };
   const live = (db: Db) => Object.values(db.classes).filter(k => !k.archived);
@@ -143,7 +164,9 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
       for (const [pid, p] of Object.entries(db.profiles)) if (p.owner === u.id) { dropProfile(db, pid); delete db.profiles[pid]; }
       for (const k of Object.values(db.classes)) if (k.owner === u.id) dropClass(db, k.id);
       db.consents = db.consents.filter(c => c.user !== u.id);
-      write(db); setMe(null);
+      write(db);
+      await games(all => { for (const g of Object.values(all)) if (g.owner === u.id) delete all[g.id]; });
+      setMe(null);
     },
 
     async pullProfiles() {
@@ -265,6 +288,57 @@ export function fakeCloud(store: Storage = localStorage, channel = 'cloud-fake')
     watchStudent(pid, f) {
       const w = (m: Msg) => { if (m.t === 'live' && m.profileId === pid && allowed(m)) f(m.s); };
       watchers.add(w); bc?.postMessage({ t: 'hello' } satisfies Msg);
+      return () => { watchers.delete(w); };
+    },
+
+    // The rules are core/friendGame.ts; supabase/migrations/0005_friend_games.sql says the same in SQL.
+    async friendMake({ invite, key, mins, side, face }) {
+      const u = user(), now = Date.now();
+      if (!isKey(invite) || !isKey(key) || !isNameCode(face.name) || !MINUTES.includes(mins)) throw new Error('bad game');
+      return games(all => {
+        for (const g of Object.values(all)) { settle(g, now); if (now - g.touched > KEEP_MS) delete all[g.id]; }
+        const own = Object.values(all).filter(g => g.owner === u.id);
+        if (own.filter(g => g.state === 'invited' || g.state === 'came').length >= OPEN_INVITES || own.filter(g => g.expires > now).length >= GAMES_A_DAY) throw new Error('limit');
+        const g = newGame({ id: id('game'), owner: u.id, invite, key, mins, side, face }, now);
+        all[g.id] = g;
+        return g.id;
+      });
+    },
+    async friendLook(invite) {
+      reach();
+      return games(all => {
+        const g = Object.values(all).find(x => x.invite === invite);
+        if (!g) return null;
+        settle(g, Date.now());
+        return g.state === 'invited' ? { face: { name: g.host.name, avatar: g.host.avatar }, mins: g.mins } : null;
+      });
+    },
+    async friendJoin(invite, key, face) {
+      reach();
+      if (!isKey(key) || !isNameCode(face.name)) throw new Error('bad game');
+      const gid = await games(all => {
+        const g = Object.values(all).find(x => x.invite === invite);
+        if (!g || !sit(g, key, face, Date.now())) throw new Error('gone');
+        return g.id;
+      });
+      bc?.postMessage({ t: 'friend', id: gid } satisfies Msg);
+      return gid;
+    },
+    async friendAct(gid, key, a) {
+      reach();
+      const { tell, view } = await games(all => {
+        const g = all[gid], w = g?.host.key === key ? 'h' : g?.guest?.key === key ? 'g' : null, now = Date.now();
+        if (!g || !w) throw new Error('gone');
+        const was = g.state;
+        act(g, w, a, now);
+        return { tell: a.do !== 'here' || g.state !== was, view: viewOf(g, w, now) };
+      });
+      if (tell) bc?.postMessage({ t: 'friend', id: gid } satisfies Msg);
+      return view;
+    },
+    friendWatch(gid, f, up) {
+      const w = (m: Msg) => { if (m.t === 'friend' && m.id === gid) f(); };
+      watchers.add(w); up(!!bc);
       return () => { watchers.delete(w); };
     },
   };

@@ -266,6 +266,9 @@ Spec: `docs/superpowers/specs/2026-12-27-login-coach-design.md`. Login is for ad
 
 A coach (any logged-in adult) makes up to 3 classes, each with a 5-character code and a WhatsApp invite link (`#join=CODE`). A student's adult logs in, picks the profile and joins. The coach sees each student's nickname, ratings, 7 days of activity, weak part, last 5 games and homework, from a small summary row, never the saved state. The coach gives homework (a lesson, puzzles of a theme, or a coach game; due tomorrow, Friday or next week), sees who finished, and can send one reminder. While a student in a class plays with the app in front, the coach can watch the board live, read-only; a game against a friend on the same phone shows only "दोस्त से गेम". The student can leave the class; the coach can remove a student.
 
+### 6.13 A game with a friend, by link (decided 1 January 2027)
+Spec: `docs/superpowers/specs/2027-01-01-friend-live-design.md`. A logged-in adult's account makes the invite; the friend opens the WhatsApp link (`#play=KEY`) and plays as a guest, with no account and no first questions. The inviter lets the friend in. No clock, 10 or 15 minutes; ready-made messages only; names only from our own list; no rating. The coach is silent in the game and goes through it with each player afterwards, each on their own phone. The server deletes a game after 7 days. Playing two on one phone stays. The choice shows only when `FRIEND_GAME` is `1` in the build.
+
 ### 6.9 Settings
 Language; the app's colour (dark or light); coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
 
@@ -553,6 +556,7 @@ Build for it from the start:
 - A tick box is not enough for "verifiable" consent. The lawyer must approve the method.
 - Question text is not kept after the answer, except in a report made by a coach.
 - Adapting to the learner (8.8) stays on the device and is forgotten after the game. Ask the lawyer to confirm that this, progress reports and the weekly coach card are acceptable for children.
+- A friend game by link (6.13) is the one case where data leaves a phone without an account: the moves, the clock, ready-made messages, the picture and a name from our own list. A lawyer should confirm it for under-18s with the rest of this section.
 - Privacy page in Hindi and English. The coach says that it is a computer program at the first start, and whenever asked.
 - Fill in Play Console's target audience, data safety and Families answers truthfully.
 

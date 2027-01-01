@@ -150,3 +150,14 @@ phir `npm run android`.
 4. Google se login bhi ek baar try kariye.
 
 Koi step atke to screenshot bhej dijiye.
+
+## 6. Dost ke saath live game (link se)
+
+Ye button website par tab tak chhupa hai jab tak ye do kaam nahi hote. Kram yahi rakhiye.
+
+1. **Server par naya hissa lagana.** Supabase → chess project → **SQL Editor → New query**.
+   - `supabase/migrations/0005_friend_games.sql` ki poori file paste kariye → **Run**. "Success" aana chahiye. Ise sirf ek baar chalaiye.
+   - Phir New query → `supabase/tests/friend.sql` ki poori file paste kariye → **Run**. Yahan laal rang mein **`FRIEND OK`** aana sahi hai: jaanch pass hui aur uska sab data wapas hat gaya. Kuch aur likha aaye to aage mat badhiye, wo line mujhe bhejiye.
+2. **Website par button dikhana.** GitHub → repo → **Settings → Secrets and variables → Actions → Variables** mein `FRIEND_GAME` = `1` jodiye. Agli build se "दोस्त के साथ" mein link wala game dikhega. (Android app ke liye `.env.local` mein `VITE_FRIEND_GAME=1`.)
+
+Band karna ho to `FRIEND_GAME` hata dijiye aur build dobara chalaiye.

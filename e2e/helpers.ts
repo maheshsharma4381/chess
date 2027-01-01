@@ -120,7 +120,8 @@ export async function resumeGame(page: Page) {
 /** On the Play tab: open the friend panel and start a game on one phone. */
 export async function friendGame(page: Page) {
   await page.getByRole('button', { name: /^दोस्त के साथ/ }).click();
-  await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).click();
+  // With a server the tile opens the page of the game by link, which has one phone as its second choice.
+  await page.locator('#friend-panel').getByRole('button', { name: 'शुरू करो', exact: true }).or(page.getByRole('button', { name: 'एक ही फ़ोन पर खेलें', exact: true })).click();
 }
 
 /** On Learn: go to a stage by its number with the arrows (the page opens at the learner's own stage). */

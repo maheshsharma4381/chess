@@ -2,6 +2,7 @@ import licences from '../../content/licences.json' with { type: 'json' };
 import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
 import { Page } from '../bits.tsx';
+import { friendGame } from '../../cloud/load.ts';
 
 export function Licences() {
   const { lang, tr } = useApp();
@@ -29,6 +30,7 @@ export function Privacy() {
     <Page here="privacy">
       <h1>{tr('ui.privTitle')}</h1>
       {raw<string[]>(lang, 'ui.privText').map((x, i) => <p key={i}>{x}</p>)}
+      {friendGame() && <p>{tr('ui.friendLive.priv')}</p>}
     </Page>
   );
 }

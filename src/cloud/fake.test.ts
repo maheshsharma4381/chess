@@ -204,3 +204,34 @@ describe('the fake cloud keeps the row-level security rules', () => {
     expect((JSON.parse(db.getItem('cloud-fake-db')!) as { consents: unknown[] }).consents).toHaveLength(2);
   });
 });
+
+describe('a live game with a friend by a link', () => {
+  const face = { name: 'hi1', avatar: av }, H = 'H'.repeat(20), G = 'G'.repeat(20), I = 'A'.repeat(20);
+  const make = (c: ReturnType<typeof fakeCloud>, invite = I) => c.friendMake({ invite, key: H, mins: 0, side: 'w', face });
+
+  it('needs an account to invite and none to join; the link works once', async () => {
+    const db = new Mem(), host = fakeCloud(db, 'f1'), guest = fakeCloud(db, 'f2');
+    await expect(make(host)).rejects.toThrow('denied');
+    await host.verifyCode('coach@test.local', '123456');
+    const id = await make(host);
+    expect(await guest.friendLook(I)).toEqual({ face, mins: 0 });
+    expect(await guest.friendJoin(I, G, face)).toBe(id);
+    expect(await guest.friendJoin(I, G, face)).toBe(id); // its first answer was lost
+    await expect(guest.friendJoin(I, 'X'.repeat(20), face)).rejects.toThrow('gone');
+    expect(await guest.friendLook(I)).toBeNull();
+    await expect(guest.friendAct(id, 'X'.repeat(20), { do: 'here' })).rejects.toThrow('gone');
+    expect((await host.friendAct(id, H, { do: 'admit' })).state).toBe('playing');
+    expect((await guest.friendAct(id, G, { do: 'here' })).side).toBe('b');
+  });
+
+  it('takes no typed name, allows three open links, and deleting the account deletes its games', async () => {
+    const db = new Mem(), host = fakeCloud(db, 'f3');
+    await host.verifyCode('coach@test.local', '123456');
+    await expect(host.friendMake({ invite: I, key: H, mins: 0, side: 'w', face: { ...face, name: 'Rahul' } })).rejects.toThrow('bad game');
+    const id = await make(host); await make(host, 'B'.repeat(20)); await make(host, 'C'.repeat(20));
+    await expect(make(host, 'D'.repeat(20))).rejects.toThrow('limit');
+    await host.friendAct(id, H, { do: 'quit' }); await make(host, 'D'.repeat(20));
+    await host.deleteAccount();
+    await expect(host.friendAct(id, H, { do: 'here' })).rejects.toThrow('gone');
+  });
+});

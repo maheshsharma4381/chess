@@ -35,6 +35,9 @@ import { ReviewMissing } from './screens/ReviewMissing.tsx';
 import type { View } from './review/coach.ts';
 import { afterDelete, backFrom, tabOf, type Tab } from './nav.ts';
 import { loadMoreSets, needsMoreSets } from './pieceSets.ts';
+import { friendGame } from '../cloud/load.ts';
+import { PLAY_HASH } from '../core/friendGame.ts';
+import { PLAY, readSeat } from './friend/seat.ts';
 import { coachHash, type CoachHash } from './coach/coachHash.ts';
 import { ClassApp } from './coach/ClassApp.tsx';
 import { CloudCtx, JOIN, useCloudSetup } from './account/useCloud.ts';
@@ -58,14 +61,15 @@ const NewClass = lazy(() => import('./account/NewClass.tsx').then(m => ({ defaul
 const Join = lazy(() => import('./account/Join.tsx').then(m => ({ default: m.Join }), offline));
 const StudentView = lazy(() => import('./account/StudentView.tsx').then(m => ({ default: m.StudentView }), offline));
 const LiveView = lazy(() => import('./account/LiveView.tsx').then(m => ({ default: m.LiveView }), offline));
-// The sample of the live friend game: only in the prototype until its server part is there.
-const FriendLive = import.meta.env?.VITE_PROTO === '1' ? lazy(() => import('./friend/FriendLive.tsx').then(m => ({ default: m.FriendLive }), offline)) : Play;
+const FriendLive = lazy(() => import('./friend/FriendLive.tsx').then(m => ({ default: m.FriendLive }), offline));
 const ClassView = lazy(() => import('./account/ClassView.tsx').then(m => ({ default: m.ClassView }), offline));
 
-const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach', 'trial', ...(PROTO ? ['friend' as const] : [])];
+const ROUTES: Route[] = ['home', 'learn', 'play', 'puzzles', 'profile', 'board', 'result', 'prefs', 'licences', 'privacy', 'openings', 'review', 'notebook', 'wrap', 'games', 'cards', 'login', 'account', 'class-menu', 'join', 'class-new', 'coach-class', 'coach-student', 'live', 'ladder', 'ladder-coach', 'trial', ...(friendGame() ? ['friend' as const] : [])];
 const readHash = (): Route => {
   // An invite link (#join=CODE): the code is kept for the join screen, through a login if need be.
   if (location.hash.startsWith('#join=')) { sessionStorage.setItem(JOIN, location.hash.slice('#join='.length)); history.replaceState(null, '', '#join'); }
+  // A friend's link to a live game (#play=KEY). Its key is taken out of the address at once, so it is not shared by accident.
+  if (location.hash.startsWith(PLAY_HASH) && friendGame()) { sessionStorage.setItem(PLAY, location.hash.slice(PLAY_HASH.length)); history.replaceState(null, '', '#friend'); }
   const h = location.hash.slice(1) as Route;
   return ROUTES.includes(h) ? h : 'home';
 };
@@ -91,7 +95,7 @@ export function App({ platform }: { platform: Platform }) {
   coachRef.current = coach;
   const [result, setResult] = useState<Result | null>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const reviewFrom = useRef<'result' | 'profile'>('profile');
+  const reviewFrom = useRef<'result' | 'profile' | 'friend'>('profile');
   const reviewView = useRef<View | null>(null);
   // Set while the browser is on its way back to the review, so that a second Escape does not go back twice.
   const returning = useRef(false);
@@ -312,7 +316,7 @@ export function App({ platform }: { platform: Platform }) {
   const start = useCallback((o: Options) => { origin.current = tabOf(routeRef.current) ?? origin.current; if (!o.reviewId) setResult(null); void session.begin(o); go('board'); }, [session, go]);
   const erase = useCallback(async () => { erasedId.current = profileId.current; replaceState(state.current, erased(state.current)); update(); origin.current = 'home'; go('home'); }, [update, go]);
 
-  const openReview = useCallback((id: string, from: 'result' | 'profile') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
+  const openReview = useCallback((id: string, from: 'result' | 'profile' | 'friend') => { reviewFrom.current = from; reviewView.current = null; setReviewId(id); go('review'); }, [go]);
   // None opened yet (a reload): the coach whose turn it is.
   const [coachN, setCoachN] = useState<number | null>(null);
   const openCoach = useCallback((n: number) => { setCoachN(n); go('ladder-coach'); }, [go]);
@@ -326,7 +330,9 @@ export function App({ platform }: { platform: Platform }) {
   // Before set-up only the welcome shows, the board for its placement test, and the coach test with its games.
   const testing = hash === 'board' && session.active && (session.opts.mode === 'test' || session.trial);
   // Login can come before set-up: on a new phone, the progress comes back instead.
-  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : hash === 'trial' ? hash : (hash === 'login' || hash === 'join') && cloud.api.cloud ? hash : 'welcome') : empty ? 'home' : hash;
+  const route: Route = !loaded ? 'home' : !s.ready ? (testing ? 'board' : hash === 'trial' ? hash : (hash === 'login' || hash === 'join') && cloud.api.cloud ? hash
+    // A friend from a link plays first, and can go through that game, before any question.
+    : hash === 'friend' && (sessionStorage.getItem(PLAY) || readSeat(profileId.current)) ? hash : hash === 'review' && reviewFrom.current === 'friend' && !empty ? hash : 'welcome') : empty ? 'home' : hash;
   routeRef.current = route;
   const canCancel = route === 'welcome' && !!profileId.current && profiles.list.length > 1 && erasedId.current !== profileId.current;
   cancelRef.current = canCancel ? cancelAdd : null;

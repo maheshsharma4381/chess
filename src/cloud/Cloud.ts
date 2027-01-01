@@ -5,6 +5,7 @@ import type { Avatar } from '../data/store.ts';
 import type { Summary } from '../core/summary.ts';
 import type { CoachHw } from '../core/homework.ts';
 import type { OnlineProfile } from '../core/sync.ts';
+import type { Act, Face, FriendView, Minutes } from '../core/friendGame.ts';
 
 export interface Account { id: string; email: string }
 /** The shortest password the app accepts (the server's own minimum is set to the same in owner setup). */
@@ -71,6 +72,18 @@ export interface Cloud {
   publishLive(s: LiveState | null): void;
   watchClass(classId: string, f: (live: Record<string, LiveState>) => void): () => void;
   watchStudent(profileId: string, f: (s: LiveState | null) => void): () => void;
+
+  /** A live game with a friend by a link (core/friendGame.ts). The phone makes the link's key and its own; the server keeps only
+   * their hashes. Making one needs an account; the friend needs none. Error 'limit': too many open links or games today. */
+  friendMake(g: { invite: string; key: string; mins: Minutes; side: Color; face: Face }): Promise<string>;
+  /** Who invites; null when the link is used, closed or too old. */
+  friendLook(invite: string): Promise<{ face: Face; mins: Minutes } | null>;
+  /** The game's id. Asking again with the same key gives the same seat. Error 'gone': the link opens nothing. */
+  friendJoin(invite: string, key: string, face: Face): Promise<string>;
+  /** Does `a` and answers with the game as this player sees it. Error 'gone': no such game or seat (it was deleted). */
+  friendAct(id: string, key: string, a: Act): Promise<FriendView>;
+  /** `f` when something changed (fetch it with 'here'); `up` says whether the live line works. */
+  friendWatch(id: string, f: () => void, up: (ok: boolean) => void): () => void;
 }
 
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

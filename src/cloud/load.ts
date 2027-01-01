@@ -15,7 +15,7 @@ export function makeLoader(pick: () => Promise<Cloud | null>): () => Promise<Clo
 /** A way in that needs the server set up first, so the build turns it on with its flag ('1'); the e2e fake has it unless
  * told not to (`cloud-fake-no<way>`). */
 const PROTO = import.meta.env?.VITE_PROTO === '1';
-function wayOn(way: 'email' | 'google' | 'reset', store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined): boolean {
+function wayOn(way: 'email' | 'google' | 'reset' | 'friend', store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined): boolean {
   if (PROTO) return way !== 'email';
   if (store?.getItem('cloud-fake') === '1') return store.getItem('cloud-fake-no' + way) !== '1';
   return flag === '1';
@@ -26,7 +26,10 @@ export const emailOn = (store: Pick<Storage, 'getItem'> | undefined, flag: strin
 export const googleOn = (store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined) => wayOn('google', store, flag);
 /** A new password by email needs the mailer and its template (owner setup step 4): VITE_PASSWORD_RESET=1. */
 export const resetOn = (store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined) => wayOn('reset', store, flag);
+/** A live game with a friend needs supabase/migrations/0005_friend_games.sql on the server first: VITE_FRIEND_GAME=1. */
+export const friendOn = (store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined) => wayOn('friend', store, flag);
 
+export const friendGame = () => friendOn(globalThis.localStorage, import.meta.env.VITE_FRIEND_GAME as string | undefined) && hasServer();
 export const passwordReset = () => resetOn(globalThis.localStorage, import.meta.env.VITE_PASSWORD_RESET as string | undefined);
 export const emailLogin = () => emailOn(globalThis.localStorage, import.meta.env.VITE_EMAIL_LOGIN as string | undefined);
 export const googleLogin = () => googleOn(globalThis.localStorage, import.meta.env.VITE_GOOGLE_LOGIN as string | undefined);

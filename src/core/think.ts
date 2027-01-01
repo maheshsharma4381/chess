@@ -14,7 +14,7 @@ const ALL: Thought[] = [...THOUGHTS, 'trade', 'king', 'unsure'];
 
 /** The plies to ask about: the learner's own key moments that lost something. */
 export function asksAt(r: GameRecord, rv: Review): number[] {
-  if (!r.side || r.opp === 'friend' || rv.done !== rv.total) return [];
+  if (!r.side || rv.done !== rv.total) return [];
   return (rv.players[r.side]?.moments ?? []).filter(p => { const m = rv.moves[p]!; return ((m.attempt ?? m).loss ?? 0) >= SLIP_LOSS; });
 }
 

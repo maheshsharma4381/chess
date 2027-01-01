@@ -282,3 +282,17 @@ test('a forgotten password: the code is checked before the password is set, and 
   await expect(cloud.resetPassword('a@b.co', '123456', 'password')).rejects.toThrow('code used');
   expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 });
+
+test('a friend game goes through its four calls only, and listens on a private line without sending on it', async () => {
+  const { client, ch, cloud } = stub(), face = { name: 'hi1', avatar: { piece: 'n', colour: 'gold' } } as const;
+  await cloud.friendMake({ invite: 'I', key: 'K', mins: 10, side: 'b', face });
+  expect(client.rpc).toHaveBeenLastCalledWith('friend_make', { p_invite: 'I', p_key: 'K', p_mins: 10, p_side: 'b', p_name: 'hi1', p_avatar: face.avatar });
+  await cloud.friendLook('I'); expect(client.rpc).toHaveBeenLastCalledWith('friend_look', { p_invite: 'I' });
+  await cloud.friendJoin('I', 'K', face); expect(client.rpc).toHaveBeenLastCalledWith('friend_join', { p_invite: 'I', p_key: 'K', p_name: 'hi1', p_avatar: face.avatar });
+  await cloud.friendAct('g1', 'K', { do: 'here' }); expect(client.rpc).toHaveBeenLastCalledWith('friend_act', { p_id: 'g1', p_key: 'K', p_act: { do: 'here' } });
+  const up = vi.fn(), off = cloud.friendWatch('g1', () => {}, up);
+  expect(client.channel).toHaveBeenLastCalledWith('friend:g1', { config: { private: true } });
+  expect(up).toHaveBeenCalledWith(true); expect(ch.track).not.toHaveBeenCalled();
+  off(); await Promise.resolve(); await Promise.resolve(); expect(client.removeChannel).toHaveBeenCalled();
+  expect(client.from).not.toHaveBeenCalled();
+});

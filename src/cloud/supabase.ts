@@ -10,6 +10,7 @@ import type { AppState } from '../core/types.ts';
 import { today } from '../core/srs.ts';
 import { PUBLIC_URL } from '../core/card.ts';
 import { Capacitor } from '@capacitor/core';
+import type { Face, FriendView, Minutes } from '../core/friendGame.ts';
 
 interface ClassRow { id: string; name: string; coach_name: string; code: string }
 interface HwRow { id: string; class_id: string; profile_id: string | null; kind: HwKind; target: string; count: number; due_day: number; created_at: string }
@@ -341,6 +342,20 @@ export function makeSupabaseCloud(sb: SupabaseClient, initial: Account | null, n
     watchStudent(pid, f) {
       return opened(topic(pid), { config: { private: true } }, ch => {
         ch.on('presence', { event: 'sync' }, () => f(stateOf(ch.presenceState()[pid] as Record<string, unknown>[] | undefined))).subscribe();
+      });
+    },
+
+    // supabase/migrations/0005_friend_games.sql: no table is open, each function checks the seat's key. They work logged out too.
+    async friendMake({ invite, key, mins, side, face }) {
+      user();
+      return await ok(sb.rpc('friend_make', { p_invite: invite, p_key: key, p_mins: mins, p_side: side, p_name: face.name, p_avatar: face.avatar })) as string;
+    },
+    async friendLook(invite) { return await ok(sb.rpc('friend_look', { p_invite: invite })) as { face: Face; mins: Minutes } | null; },
+    async friendJoin(invite, key, face) { return await ok(sb.rpc('friend_join', { p_invite: invite, p_key: key, p_name: face.name, p_avatar: face.avatar })) as string; },
+    async friendAct(id, key, a) { return await ok(sb.rpc('friend_act', { p_id: id, p_key: key, p_act: a })) as FriendView; },
+    friendWatch(id, f, up) {
+      return opened(`friend:${id}`, { config: { private: true } }, ch => {
+        ch.on('broadcast', { event: 'changed' }, () => f()).subscribe(status => up(status === 'SUBSCRIBED'));
       });
     },
   };
