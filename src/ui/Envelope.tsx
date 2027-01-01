@@ -1,8 +1,7 @@
 // The envelope at the end of today's class (spec 2026-12-30 daily journey): sealed until the class is done, then opened with a tap.
 import { useEffect, useRef, useState } from 'react';
-import { challengePuzzle, famousPuzzle, giftShown, openGift, starTarget } from '../core/gift.ts';
+import { challengePuzzle, famousPuzzle, giftShown, miniOf, openGift } from '../core/gift.ts';
 import { capturePool } from '../core/fun/capture.ts';
-import type { Hero } from '../core/fun/stars.ts';
 import { today } from '../core/srs.ts';
 import { loadTheme } from '../content/puzzles.ts';
 import type { Options } from '../play/session.ts';
@@ -49,9 +48,8 @@ export function Envelope() {
     const [kind, x = ''] = g.id.split(':') as [string, string?];
     const go = (o: Options) => start({ ...o, gift: g.id });
     if (kind === 'famous') return go({ mode: 'set', set: { step: 'ask', list: [famousPuzzle(x)] } });
-    if (kind === 'stars') return go({ mode: 'mini', mini: { game: 'stars', piece: x as Hero, n: starTarget(s, x as Hero) } });
-    if (kind === 'pawns') return go({ mode: 'mini', mini: { game: 'pawns', level: Math.min(3, (s.fun?.pawns ?? 0) + 1) as 1 | 2 | 3 } });
-    if (kind === 'king') return go({ mode: 'mini', mini: { game: 'king', seed: Math.floor(Math.random() * 1e9) } });
+    const mini = miniOf(s, g.id);
+    if (mini) return go({ mode: 'mini', mini });
     setBusy(true); setFailed(false);
     try {
       const list = await loadTheme(kind === 'capture' ? 'hangingPiece' : x);

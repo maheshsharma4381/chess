@@ -12,6 +12,7 @@ import { LESSONS, lessonsIn } from '../core/lessons.ts';
 import { finishLesson, finishGame, countGame, countMove, countPlayed, addSlip, grade, due, countPuzzle, today } from '../core/srs.ts';
 import { addGame, newGameId } from '../core/games.ts';
 import { tally } from '../core/homework.ts';
+import { checking } from '../core/check.ts';
 import { COACHES, coachMove, ladderFor, linesFor, nextSide, recordLadder, type LadderResult } from '../core/ladder.ts';
 import { recordTrial, trialFor, trialSide } from '../core/trial.ts';
 import { rateGame, COACH_RATING, type RatingChange } from '../core/rating.ts';
@@ -88,7 +89,7 @@ export type Outcome =
   | { kind: 'lesson'; id: string; recall?: boolean; stars: number; slips: number; text: string; fen: string; side: Color; badges?: string[]; newCard?: string }
   | { kind: 'mini'; game: Mini['game']; piece?: Hero; level?: number; stage?: Stage; won: boolean; stars: number; score?: number; best?: number;
       moves?: number; par?: number; xp: number; party?: boolean; newCard?: string; badges?: string[]; why?: string }
-  | { kind: 'game'; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string; ladder?: LadderResult; trial?: boolean }
+  | { kind: 'game'; worst?: Worst; id?: string; won: boolean | null; slips: Moment[]; fen: string; side: Color; rating?: RatingChange; badges?: string[]; gameId?: string; ladder?: LadderResult; trial?: boolean }
   | { kind: 'fix'; fixed: number; reviewId?: string; badges?: string[] }
   | { kind: 'puzzle'; id: string; theme: string; solved: boolean; rating: number; fen: string; side: Color; badges?: string[] }
   | { kind: 'friend'; winner: Color | null; fen: string; gameId?: string; flip?: boolean }
@@ -192,7 +193,7 @@ export class Session {
   private helps = 0;
   private rated = false;
   private noHelpGame = false;
-  /** The coach of the ladder being played, and the learner's costliest move so far. */
+  /** The coach of the ladder being played, and the learner's costliest move so far (also in the first games). */
   private lad: number | undefined;
   private worst: Worst | undefined;
   private ended = false;
@@ -218,6 +219,8 @@ export class Session {
   private sync() { this.fen = this.g.fen(); }
   private get friend() { return this.opts.mode === 'friend'; }
   get isFriend() { return this.friend; }
+  /** One of the games that find the learner's level (core/check.ts). */
+  private get first(): boolean { return this.opts.mode === 'free' && this.lad === undefined && checking(this.S); }
   /** The coach of the ladder on the board, or null. */
   get ladder(): number | null { return this.lad ?? null; }
   /** A game of the coach test. */
@@ -387,6 +390,7 @@ export class Session {
 
   /** The start of a game: a habit of playing fast or missing the reply is what the coach reminds of. */
   private opening() {
+    if (checking(this.S)) return this.line('firstGame');
     const h = habitOf(this.S);
     return h && (h.thought === 'hurry' || h.thought === 'missed') ? this.say(t(this.lang, 'ui.think.tip.' + h.thought)) : this.line('free');
   }
@@ -399,7 +403,7 @@ export class Session {
 
   /** Keep the game as it stands. A ladder game counts from the learner's first move. */
   private saveGame() {
-    const x: SavedGame = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minLevel: this.minLevel, attempts: [...this.attempts], ...this.startPart() };
+    const x: SavedGame = { pgn: this.g.pgn(), side: this.side, fen: this.g.fen(), rated: this.rated, helps: this.helps, noHelp: this.noHelpGame, minLevel: this.minLevel, attempts: [...this.attempts], ...this.startPart(), ...(this.first && this.worst && { worst: this.worst }) };
     if (this.lad === undefined) this.S.game = x;
     else if (this.g.history().length > (this.side === 'w' ? 0 : 1)) (this.trial ? trialFor(this.S) : ladderFor(this.S)).game = { ...x, ladder: this.lad, ...(this.worst && { worst: this.worst }) };
     this.d.save();
@@ -503,7 +507,7 @@ export class Session {
         const x: Moment = { fen: fen0, played: [m.from, m.to], best: [best.slice(0, 2), best.slice(2, 4)] };
         this.slips++; this.moments.push(x);
         if (this.opts.mode === 'free') addSlip(this.S, x);
-        if (this.lad !== undefined && j.loss > (this.worst?.loss ?? 0)) {
+        if ((this.lad !== undefined || this.first) && j.loss > (this.worst?.loss ?? 0)) {
           const fact = fs.find(f => !FALLBACK.includes(f.id));
           this.worst = { ...x, move: Math.ceil(this.g.history().length / 2), loss: j.loss, ...(fact && { fact }) };
         }
@@ -718,7 +722,7 @@ export class Session {
     else void this.line(won === null ? (this.g.isStalemate() ? 'stalemate' : 'draw') : won ? 'youWin' : 'iWin');
     await this.wait(1800); if (id !== this.run) return;
     this.close();
-    this.report({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, ...(this.opts.trial ? { trial: true } : { rating, badges: this.badges(), gameId }), ...(ladder && { ladder }) });
+    this.report({ kind: 'game', id: this.opts.id, won, slips: this.moments, fen: this.g.fen(), side: this.side, ...(this.opts.trial ? { trial: true } : { rating, badges: this.badges(), gameId }), ...(ladder && { ladder }), ...(this.first && this.worst && { worst: this.worst }) });
   }
 
   private nextFix() {

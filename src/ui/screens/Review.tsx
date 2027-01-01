@@ -6,7 +6,9 @@ import { gameById } from '../../core/games.ts';
 import { buildReview, winFor } from '../../core/review.ts';
 import { SLIP_LOSS, toSan, uciMove } from '../../core/judge.ts';
 import { tell } from '../../core/why.ts';
-import { asksAt, replyTo, THOUGHTS } from '../../core/think.ts';
+import { asksAt, replyTo } from '../../core/think.ts';
+import { hearThought, type About } from '../../core/own-words.ts';
+import type { Thought } from '../../core/types.ts';
 import { analyseGame, inTurn, rebuildAt } from '../../play/analysis.ts';
 import { spokenMove, words } from '../../core/explain.ts';
 import { useApp } from '../ctx.tsx';
@@ -16,6 +18,7 @@ import { EvalGraph } from '../review/EvalGraph.tsx';
 import { CoachPanel } from '../review/CoachPanel.tsx';
 import { Summary } from '../review/Summary.tsx';
 import { useCoach } from '../review/useCoach.ts';
+import { Think } from '../review/Think.tsx';
 import { Report } from '../review/Report.tsx';
 import { counted, evalText, momentsOf, stepFrom, type View } from '../review/coach.ts';
 import { useAhead } from '../review/useAhead.ts';
@@ -43,6 +46,9 @@ export function Review() {
   const [better, setBetter] = useState(false);
   // Mistakes whose question "what were you thinking?" was put off, by half-move. Back from "try it yourself" it is not asked again.
   const [later, setLater] = useState<number[]>(back ? [back.at - 1] : []);
+  // The learner's own words, by half-move: kept on this screen only, never saved. `note`: what the coach says when they did not help.
+  const [own, setOwn] = useState<Record<number, { text: string; about: About }>>({});
+  const [note, setNote] = useState<{ ply: number; text: string } | null>(null);
   const coach = useCoach();
   // A line played on the board: any step to a move ends it.
   const ahead = useAhead(view);
@@ -104,9 +110,9 @@ export function Review() {
   const asked = !!move && asks.includes(move.ply) && !!move.attempt === view.attempt;
   const thought = asked ? record.thoughts?.[move.ply] : undefined;
   const asking = asked && !thought && !later.includes(move.ply) && !coach.touring;
-  const reply = thought && replyTo(review.fens[move!.ply]!, shown!.uci, thought);
+  const reply = thought && replyTo(review.fens[move!.ply]!, shown!.uci, thought, own[move!.ply]?.about);
   // With an answer: what it was worth and the reason; the better move comes with its button. Never more than two sentences.
-  const why = asking ? tr('ui.think.q') : !reply ? told.lines.join(' ')
+  const why = asking ? (note?.ply === move!.ply ? note.text : tr('ui.think.q')) : !reply ? told.lines.join(' ')
     : better && told.lines[1] ? told.lines[1] : [tr('ui.think.re.' + reply.id, words(reply.vars, lang)), told.lines[0]].join(' ');
   const number = move && `${review.fens[move.ply]!.split(' ')[5]}${move.color === 'w' ? '.' : '…'}`;
   const slip = !!shown?.mark && ['inaccuracy', 'mistake', 'blunder'].includes(shown.mark);
@@ -141,7 +147,16 @@ export function Review() {
   const next = stepFrom(view, 1, last).at;
   // A key mistake the coach took back is part of the walk: the first try, then the move played.
   const nextTry = !view.attempt && next > view.at && asks.includes(next - 1) && !!review.moves[next - 1]!.attempt;
-  const answer = (x: typeof THOUGHTS[number]) => { coach.stop(); update(() => { (record.thoughts ??= {})[move!.ply] = x; }); };
+  const answer = (x: Thought) => { coach.stop(); setNote(null); update(() => { (record.thoughts ??= {})[move!.ply] = x; }); };
+  const inWords = (text: string) => {
+    const ply = move!.ply, h = hearThought(text);
+    coach.stop();
+    if (h?.kind !== 'thought') return setNote({ ply, text: tr(h ? 'answers.distress' : 'ui.think.unheard') });
+    setOwn({ ...own, [ply]: { text, about: h.about } });
+    answer(h.thought);
+  };
+  /** The coach took the words the wrong way: the question stands again. */
+  const unsay = () => { const ply = move!.ply; coach.stop(); setOwn(Object.fromEntries(Object.entries(own).filter(([k]) => Number(k) !== ply))); update(() => { delete record.thoughts![ply]; }); };
   const end = view.at === last && !view.attempt;
   const step = (id: keyof typeof STEPS, to: number, off: boolean) => (
     // aria-disabled, not disabled: the button keeps keyboard focus at either end.
@@ -175,7 +190,8 @@ export function Review() {
               <span>{number} {tried ? tr('review.first', { san: tried.san }) : move.san}</span>
               {name && <span className="mk-name">{name}</span>}
             </strong>
-            {thought && <p>{tr('ui.think.you', { a: tr('ui.think.opts.' + thought) })}</p>}
+            {thought && <p>{tr('ui.think.you', { a: own[move.ply]?.text ?? tr('ui.think.opts.' + thought) })}</p>}
+            {thought && own[move.ply] && !showBest && <p>{tr('ui.think.meant', { a: tr('ui.think.opts.' + thought) })} <button className="link" onClick={unsay}>{tr('ui.think.wrong')}</button></p>}
             {showBest && <p>{tr('review.better', { san: showBest.san })}</p>}
           </>}
         </CoachPanel>
@@ -185,10 +201,7 @@ export function Review() {
             badge={!line && !showBest && shown && mark ? { sq: shown.uci.slice(2, 4), mark, text: SYMBOLS[mark] } : undefined} />
         </div>
         {/* Right below the board, so that every answer is on a phone's screen with it. */}
-        {hide && <div className="think" role="group" aria-label={tr('ui.think.q')}>
-          {THOUGHTS.map(x => <button key={x} onClick={() => answer(x)}>{tr('ui.think.opts.' + x)}</button>)}
-          <button className="link" onClick={() => { coach.stop(); setLater([...later, move!.ply]); }}>{tr('ui.think.skip')}</button>
-        </div>}
+        {hide && <Think key={move!.ply} onPick={answer} onWords={inWords} onListen={coach.stop} onSkip={() => { coach.stop(); setLater([...later, move!.ply]); }} />}
         <div className="steps" role="group" aria-label={tr('review.controls')}>
           {step('start', 0, view.at === 0)}
           {step('prev', stepFrom(view, -1, last).at, view.at === 0)}

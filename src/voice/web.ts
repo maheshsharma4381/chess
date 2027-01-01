@@ -62,6 +62,17 @@ function recCtor(): (new () => Rec) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+/** The phrases heard, as one text. Chrome on Android may send a phrase again with more words each time, instead of only the new ones. */
+export function joinHeard(parts: string[]): string {
+  let all = '';
+  for (const p of parts) {
+    const next = p.replace(/\s+/g, ' ').trim();
+    if (!next) continue;
+    all = !all || (next + ' ').toLowerCase().startsWith(all.toLowerCase() + ' ') ? next : all + ' ' + next;
+  }
+  return all;
+}
+
 export function webListener(): Listener {
   const Ctor = recCtor();
   if (!Ctor) return noListener;
@@ -73,21 +84,17 @@ export function webListener(): Listener {
         const r = new Ctor();
         cur = r;
         r.lang = LOCALE[o.lang] || o.lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
-        let heard = '', interim = '', refused = false, quiet: ReturnType<typeof setTimeout> | undefined;
+        let heard = '', refused = false, quiet: ReturnType<typeof setTimeout> | undefined;
         const end = () => { clearTimeout(quiet); clearTimeout(total); try { r.stop(); } catch { /* already stopped */ } };
         const later = () => { clearTimeout(quiet); quiet = setTimeout(end, SILENCE_MS); };
         const total = setTimeout(end, MAX_LISTEN_MS);
         r.onresult = e => {
-          interim = '';
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const x = e.results[i]!;
-            if (x.isFinal) heard += ' ' + x[0].transcript; else interim += ' ' + x[0].transcript;
-          }
+          heard = joinHeard(Array.from(e.results, x => x[0].transcript));
           later();
         };
         r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') refused = true; end(); };
         r.onend = () => { clearTimeout(quiet); clearTimeout(total); if (cur === r) cur = null;
-          if (refused) no(new Error('microphone not allowed')); else ok((heard + ' ' + interim).replace(/\s+/g, ' ').trim());
+          if (refused) no(new Error('microphone not allowed')); else ok(heard);
         };
         quiet = setTimeout(end, SILENCE_MS + 3500);
         try { r.start(); } catch { ok(''); }

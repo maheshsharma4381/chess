@@ -1,6 +1,7 @@
 // Today's class on Home (spec 2026-12-27 coaching room): one idea, its steps in order, one main button.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, state, onboard, watchErrors } from './helpers.ts';
+import { starLevel, starNext } from '../src/core/fun/stars.ts';
+import { fakeVoice, move, noOverflow, piece, state, onboard, watchErrors } from './helpers.ts';
 
 /**
  * A puzzle file whose every puzzle is the same one-move answer: White plays Ra1-a2 and leaves the back rank, and Black
@@ -64,7 +65,7 @@ test('a full class moves step by step', async ({ page }) => {
   const errs = watchErrors(page);
   await page.route('**/puzzles/fork.json', r => r.fulfill({ json: FORKS }));
   await start(page);
-  await seedClass(page, { id: 'fork', d: 0, done: ['learn'] });
+  await seedClass(page, { id: 'fork', d: 0, done: ['learn'] }, { start: 2 });
   expect(await page.locator('.cls-steps li').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.kind))).toEqual(['learn', 'ask', 'practice', 'game', 'wrap']);
   await expect(page.locator('.idea')).toContainText('1 / 5');
 
@@ -117,7 +118,7 @@ test('a full class moves step by step', async ({ page }) => {
 test('class steps pass on when puzzles cannot load', async ({ page }) => {
   await page.route('**/puzzles/*.json', r => r.abort());
   await start(page);
-  await seedClass(page, { id: 'fork', d: 0, done: ['learn'] });
+  await seedClass(page, { id: 'fork', d: 0, done: ['learn'] }, { start: 2 });
   await expect(mainButton(page)).toHaveText('आगे: आप चाल बताइए');
   await mainButton(page).click();
   await expect(page.locator('[role=status].note')).toContainText('पहेलियाँ अभी नहीं खुलीं');
@@ -137,4 +138,31 @@ test('open homework still shows the next day, beside the new class', async ({ pa
   await expect(page.locator('.idea h2')).not.toHaveText('फोर्क');
   await expect(page.locator('.hw')).toContainText('गृहकार्य: फोर्क की 3 पहेलियाँ');
   await expect(page.locator('.hw').getByRole('button')).toBeVisible();
+});
+
+test('a beginner goes from the rook to a small game with it, and on to the bishop the same day', async ({ page }) => {
+  const errs = watchErrors(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page);
+  await seedClass(page, { id: 'rook', d: 99999, done: ['learn'] }, { done: { rook: 3 } });
+  await expect(page.locator('.home-coach')).toContainText('रूक का सबक हो गया। अब: तारे बटोरो।');
+  await mainButton(page).click();
+  const L = starLevel('r', 1);
+  for (let at = L.from, left = [...L.stars]; left.length;) {
+    const to = starNext('r', at, left, L.rocks)!;
+    await move(page, at, to);
+    at = to; left = left.filter(x => x !== to);
+  }
+  await page.getByRole('button', { name: 'आगे: सार और गृहकार्य', exact: true }).click({ timeout: 20_000 });
+  await expect(page.locator('#main')).toContainText('रूक सीधी लाइनों में चलता है');
+  await expect(page.locator('#main')).not.toContainText('इस खेल में कोई बड़ी गलती नहीं');
+  await page.getByRole('button', { name: 'क्लास पूरी करें', exact: true }).click();
+  await expect(page.locator('.class-done')).toBeVisible();
+  await expect(page.locator('#main')).not.toContainText('और खेलें');
+  await noOverflow(page);
+  await page.screenshot({ path: 'test-results/beginner-done.png', fullPage: true });
+  await page.getByRole('button', { name: 'अगला सबक: बिशप', exact: true }).click();
+  await expect(page.locator('#lessonbar h2')).toHaveText('बिशप · सबक');
+  expect((await state(page)).cls).toMatchObject({ id: 'bishop', done: [] });
+  expect(errs).toEqual([]);
 });

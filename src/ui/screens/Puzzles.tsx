@@ -1,4 +1,4 @@
-import { THEMES } from '../../content/puzzles.ts';
+import { BASE_THEMES, DEEP_THEMES, type Theme } from '../../content/puzzles.ts';
 import { useApp } from '../ctx.tsx';
 import { useOpenPuzzle } from '../useOpenPuzzle.ts';
 import { useOpenRush } from '../useOpenRush.ts';
@@ -8,6 +8,11 @@ export function Puzzles() {
   const { s, tr } = useApp();
   const { open, busy, missing } = useOpenPuzzle();
   const rush = useOpenRush();
+  const list = (themes: readonly Theme[]) => (
+    <ul className="list">
+      {themes.map(th => <li key={th}><button onClick={() => void open(th)} aria-busy={busy === th} disabled={!!busy}>{tr('ui.pzThemes.' + th)}</button></li>)}
+    </ul>
+  );
   return (
     <Page here="puzzles">
       <h1>{tr('ui.pz')}</h1>
@@ -22,11 +27,10 @@ export function Puzzles() {
       <p>{tr('ui.pzN')}</p>
       <p className="tag">{tr('ui.pzRating', { n: s.puzzles.rating })} · {tr('ui.pzSolved', { n: s.puzzles.solved })}</p>
       {missing && <p role="alert">{tr('ui.pzOffline')}</p>}
-      <ul className="list">
-        {THEMES.map(th => (
-          <li key={th}><button onClick={() => void open(th)} aria-busy={busy === th} disabled={!!busy}>{tr('ui.pzThemes.' + th)}</button></li>
-        ))}
-      </ul>
+      {list(BASE_THEMES)}
+      <h2>{tr('ui.pzDeep')}</h2>
+      <p>{tr('ui.pzDeepN')}</p>
+      {list(DEEP_THEMES)}
     </Page>
   );
 }

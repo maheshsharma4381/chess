@@ -3,7 +3,11 @@
 import type { PuzzleStats } from '../core/types.ts';
 import type { Puzzle } from '../play/session.ts';
 
-export const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'hangingPiece', 'backRankMate', 'discoveredAttack', 'pawnEndgame', 'rookEndgame'] as const;
+/** The themes of the first stages; Puzzle Rush draws from these. */
+export const BASE_THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'hangingPiece', 'backRankMate', 'discoveredAttack', 'pawnEndgame', 'rookEndgame'] as const;
+/** Harder ideas, for the later stages and strong players. */
+export const DEEP_THEMES = ['mateIn3', 'deflection', 'attraction', 'quietMove', 'intermezzo', 'clearance', 'interference', 'trappedPiece', 'xRayAttack', 'doubleCheck', 'defensiveMove', 'underPromotion', 'zugzwang', 'bishopEndgame', 'knightEndgame', 'queenEndgame'] as const;
+export const THEMES = [...BASE_THEMES, ...DEEP_THEMES] as const;
 export type Theme = (typeof THEMES)[number];
 type Row = [id: string, fen: string, moves: string, rating: number];
 

@@ -1680,3 +1680,22 @@ describe('the coach test (spec 2026-12-30 coach ladder, step 2)', () => {
     expect([state.game, state.ladder]).toEqual([null, undefined]);
   });
 });
+
+test('a first game that finds the level keeps its costliest move, and the coach says at the start that it stays quiet', async () => {
+  const L = (cp: number, ...pv: string[]): Line => ({ cp, pv });
+  const before = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w', after = 'r1bqkbnr/pppp1ppp/2n5/4Q3/4P3/8/PPPP1PPP/RNB1KBNR b';
+  const play = async (check: boolean) => {
+    const state: AppState = { ...fresh(), ready: true, greeted: true, lang: 'en', noHelp: true, ...(check && { check: { games: [] } }) };
+    const { s, said } = setup(state, fakeEngine({ [before]: [L(40, 'g1f3', 'g8f6')], [after]: [L(850, 'c6e5')] }));
+    await s.begin({ mode: 'free' }); await flush();
+    const first = said.join(' ');
+    await s.begin({ mode: 'free', resume: { pgn: '1. e4 e5 2. Qh5 Nc6', side: 'w', noHelp: true } }); await flush();
+    await s.play('h5', 'e5'); await flush();
+    return { first, worst: state.game?.worst };
+  };
+  const found = await play(true), other = await play(false);
+  expect(found.first).toContain('I stay quiet in this game');
+  expect(found.worst).toMatchObject({ played: ['h5', 'e5'], best: ['g1', 'f3'], move: 3, fact: { id: 'hangs' } });
+  expect(other.first).not.toContain('quiet');
+  expect(other.worst).toBeUndefined();
+});

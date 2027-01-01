@@ -12,7 +12,10 @@ describe('built puzzle files', () => {
   for (const theme of THEMES) {
     test(theme, async () => {
       const rows = JSON.parse(readFileSync(`public/puzzles/${theme}.json`, 'utf8')) as [string, string, string, number][];
-      expect(rows.length).toBe(400);
+      // Enough for every strength: each theme reaches the strongest players.
+      expect(rows.length).toBeGreaterThan(300);
+      expect(new Set(rows.map(r => r[0])).size).toBe(rows.length);
+      expect(rows.at(-1)![3]).toBeGreaterThan(2300);
       for (const [id, fen, moves, rating] of rows.filter((_, i) => i % 80 === 0)) {
         const results: Result[] = [];
         const deps: Deps = {

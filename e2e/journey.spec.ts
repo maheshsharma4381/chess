@@ -1,6 +1,6 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow, resumeGame } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
@@ -91,16 +91,16 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await expect.poll(async () => (await said(page)).some(t => /^(सही|बहुत अच्छे)/.test(t)), { timeout: 20_000 }).toBe(true);
   await expect(page.locator('h1')).toContainText(/सुधार/, { timeout: 15_000 });
   expect((await state(page)).slips[0].box).toBe(1);
-  await tab(page, 'आज').click();
-  await page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ }).click();
+  await resumeGame(page);
   await piece(page, 'e4', 'wp');
 
-  // Home is always there, one tap
-  await page.locator('#tools').getByRole('button', { name: 'वापस: आज', exact: true }).click();
-  await expect(page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ })).toBeVisible();
+  // The way back is always there, one tap; a beginner's class has a small game, never this one
+  await page.locator('#tools').getByRole('button', { name: 'वापस: खेलें', exact: true }).click();
+  await tab(page, 'आज').click();
+  await expect(page.locator('.cls-steps')).not.toContainText('अपना खेल जारी रखें');
 
   // Spoken question through the fake microphone
-  await page.locator('.cls-steps').getByRole('button', { name: /अपना खेल जारी रखें/ }).click();
+  await resumeGame(page);
   await piece(page, 'e4', 'wp');
   await page.waitForTimeout(800);
   await page.evaluate(() => { (window as unknown as { nextHeard: string }).nextHeard = 'मेरे लिए खतरा क्या है'; });
@@ -108,7 +108,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await page.keyboard.press('Space');
   await expect.poll(async () => (await said(page)).length, { timeout: 20_000 }).toBeGreaterThan(n);
   await page.keyboard.press('Escape');
-  await onTab(page, 'आज');
+  await onTab(page, 'खेलें');
 
   // Profile (the weekly report) and settings
   await tab(page, 'मैं').click();

@@ -111,6 +111,12 @@ export async function rename(page: Page, name: string) {
 /** On the Play tab: start a new coach game, whether or not a saved one is waiting. */
 export const freshGame = (page: Page) => page.getByRole('button', { name: /^(गेम शुरू करें|नया गेम)$/ }).click();
 
+/** Go on with the saved coach game, from the Play tab. */
+export async function resumeGame(page: Page) {
+  await tab(page, 'खेलें').click();
+  await page.getByRole('button', { name: 'गेम जारी रखें', exact: true }).click();
+}
+
 /** On the Play tab: open the friend panel and start a game on one phone. */
 export async function friendGame(page: Page) {
   await page.getByRole('button', { name: /^दोस्त के साथ/ }).click();

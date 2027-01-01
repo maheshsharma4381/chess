@@ -92,13 +92,13 @@ test.describe('reduced motion', () => {
   });
 });
 
-test('my cards: 56 places, all locked at first, each saying how to earn it', async ({ page }) => {
+test('my cards: 80 places, all locked at first, each saying how to earn it', async ({ page }) => {
   const errs = watchErrors(page);
   await toGames(page);
-  await page.getByRole('button', { name: 'मेरे पत्ते · 0 / 56' }).click();
+  await page.getByRole('button', { name: 'मेरे पत्ते · 0 / 80' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^मेरे पत्ते/ })).toBeVisible();
-  await expect(page.locator('ul.cards > li')).toHaveCount(56);
-  await expect(page.locator('ul.cards > li .locked')).toHaveCount(56);
+  await expect(page.locator('ul.cards > li')).toHaveCount(80);
+  await expect(page.locator('ul.cards > li .locked')).toHaveCount(80);
   await expect(page.getByLabel('बंद, सबक़ पूरा कीजिए: रूक', { exact: true })).toBeVisible();
   await expect(page.getByLabel('बंद, खेलिए: तारे बटोरो', { exact: true })).toBeVisible();
   await expect(page.getByLabel('बंद, बॉस जीतिए: एंडगेम', { exact: true })).toBeVisible();
@@ -118,8 +118,8 @@ test('the rook lesson earns the rook card; it opens big, and Escape closes only 
   await page.keyboard.press('Escape');
   await tab(page, 'सीखें').click();
   await page.getByRole('button', { name: /^खेल का मैदान/ }).click();
-  await page.getByRole('button', { name: 'मेरे पत्ते · 1 / 56' }).click();
-  await expect(page.locator('ul.cards > li .locked')).toHaveCount(55);
+  await page.getByRole('button', { name: 'मेरे पत्ते · 1 / 80' }).click();
+  await expect(page.locator('ul.cards > li .locked')).toHaveCount(79);
   await noOverflow(page);
   const card = page.getByRole('button', { name: /^रूक/ });
   await card.click();

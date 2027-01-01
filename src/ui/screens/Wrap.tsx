@@ -27,14 +27,17 @@ export function Wrap() {
   return (
     <Page here="wrap">
       <h1>{tr('ui.cls.step.wrap')}</h1>
-      <section className="wrap-moment" aria-labelledby="moment-h">
+      {view.small ? <section className="wrap-moment" aria-labelledby="learnt-h">
+        <h2 id="learnt-h">{tr('ui.day.learnt')}</h2>
+        <p>{tr('ideas.' + c.id)}</p>
+      </section> : <section className="wrap-moment" aria-labelledby="moment-h">
         <h2 id="moment-h">{tr('ui.cls.moment')}</h2>
         {m ? <>
           <MiniBoard fen={m.fen} side={turn} arrows={[[m.played[0], m.played[1], 'var(--coral)'], [m.best[0], m.best[1], 'var(--teal)']]}
             label={tr('ui.cls.you', { played: san(m.fen, m.played), best: san(m.fen, m.best) })} />
           <p>{tr('ui.cls.you', { played: san(m.fen, m.played), best: san(m.fen, m.best) })}</p>
         </> : <p>{tr('ui.cls.none')}</p>}
-      </section>
+      </section>}
       <p className="hw-line">{homeworkText(homeworkFor(c.id), tr, lang)}</p>
       <div className="row">
         <button className="main" onClick={finish}>{tr('ui.cls.finish')}</button>

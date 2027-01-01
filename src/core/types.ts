@@ -52,7 +52,7 @@ export interface Attempt { ply: number; uci: string; san: string; after?: Line[]
 
 /** A game in progress. `start` is the FEN it began from, when not the normal position. */
 export interface SavedGame { pgn: string; side: Color; fen?: string; rated?: boolean; helps?: number; noHelp?: boolean; minLevel?: number; attempts?: Attempt[]; start?: string;
-  /** Ladder games only: the coach (0 = the first), and the learner's costliest move so far. */
+  /** Ladder games: the coach (0 = the first), and the learner's costliest move so far; the first games keep that move too. */
   ladder?: number; worst?: Worst }
 
 /** The learner's costliest move of a ladder game. `fact` is the computed reason, when one was found. */
@@ -83,7 +83,7 @@ export type TrialKind = 'fide' | 'chesscom' | 'lichess';
 export interface TrialGame { n: number; side: Color; r: 'w' | 'l' | 'd'; moves: number }
 
 /** The learner's reason for a move that went wrong. */
-export type Thought = 'attack' | 'defend' | 'place' | 'missed' | 'hurry';
+export type Thought = 'attack' | 'defend' | 'place' | 'missed' | 'hurry' | 'trade' | 'king' | 'unsure';
 
 /** A finished game, kept for review. */
 export interface GameRecord {

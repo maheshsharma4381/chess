@@ -9,10 +9,12 @@ import { LESSONS, LESSON_THEME, lesson as lessonOf } from './lessons.ts';
 import { due, order } from './srs.ts';
 import { begun, picks } from './picks.ts';
 import { uciMove } from './judge.ts';
-import { giveGift } from './gift.ts';
+import { giveGift, smallGame } from './gift.ts';
 
 export const ORDER: StepKind[] = ['warm', 'learn', 'ask', 'practice', 'game', 'wrap'];
 export const STEP_MIN: Record<StepKind, number> = { warm: 3, learn: 4, ask: 5, practice: 5, game: 8, wrap: 2 };
+/** Minutes for a beginner's small game in place of a whole one. */
+const SMALL_MIN = 3;
 /** Most "you tell me" positions in a class. */
 export const ASK_N = 4;
 export const PRACTICE_N = 6;
@@ -33,6 +35,8 @@ export interface ClassView {
   finished: boolean;
   /** A coach game is saved: the game step resumes it. */
   resume: boolean;
+  /** A beginner's game step: a small game instead of a whole one (core/gift.ts), or null. */
+  small: string | null;
 }
 
 const isLine = (l: Lesson) => l.goal === 'line' && !!l.line?.length;
@@ -63,9 +67,15 @@ export function classFor(s: AppState, d: number): ClassView {
   const has: Record<StepKind, boolean> = {
     warm: !!c.warm, learn: true, ask: theme !== null || (line && linePositions(L).length >= 2), practice: theme !== null, game: true, wrap: true
   };
-  const cls = c;
-  const steps = ORDER.filter(k => has[k]).map(kind => ({ kind, done: cls.done.includes(kind), minutes: STEP_MIN[kind] }));
-  return { id: c.id, theme, line, steps, now: steps.find(x => !x.done)?.kind ?? null, finished: c.end !== undefined, resume: !!s.game };
+  const cls = c, small = smallGame(s, c.id);
+  const steps = ORDER.filter(k => has[k]).map(kind => ({ kind, done: cls.done.includes(kind), minutes: kind === 'game' && small ? SMALL_MIN : STEP_MIN[kind] }));
+  return { id: c.id, theme, line, steps, now: steps.find(x => !x.done)?.kind ?? null, finished: c.end !== undefined, resume: !!s.game && !small, small };
+}
+
+/** A beginner goes on at their own pace: the next class starts now, not tomorrow. Returns its lesson. */
+export function nextClass(s: AppState, d: number): string {
+  delete s.cls;
+  return classFor(s, d).id;
 }
 
 /** The next class's lesson as things stand now, or null when no other lesson is left to pick. A game played before then can change it. */
@@ -101,6 +111,7 @@ export function markFromResult(s: AppState, r: Result, d: number): void {
       markStep(s, 'practice', d);
     }
     else if (r.cls === 'ask' && r.kind === 'set' && r.step === 'ask') markStep(s, 'ask', d, { ask: r.right });
+    else if (r.cls === 'game' && r.kind === 'mini') markStep(s, 'game', d, { gameId: undefined });
     else if (r.cls === 'game' && r.kind === 'game' && !r.id) markStep(s, 'game', d, { moment: r.slips[0] as ClassState['moment'], gameId: r.gameId });
     return;
   }

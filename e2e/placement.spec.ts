@@ -98,12 +98,12 @@ test('choosing a level says where we are, the goal and how; the path opens at th
   await page.locator('nav.tabs button').nth(0).click();
   await page.getByRole('button', { name: /सारे सबक देखें/ }).click();
   await expect(page.locator('#main h1')).toBeFocused();
-  // The coach's three picks, then all forty
+  // The coach's three picks, then all of them
   await expect(page.locator('.picks .lessons li')).toHaveCount(3);
-  await expect(page.locator('.path .lessons li')).toHaveCount(48);
+  await expect(page.locator('.path .lessons li')).toHaveCount(72);
   await expect(page.locator('.lessons .here')).toHaveCount(1);
-  // Seven stages: only the learner's own is open, the ones below it are marked as known
-  await expect(page.locator('.lvl')).toHaveCount(7);
+  // Ten stages: only the learner's own is open, the ones below it are marked as known
+  await expect(page.locator('.lvl')).toHaveCount(10);
   await expect(page.locator('.lvl[open]')).toHaveCount(1);
   await expect(page.locator('.lvl[open] summary')).toContainText('मज़बूत खेल');
   await expect(page.locator('.lvl[open] .lessons button').first()).toHaveClass('here');
