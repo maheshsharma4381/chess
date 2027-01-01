@@ -1,6 +1,6 @@
 // The learner's journey from first open to a finished game, ported from prototype/e2e.mjs.
 import { test, expect } from '@playwright/test';
-import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow, resumeGame } from './helpers.ts';
+import { fakeVoice, lastSaid, move, piece, said, state, noOverflow, watchErrors, tab, onTab, onboard, freshGame, friendGame, openRow, resumeGame, toStage } from './helpers.ts';
 
 test('welcome, lessons, free game, mistakes, profile and settings', async ({ page }) => {
   const errs = watchErrors(page);
@@ -8,9 +8,9 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   await page.goto('/');
 
   // Welcome: the coach, the language switch, then the level
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.locator('h1')).toHaveText('I am your chess coach');
+  await expect(page.locator('h1')).toHaveText('I am Coach Mahesh, your chess coach');
   await page.getByRole('button', { name: 'हिंदी' }).click();
   await noOverflow(page);
   await onboard(page);
@@ -18,7 +18,11 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Board screen: the board, the coach under it and its buttons; the rook lesson
   await piece(page, 'a1', 'wr');
   await expect(page.locator('#tools')).toBeVisible();
-  await expect(page.locator('nav.tabs')).toHaveCount(0);
+  // On a computer the tabs stay, as a rail beside the board; on a phone the board has the whole screen
+  await expect(page.locator('nav.tabs')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('nav.tabs')).toBeHidden();
+  await page.setViewportSize({ width: 1100, height: 760 });
   await expect.poll(async () => (await said(page)).join(' ')).toContain('ये रूक है');
   for (const [a, b] of [['a1', 'a7'], ['a7', 'd7'], ['d7', 'd3'], ['d3', 'h3'], ['h3', 'h7']] as const) await move(page, a, b);
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 10_000 });
@@ -29,11 +33,11 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Italian game, then the same from memory
   await tab(page, 'सीखें').click();
-  // The heading comes first and gets focus, so a screen reader starts above the Openings and Games tiles
+  // The heading comes first and gets focus, so a screen reader starts above the stage and the Games tile
   await expect(page.locator('#main h1')).toBeFocused();
-  expect(await page.locator('#main h1, #main .tile').evaluateAll(els => els.map(e => e.tagName))).toEqual(['H1', 'BUTTON', 'BUTTON']);
+  expect(await page.locator('#main h1, #main .tile').evaluateAll(els => els.map(e => e.tagName))).toEqual(['H1', 'BUTTON']);
   // A later stage is closed, not locked
-  await page.locator('.lvl summary', { hasText: 'पहली तरकीबें' }).click();
+  await toStage(page, 3);
   await page.getByRole('button', { name: /इटैलियन गेम/ }).click();
   const italian = async () => {
     for (const [a, b, sq, p] of [['e2', 'e4', 'e5', 'bp'], ['g1', 'f3', 'c6', 'bn'], ['f1', 'c4', 'c5', 'bb'], ['c2', 'c3', 'f6', 'bn'], ['d2', 'd3', 'd6', 'bp']] as const) {
@@ -54,7 +58,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Back rank mate lesson
   await tab(page, 'सीखें').click();
-  await page.locator('.lvl summary', { hasText: 'पहली तरकीबें' }).click();
+  await toStage(page, 3);
   await page.getByRole('button', { name: /आखिरी लाइन की मात/ }).click();
   await move(page, 'd1', 'd8');
   await expect(page.locator('h1')).toContainText('सीख लिया', { timeout: 15_000 });
@@ -112,7 +116,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
 
   // Profile (the weekly report) and settings
   await tab(page, 'मैं').click();
-  await openRow(page, 'मम्मी');
+  await openRow(page, 'मेरी रिपोर्ट');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await noOverflow(page);
   await page.getByRole('button', { name: 'सेटिंग' }).click();
@@ -142,7 +146,7 @@ test('welcome, lessons, free game, mistakes, profile and settings', async ({ pag
   // Erase progress goes back to welcome
   await page.getByRole('button', { name: 'प्रगति मिटाओ' }).click();
   await page.getByRole('button', { name: 'हाँ, मिटा दो' }).click();
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await noOverflow(page);
 
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);

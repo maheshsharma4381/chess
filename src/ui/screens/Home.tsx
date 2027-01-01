@@ -1,12 +1,10 @@
-// Home is today's class (specs 2026-12-27 coaching room, 2027-01-01 levels): what the coach plans today, the class with one
-// main button and its steps, then the learner's place on the path.
-import { useMemo } from 'react';
+// Home is one thing: today's class, with one main button (specs 2026-12-27 coaching room, 2027-01-01 simple tabs). The steps
+// are folded away, homework waits below, and the path itself is on Learn.
+import { useMemo, useState } from 'react';
 import type { StepKind } from '../../core/types.ts';
-import { LESSONS, LESSON_IDS, lesson } from '../../core/lessons.ts';
+import { LESSONS, lesson } from '../../core/lessons.ts';
 import { levelOf } from '../../core/levels.ts';
 import { ASK_N, PRACTICE_N, linePositions, nextClass, tomorrow } from '../../core/klass.ts';
-import { weekOf } from '../../core/gift.ts';
-import { raw } from '../../content/i18n/index.ts';
 import { due, streak, today } from '../../core/srs.ts';
 import { coachLine, lastWeakness } from '../../core/plan.ts';
 import { checking } from '../../core/check.ts';
@@ -15,11 +13,9 @@ import { Check } from './Check.tsx';
 import { homeworkText, useClass } from '../useClass.ts';
 import { CoachFace } from '../CoachFace.tsx';
 import { Page } from '../bits.tsx';
-import { RouteLines } from '../RouteLines.tsx';
 import { examDue } from '../../core/exam.ts';
 import { ExamCard } from '../ExamCard.tsx';
-import { LevelTrack } from '../LevelTrack.tsx';
-import { Envelope, Sealed, giftText } from '../Envelope.tsx';
+import { Envelope, giftText } from '../Envelope.tsx';
 import { HomeworkCards } from '../account/HomeworkCards.tsx';
 
 /** Until the coach knows the learner's level, Home is about finding it. */
@@ -29,7 +25,8 @@ export function Home() {
 }
 
 function Today() {
-  const { s, lang, tr, me, start, go, update } = useApp();
+  const { s, lang, tr, me, start, update } = useApp();
+  const [wide] = useState(() => matchMedia('(min-width: 1000px)').matches);
   const { view, run, homework, busy, note, stepName: name } = useClass();
   const d = today(), k = streak(s);
   // Building the last game's review is not free: do it again only when that game or its analysis changes.
@@ -56,8 +53,6 @@ function Today() {
     : L.key === 'done' ? tr(view.small ? 'ui.coachLine.doneSmall' : 'ui.coachLine.done')
     : L.key === 'next' ? tr('ui.coachLine.next', { title, step: name(L.now) })
     : tr('ui.coachLine.ready', { title, n: levelOf(view.id), stage: tr(`ui.path6.${levelOf(view.id)}.t`) });
-  const learnt = LESSON_IDS.filter(id => s.done[id]).length;
-  const day = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long' }).format(new Date());
   const hwOpen = s.hw && (s.hw.kind === 'puzzles' ? s.hw.left > 0 : !s.hw.done);
 
   const hwCard = s.hw && <section className="hw">
@@ -66,28 +61,34 @@ function Today() {
   </section>;
 
   const exam = examDue(s);
-  const nextId = tomorrow(s, view, d), wd = raw<string[]>(lang, 'ui.wd');
+  const nextId = tomorrow(s, view, d);
   const onward = () => { let id = ''; update(x => { id = nextClass(x, d); }); start({ mode: 'learn', id, cls: 'learn' }); };
   const clue = nextId && <section className="clue" aria-labelledby="clue-h">
     <h2 id="clue-h">{tr('ui.day.clue')}</h2>
     <p>{tr('clues.' + nextId)}</p>
-    <small>{tr('ui.day.may')}</small>
   </section>;
 
-  const mine = <section className="mine" aria-labelledby="mine-h">
-    <h2 id="mine-h">{tr('ui.path6.mine')}</h2>
-    <LevelTrack state={s} />
-    <RouteLines state={s} />
-    <button className="all-lessons" onClick={() => go('learn')}>
-      {tr('ui.cls.pathN', { done: learnt, total: LESSON_IDS.length })}<span aria-hidden="true">→</span>
-    </button>
-  </section>;
+  const steps = <details className="inside" open={wide}>
+    <summary>{tr('ui.simple.inside')}</summary>
+    <ol className="cls-steps" aria-label={tr('ui.cls.steps')}>
+      {view.steps.map((x, i) => {
+        const st = x.done ? 'done' : x.kind === view.now ? 'now' : 'later';
+        return (
+          <li key={x.kind} data-kind={x.kind} data-st={st}>
+            <button aria-current={st === 'now' ? 'step' : undefined} onClick={() => void run(x.kind)} aria-busy={busy === x.kind} disabled={!!busy}>
+              <span className="pmark" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
+              <span className="txt"><strong>{name(x.kind)}</strong><small>{x.done ? tr('ui.cls.stepDone') : sub(x.kind)}</small></span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  </details>;
 
   return (
     <Page here="home">
       <header className="home-top">
         <div>
-          <p className="day">{day}</p>
           <h1>{tr('ui.hello', { name: me.name })}</h1>
         </div>
         {k > 0 && <span className="streak">
@@ -99,66 +100,39 @@ function Today() {
         <CoachFace state="" label={tr('ui.coach.face')} />
         <p className="bubble">{said}</p>
       </div>
-      {/* The coach's homework comes before today's lesson (spec 2026-12-27 login and coach). */}
-      <HomeworkCards />
-      {/* Before the next stage, the test of the one just finished. */}
-      {exam && <ExamCard n={exam} />}
-      {/* The class is done: its envelope is the next thing to do, so it comes first. */}
-      {view.finished && <Envelope />}
-      <section className="idea" aria-labelledby="idea-h">
-        <p className="kicker">{tr('ui.cls.idea')}</p>
-        <h2 id="idea-h">{title}</h2>
-        {/* A lesson without its idea line leaves the line out (the key comes back unchanged). */}
-        {idea !== 'ideas.' + view.id && <p>{idea}</p>}
-        <p className="meta">
-          {!view.finished && <span>{tr('ui.cls.about', { m: left })}</span>}
-          <span>{tr('ui.cls.progress', { k: doneN, n: view.steps.length })}</span>
-        </p>
-        {!view.finished && <Sealed left={view.steps.length - doneN} />}
-      </section>
-      <p className="note" role="status">{note}</p>
-      {view.finished ? <>
+      {view.finished ? <div className="cols"><div>
+        {/* The class is done: its envelope is the next thing to do, so it comes first. */}
+        <Envelope />
         <section className="class-done">
           <span className="pmark" aria-hidden="true">✓</span>
           <div><h2>{tr('ui.cls.doneTitle')}</h2><p>{tr(view.small ? 'ui.cls.doneSmall' : 'ui.cls.doneSub', { title })}</p></div>
         </section>
         {/* Someone still learning the pieces goes on to the next one when they like; a whole game would be too early. */}
-        {view.small && nextId ? <button className="main wide" onClick={onward}>{tr('ui.cls.nextLesson', { title: LESSONS[nextId]!.text[lang].title })}</button> : clue}
-        {s.hw && hwCard}
-        {!view.small && <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>}
-      </> : <>
-        {/* The next step's button comes right under the idea, so it is on screen on a small phone however long the class is. */}
-        {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>
-          {view.now === 'game' && view.resume ? tr('ui.cls.resume') : doneN ? tr('ui.cls.next', { step: name(view.now) }) : tr('ui.cls.first')}
-        </button>}
-        <ol className="cls-steps" aria-label={tr('ui.cls.steps')}>
-          {view.steps.map((x, i) => {
-            const st = x.done ? 'done' : x.kind === view.now ? 'now' : 'later';
-            return (
-              <li key={x.kind} data-kind={x.kind} data-st={st}>
-                <button aria-current={st === 'now' ? 'step' : undefined} onClick={() => void run(x.kind)} aria-busy={busy === x.kind} disabled={!!busy}>
-                  <span className="pmark" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
-                  <span className="txt">
-                    <strong>{name(x.kind)}</strong>
-                    <small>{x.done ? tr('ui.cls.stepDone') : `${sub(x.kind)} · ${tr('ui.cls.about', { m: x.minutes })}`}</small>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-        {/* Homework from the last class stays until it is done, also beside the next day's class. */}
+        {view.small && nextId ? <button className="main wide" onClick={onward}>{tr('ui.cls.nextLesson', { title: LESSONS[nextId]!.text[lang].title })}</button>
+          : <button className="main wide" onClick={more}>{tr(s.game ? 'ui.cls.resume' : 'ui.cls.more')}</button>}
+      </div><aside>
+        {exam && <ExamCard n={exam} />}
+        <HomeworkCards />
+        {hwCard}
+        {!view.small && clue}
+      </aside></div> : <div className="cols"><div>
+        <section className="idea" aria-labelledby="idea-h">
+          <p className="kicker">{tr('ui.cls.idea')} · {tr('ui.cls.about', { m: left })}</p>
+          <h2 id="idea-h">{title}</h2>
+          {/* A lesson without its idea line leaves the line out (the key comes back unchanged). */}
+          {idea !== 'ideas.' + view.id && <p>{idea}</p>}
+          <div className="dots" role="img" aria-label={tr('ui.cls.progress', { k: doneN, n: view.steps.length })}>{view.steps.map(x => <i key={x.kind} data-on={x.done ? '' : undefined} />)}</div>
+          {view.now && <button className="main wide" onClick={() => void run(view.now!)} aria-busy={busy === view.now} disabled={!!busy}>
+            {view.now === 'game' && view.resume ? tr('ui.cls.resume') : doneN ? tr('ui.cls.next', { step: name(view.now) }) : tr('ui.cls.first')}
+          </button>}
+        </section>
+        <p className="note" role="status">{note}</p>
+        {/* What else waits: a stage's test, homework, an envelope from an earlier class. One quiet row each. */}
+        {exam && <ExamCard n={exam} />}
+        <HomeworkCards />
         {hwOpen && hwCard}
-        {/* One from an earlier class waits here until it is opened and played. */}
         <Envelope />
-        {clue}
-      </>}
-      {mine}
-      <ol className="wkdays" aria-label={tr('ui.day.week')}>
-        {weekOf(d).map(x => <li key={x} data-on={s.log[x] ? '' : undefined} aria-current={x === d ? 'date' : undefined}>
-          {wd[(x + 4) % 7]}<b aria-hidden="true">{s.log[x] ? '✓' : ''}</b>{s.log[x] && <span className="sr">{tr('ui.day.on')}</span>}
-        </li>)}
-      </ol>
+      </div><aside>{steps}</aside></div>}
     </Page>
   );
 }

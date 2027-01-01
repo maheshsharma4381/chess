@@ -33,7 +33,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   // Second child: its own welcome, in English, as an expert
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: /^No, I can play/ }).click();
@@ -90,7 +90,7 @@ test('two profiles on one phone: add, switch and delete', async ({ page }) => {
   await page.getByRole('button', { name: 'बदलो' }).click();
   await page.getByRole('button', { name: 'प्रोफ़ाइल मिटाओ' }).click();
   await page.getByRole('button', { name: 'हाँ, मिटा दो' }).click();
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   expect(errs.filter(e => !/favicon|puzzles\//.test(e))).toEqual([]);
 });
 
@@ -104,7 +104,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   const cancel = page.getByRole('button', { name: 'रहने दो' });
 
   // The first child's own welcome has no cancel: there is nowhere to go back to
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await expect(cancel).toHaveCount(0);
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
   await expect(cancel).toHaveCount(0);
@@ -137,7 +137,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await expect(cancel).toBeVisible();
   await page.getByRole('button', { name: 'शुरू करें', exact: true }).click();
   await noOverflow(page);
@@ -148,7 +148,7 @@ test('a profile added by mistake can be cancelled, by button or by Escape (Andro
   await tab(page, 'मैं').click();
   await openRow(page, /प्रोफ़ाइलें|Profiles on this phone/);
   await page.getByRole('button', { name: 'नई प्रोफ़ाइल' }).click();
-  await expect(page.locator('h1')).toHaveText('मैं आपका चेस कोच हूँ');
+  await expect(page.locator('h1')).toHaveText('मैं महेश सर, आपका चेस कोच');
   await page.keyboard.press('Escape');
   await home();
   await tab(page, 'मैं').click();

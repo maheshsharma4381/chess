@@ -25,3 +25,15 @@ test('every text pair in the coaching-room tokens is at least 4.5:1', () => {
 });
 test('the walnut ground is gone', () => { expect(css).not.toMatch(/#21140d/i); expect(css).toMatch(/color-scheme:\s*light/); });
 test('headings use Mukta, not Baloo 2', () => { expect(css).not.toMatch(/Baloo/); });
+test('the new look reads at 4.5:1 or more, dark and light, and the coach speaks on white', () => {
+  const look = readFileSync(new URL('./look.css', import.meta.url), 'utf8'), base = rootVars(css);
+  const block = (sel: string) => { const i = look.indexOf(sel); expect(i, sel).toBeGreaterThanOrEqual(0); return rootVars(':root {' + look.slice(look.indexOf('{', i) + 1, look.indexOf('}', i)) + '}'); };
+  const go = block(':root {'), pairs: [string, string][] = [['ink', 'paper'], ['ink', 'card'], ['soft', 'paper'], ['soft', 'card'], ['ink', 'tint'], ['soft', 'tint'], ['ink', 'room'], ['soft', 'room'],
+    ['teal-d', 'card'], ['teal-d', 'paper'], ['ink', 'amber-t'], ['amber', 'amber-t'], ['coral', 'coral-t'], ['coral', 'paper'], ['tick', 'ok'], ['go-ink', 'go']];
+  for (const look of [block(':root:not([data-look=light])'), block('[data-look=light]')]) {
+    const v: Record<string, string> = { ...base, ...go, ...look };
+    for (const [fg, bg] of pairs) expect(contrast(v[fg]!, v[bg]!), `${fg} ${v[fg]} on ${bg} ${v[bg]}`).toBeGreaterThanOrEqual(4.5);
+  }
+  const b = block('.bubble, .told');
+  for (const fg of ['ink', 'soft', 'teal', 'teal-d']) expect(contrast(b[fg]!, '#FFFFFF'), fg).toBeGreaterThanOrEqual(4.5);
+});

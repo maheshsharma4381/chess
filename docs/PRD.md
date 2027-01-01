@@ -151,7 +151,7 @@ Port text from `T` in `prototype/site/app.js`. All text lives in one language fi
 
 ### 6.1 First open
 Design: `docs/superpowers/specs/2026-12-27-coaching-room-design.md` section 7 (earlier: `2026-12-26-coach-led-flow-design.md`).
-1. **Welcome:** the coach's face, what it does, three promise rows that say only what the code does, and a हिंदी | English switch. Tapping "शुरू करें" makes the coach say it is a computer program (PRD 13); without a voice the same words are on the screen.
+1. **Welcome:** the coach's face, what it does, three promise rows that say only what the code does, and a हिंदी | English switch. Tapping "शुरू करें" makes the coach say it is a computer program (PRD 13); without a voice the same words are on the screen. The coach is **महेश सर** / **Coach Mahesh** (owner, 1 January 2027), and every page that introduces him says he is a computer program. A class's human teacher is still called "कोच".
 2. **Question:** "क्या आप शतरंज में बिल्कुल नए हैं?" (spec 2027-01-01 first games). Yes starts the first class. No offers three games with the coach, and as smaller choices "छोटा टेस्ट शुरू करें (लगभग 2 मिनट)" and "मुझे अपना स्तर पता है".
    - **The games:** no help, the coach one step stronger after a win and easier after a loss; Home shows them until the plan is taken. The results set the first stage, the mistakes found in the games the first lessons (`src/core/check.ts`). No rating is shown.
    - **The test:** six positions from `src/content/placement.json` (CC0 puzzles, one learner move each), no teaching, a "पता नहीं" button. The number right sets the first stage, the coach strength, how much the coach talks and the first puzzle rating. The first stage follows `src/core/levels.ts` (spec 2027-01-01 levels). The result says "आप यहाँ से शुरू करेंगे: {stage}", then "पहली क्लास शुरू करें". Back or Escape during the test returns to this step.
@@ -165,16 +165,14 @@ Accept: under 30 seconds with no typing on the "I know my level" path; the test 
 ### 6.2 Home
 Four tabs: आज (Today), सीखें, खेलें, मैं. Today is today's class (`src/core/klass.ts`, spec 2026-12-27 sections 3 and 5):
 - **The coach's one sentence:** the weakness from the last finished coach game whose review is complete, or the count of mistakes due, or that the class is done; otherwise the learner's stage and today's lesson. (`src/core/plan.ts`)
-- **Class card:** "आज की क्लास", the lesson's title, one line on the idea (`ideas.<id>`), minutes left, "k / n हो गए", and how many steps before the gift opens.
-- **One main button** right under the card: "क्लास शुरू करें", then "आगे: {step}" (or "अपना खेल जारी रखें" when a game is saved).
-- **The steps,** in a fixed order, each only when it has content: दोहराना (up to 3 due mistakes), सबक (the lesson), आप चाल बताइए (4 guided positions of the idea, or of the opening's line), अभ्यास (6 puzzles of the idea), कोच से खेल (a coach game, from a position of the idea when it has one; a saved game is resumed; until a beginner knows every piece, check and mate it is a small game with the piece just learnt: star hunt, pawn race or save the king, and the next lesson can start the same day), सार और गृहकार्य (the game's first slip and homework). Each row runs its step. Only sessions started from the class move it on. A class carries over to the next day until finished. Puzzles that cannot load skip their steps with a note.
+- **Class card, the only card:** "आज की क्लास" and the minutes left, the lesson's title, one line on the idea (`ideas.<id>`), a bar with one part per step, and the one main button inside it: "क्लास शुरू करें", then "आगे: {step}" (or "अपना खेल जारी रखें" when a game is saved).
+- **The steps,** folded under "क्लास में क्या होगा?" (open beside the card on a computer), in a fixed order, each only when it has content: दोहराना (up to 3 due mistakes), सबक (the lesson), आप चाल बताइए (4 guided positions of the idea, or of the opening's line), अभ्यास (6 puzzles of the idea), कोच से खेल (a coach game, from a position of the idea when it has one; a saved game is resumed; until a beginner knows every piece, check and mate it is a small game with the piece just learnt: star hunt, pawn race or save the king, and the next lesson can start the same day), सार और गृहकार्य (the game's first slip and homework). Each row runs its step. Only sessions started from the class move it on. A class carries over to the next day until finished. Puzzles that cannot load skip their steps with a note.
 - **The envelope (आज का लिफ़ाफ़ा):** opens when the class is finished and always holds something to play: the finish of a famous game (`src/content/famous.json`, 8), a puzzle a little above the learner's rating, or a game from खेल का मैदान. A beginner who has not met checkmate gets the game that fits the lesson. The order is fixed, never luck, never sold. An unopened one waits. (`src/core/gift.ts`, spec 2026-12-30 daily journey)
-- **Tomorrow's clue (कल का सुराग):** a riddle about the next class's lesson (`clues.<id>`), taken from the coach's picks, with the line that the coach may change it.
+- **Tomorrow's clue (कल का सुराग),** once the class is done: a riddle about the next class's lesson (`clues.<id>`), taken from the coach's picks, with the line that the coach may change it.
 - **Finished:** "आज की क्लास पूरी", the homework card (3 puzzles of the idea, or the lesson again) and "और खेलें".
-- **Your path (आपका रास्ता):** the ten stages as dots, and three lines: अभी (the stage and its lessons done), लक्ष्य (what this stage gives), कैसे (one class a day and the lessons left). Only computed facts, never a promised rating or date (`src/core/route.ts`). "सारे सबक देखें" opens the Learn tab.
 - **Stage test:** when every lesson of a stage is done, Home and Learn offer its test (`src/core/exam.ts`, spec 2027-01-01 good coach): six positions, one move each, no help, four right to pass. Otherwise the result names the lessons to go over, and another try brings new positions. It locks nothing.
-- **The week:** Monday to Sunday, a tick on each day something was played. A missed day is only empty: no warning, no lost reward.
-- **Learn:** the coach's three picks with their reasons (`src/core/picks.ts`, spec 2026-12-29 coach picks), then the ten stages from easy to hard (`src/core/levels.ts`, spec 2027-01-01 levels), only the present one open, each lesson with its idea and stars and "आप यहाँ हैं" on the next one; then how the learner is playing. Today's class is made from the first pick. A lesson is "हो गया" when done and "पक्का" when practised well and its mistake has not come back. The newest coach games are analysed by themselves on Home and here. Stages the learner knows already are marked so and do not come as classes, except where their games show a mistake.
+- **What else waits** (a class teacher's homework, a stage's test, an unopened envelope) is one quiet row each under the card.
+- **Learn** (spec 2027-01-01 new look) answers, from the top: where am I (one stage of the ten at a time, with arrows, "आप यहाँ हैं" and a bar), what will I learn here (the coach's words: the stage's goal and the lessons left), what now (the next lesson with its button: the coach's pick when it is in this stage, otherwise the first not done), the stage's lessons with a short plain meaning each (`short.<id>`), their stars, and the stage's test at the end. None is locked. Below: खेल का मैदान, and ओपनिंग only from stage 4 on. Today's class is made from the coach's first pick (`src/core/picks.ts`). The newest coach games are analysed by themselves on Home and here. How the learner is playing, and the thinking habit, are on Profile.
 
 The rating is on Profile, not on Home.
 Play is one card with one main button (start, or continue with "new game" beside it). The strength is a chip that opens the four choices. "और विकल्प" holds play without help. Small tiles hold the friend game and Puzzles.
@@ -185,7 +183,8 @@ Accept: one main button per screen; every lesson can be opened, none is locked.
 2. Not built, needs its own design note and the owner's yes: **Competition preparation (मुकाबले की तैयारी):** the date typed by the learner, days left, the day's preparation, a clock game against the coach (no help, no take back), and a practice tournament of three games against coaches. Nothing between people.
 
 ### 6.3 Board (the heart of the product)
-- The board, and under it the coach strip (face with a state ring, the coach's last words) and the buttons Home, Hint, Take back, Speak. No move list, no other panels.
+- The board, the coach (face, last words, and in a game or lesson three ready questions: "अब क्या करूँ?", "कोई खतरा है?", "मेरी चाल गलत क्यों थी?") and the buttons. In whole games also the list of moves, both players with what they have taken, and back and forward to look at an earlier position; the coach's bubble names his last move in words. Nothing else.
+- On a computer the board is as large as the height allows, the menu is on the left, and the coach, the moves and the buttons are in one panel on the right.
 - On an upright phone the board takes the whole width of the screen, with the buttons at the bottom edge.
 - In a lesson, a lesson bar above the board: the title ("{idea} · {step}" in a class step), a progress bar with a count, and a goal chip ("लक्ष्य: …"). Collect lessons count the pawns taken; line lessons count the learner's moves of the line. On a landscape phone the bar sits beside the board, above the coach.
 - The board starts with the lesson's task; the coach's introduction is on the first open (6.1).
@@ -255,12 +254,12 @@ Profile is short, on one page. At the top: the avatar, the name, the level with 
 - past games
 - game rating
 - puzzle rating
-- which part is how strong
-- the report for parents
+- which part is how strong, and whether the last games went better than the ones before
+- "मेरी रिपोर्ट" ("My report"), the weekly report
 - the profiles on this phone
 - the account card: log in, what is saved online, the class, and the coach's own classes (6.12)
 
-Settings is last. The parents' report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. Next to it, "Send to your coach" makes the weekly coach card: the week's numbers, ratings, parts, the week's repeated mistake and lessons done, with no name. It goes as a WhatsApp link that adds the student to the coach's "My class" page in the coach's browser (web version on GitHub Pages; spec `docs/superpowers/specs/2026-12-27-coach-card-design.md`). The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
+Above the folded rows, "आपकी सोचने की आदत" shows the learner's thinking habit once it has been noticed (moved here from Learn on 2027-01-01). Settings is last. The report keeps days played, lessons, games and mistakes fixed for the last 7 days, the 7-day chart, and a report to copy or send on WhatsApp. Next to it, "Send to your coach" makes the weekly coach card: the week's numbers, ratings, parts, the week's repeated mistake and lessons done, with no name. It goes as a WhatsApp link that adds the student to the coach's "My class" page in the coach's browser (web version on GitHub Pages; spec `docs/superpowers/specs/2026-12-27-coach-card-design.md`). The share of good moves in opening, middlegame and endgame shows only after 5 moves in that part. The report text is shown in full before sending.
 
 ### 6.12 Login and the coach's class
 Spec: `docs/superpowers/specs/2026-12-27-login-coach-design.md`. Login is for adults only: a tick "मैं 18+ हूँ।" (self-declared) unlocks "Google से लॉगिन" and "ईमेल पर कोड भेजें" (a 6-digit code). The login box says what is saved: progress, and the email for login only; never the voice; delete everything at any time. Only a profile the adult chose is saved online; newest copy wins between phones.
@@ -268,7 +267,7 @@ Spec: `docs/superpowers/specs/2026-12-27-login-coach-design.md`. Login is for ad
 A coach (any logged-in adult) makes up to 3 classes, each with a 5-character code and a WhatsApp invite link (`#join=CODE`). A student's adult logs in, picks the profile and joins. The coach sees each student's nickname, ratings, 7 days of activity, weak part, last 5 games and homework, from a small summary row, never the saved state. The coach gives homework (a lesson, puzzles of a theme, or a coach game; due tomorrow, Friday or next week), sees who finished, and can send one reminder. While a student in a class plays with the app in front, the coach can watch the board live, read-only; a game against a friend on the same phone shows only "दोस्त से गेम". The student can leave the class; the coach can remove a student.
 
 ### 6.9 Settings
-Language; coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
+Language; the app's colour (dark or light); coach strength (4); how much the coach talks (only on mistakes / explains everything); voice and speed with a test button; adjust to how I play; board; pieces; licences; privacy; erase progress with a confirmation.
 
 ### 6.10 Boards and pieces
 The learner picks a board and a piece design separately, from picture swatches. The choice applies at once everywhere.
@@ -287,7 +286,9 @@ The learner picks a board and a piece design separately, from picture swatches. 
 Pieces: Matte (default, on the green board), Chessnut, Fantasy, Celtic, Spatial ("Modern"), RhosGFX ("Warm"), Cburnett ("Classic", only if D1 is open). Boards are plain colours; do not import board images.
 
 ### 6.11 Look
-"Coaching room" (spec 2026-12-27 section 1): light paper `#FAF7F0`, white cards, ink `#1B2A41`, teal `#0F766E` for the one thing that matters, amber for streaks and homework, coral for mistakes. Mukta for headings and text. One light theme; every text pair at least 4.5:1 (`src/ui/theme.test.ts`). Touch targets at least 44 px. Respect "reduce motion".
+"Coaching room" (spec 2026-12-27 section 1): light paper `#FAF7F0`, white cards, ink `#1B2A41`, teal `#0F766E` for the one thing that matters, amber for streaks and homework, coral for mistakes. Mukta for headings and text. Every text pair, in both looks, at least 4.5:1 (`src/ui/theme.test.ts`). Touch targets at least 44 px. Respect "reduce motion".
+
+Since 1 January 2027 (spec `docs/superpowers/specs/2027-01-01-new-look-design.md`): the app is dark green by default, with a light choice in Settings ("ऐप का रंग"). Marigold marks the one main button of a screen. The coach's words are always a white bubble. All of it is in `src/ui/look.css`, loaded after `styles.css`.
 
 ## 7. Architecture
 

@@ -5,13 +5,13 @@ import { useApp } from '../ctx.tsx';
 import { MiniBoard, Page, Seg } from '../bits.tsx';
 import { LadderFace } from '../LadderFace.tsx';
 import { Dots, useCoachNames } from './Ladder.tsx';
+import { PROTO } from '../../proto/flag.ts';
 import { ladderOf, OPEN } from '../../core/ladder.ts';
 
 export function Play() {
   const { s, lang, tr, update, start, go } = useApp();
-  const [flip, setFlip] = useState(false);
   const [strOpen, setStrOpen] = useState(false);
-  const [friend, setFriend] = useState(false);
+  const [flip, setFlip] = useState(false), [friend, setFriend] = useState(false);
   const strs = raw<string[]>(lang, 'ui.strs');
   const L = ladderOf(s), up = L.won.length, names = useCoachNames(), at = L.game?.ladder ?? Math.min(up, OPEN - 1);
   return (
@@ -49,9 +49,12 @@ export function Play() {
           {!L.game && up < OPEN && <Dots last={L.last} />}</span>
       </button>
       <div className="duo">
-        <button className="tile" aria-expanded={friend} aria-controls="friend-panel" onClick={() => setFriend(o => !o)}>
+        {/* A friend on another phone needs the server part first; until then it is two players on one phone. */}
+        {PROTO ? <button className="tile" onClick={() => go('friend')}>
+          <i className="wn" aria-hidden="true" /><span><strong>{tr('ui.play.friend')}</strong>{tr('ui.friendLive.tile')}</span>
+        </button> : <button className="tile" aria-expanded={friend} aria-controls="friend-panel" onClick={() => setFriend(o => !o)}>
           <i className="wn" aria-hidden="true" /><span><strong>{tr('ui.play.friend')}</strong>{tr('ui.play.friendN')}</span>
-        </button>
+        </button>}
         <button className="tile" onClick={() => go('puzzles')}>
           <i className="bq" aria-hidden="true" /><span><strong>{tr('ui.pz')}</strong>{tr('ui.ratingN', { n: s.puzzles.rating })}</span>
         </button>

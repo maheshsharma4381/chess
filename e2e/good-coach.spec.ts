@@ -1,6 +1,6 @@
 // What a good coach also does (spec 2027-01-01 good coach): asks what you were thinking, tests a stage, notices a habit.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, noOverflow, onboard, said, state, tab, watchErrors, openRow } from './helpers.ts';
+import { fakeVoice, noOverflow, onboard, said, state, tab, watchErrors, openRow, toStage } from './helpers.ts';
 import { LEVELS } from '../src/core/levels.ts';
 
 const one = (cp: number, ...pv: string[]) => ({ cp, pv });
@@ -167,13 +167,15 @@ test('a finished stage is tested: not passed gives lessons to go over, and it ca
   expect((await state(page)).exams[3].best).toBe(0);
 });
 
-test('a passed stage says so on Learn, the card is gone, and a habit is shown', async ({ page }) => {
+test('a passed stage says so on Learn, the card is gone, and a habit is shown on Me', async ({ page }) => {
   await open(page, { done: DONE, exams: { 3: { best: 5, at: 1 } }, games: [{ ...MATED, thoughts: { 0: 'hurry', 2: 'hurry' } }, { ...TAKEN, thoughts: { 0: 'hurry', 2: 'missed' } }] });
   await expect(page.locator('.home-top')).toBeVisible();
   await expect(page.locator('.exam')).toHaveCount(0);
   await tab(page, 'सीखें').click();
-  await expect(page.locator('.lvl')).toHaveCount(10);
-  await expect(page.locator('.lvl').nth(2)).toContainText('टेस्ट पास');
+  await toStage(page, 3);
+  await expect(page.locator('.stage')).toContainText('टेस्ट पास');
+  await noOverflow(page);
+  await tab(page, 'मैं').click();
   const habit = page.getByRole('region', { name: 'आपकी सोचने की आदत' });
   await expect(habit).toContainText('पिछली 4 गलतियों में से 3 में');
   await expect(habit).toContainText('दो पल रुकिए');
@@ -184,10 +186,9 @@ test('a passed stage says so on Learn, the card is gone, and a habit is shown', 
 test('a deep lesson starts from its position and tells why for each move', async ({ page }) => {
   await open(page, {});
   await tab(page, 'सीखें').click();
-  const last = page.locator('.lvl').nth(6);
-  await last.locator('summary').click();
+  await toStage(page, 7);
   await page.screenshot({ path: 'test-results/stage7.png', fullPage: true });
-  await last.getByRole('button', { name: /^किंग के घर पर वार/ }).click();
+  await page.locator('.steps2').getByRole('button', { name: /^किंग के घर पर वार/ }).click();
   await expect(page.locator('#lessonbar')).toContainText('0/8');
   await expect.poll(async () => (await said(page)).join(' ')).toContain('कोई घोड़ा नहीं है जो h7 को बचाए');
   await page.locator('#board [data-s=d3]').click();

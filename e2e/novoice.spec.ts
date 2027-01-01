@@ -1,6 +1,6 @@
 // A device with no voice and no microphone: captions show the coach's words and a text box replaces the mic (PRD 6.3).
 import { test, expect } from '@playwright/test';
-import { noVoice, piece, noOverflow, watchErrors, onTab } from './helpers.ts';
+import { noVoice, piece, noOverflow, watchErrors, onTab, toStage } from './helpers.ts';
 
 test('works without voice: captions, text box, keyboard play, 360 px', async ({ page }) => {
   const errs = watchErrors(page);
@@ -22,8 +22,8 @@ test('works without voice: captions, text box, keyboard play, 360 px', async ({ 
   await expect(page.locator('#board')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('nav.tabs').getByRole('button', { name: 'Learn', exact: true }).click();
-  await page.locator('.lvl summary', { hasText: 'First tactics' }).click();
-  await page.locator('.path').getByRole('button', { name: /^Italian/ }).click();
+  await toStage(page, 3);
+  await page.locator('.steps2').getByRole('button', { name: /^Italian/ }).click();
 
   // The coach's words appear under the board
   await piece(page, 'e2', 'wp');

@@ -161,7 +161,7 @@ test('every move is explained and read aloud, the better move is shown, and the 
   await begin(page);
 
   // With the voice off, only the words change.
-  const voice = button(page, 'कोच की आवाज़');
+  const voice = button(page, 'महेश सर की आवाज़');
   await expect(voice).toHaveAttribute('aria-pressed', 'true');
   await voice.click();
   await expect(voice).toHaveAttribute('aria-pressed', 'false');
@@ -177,7 +177,7 @@ test('every move is explained and read aloud, the better move is shown, and the 
   await button(page, 'बेहतर चाल').click();
   await on(page, 'g2', 'wp');
   await expect(page.locator('.review .now')).toContainText('बेहतर चाल: e3');
-  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(21, 128, 61)');
+  await expect(page.locator('.review .mini svg line')).toHaveCSS('stroke', 'rgb(98, 214, 156)');
   await button(page, 'चली हुई चाल').click();
   await on(page, 'g4', 'wp');
   await expect(page.locator('.review .mini svg line')).toHaveCount(0);
@@ -238,7 +238,7 @@ test('a good player also sees the best line and the evaluation, and a rise in ac
   await openReview(page, 1);
   await expect(page.locator('.report')).not.toContainText('पिछले गेम');
   await begin(page);
-  await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
+  await page.getByRole('button', { name: 'महेश सर ने यहाँ रोका' }).click();
   // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
   await button(page, 'अभी नहीं').click();
   await expect(page.locator('.review .expert')).toContainText('आकलन: -2.0');
@@ -258,7 +258,7 @@ test('"try it yourself" opens the board before the mistake and comes back to the
   const g4Slip = async () => ((await state(page)).slips as { fen: string; box: number }[]).find(x => x.fen.split(' ')[5] === '2')!;
   expect((await g4Slip()).box).toBe(0);
   await begin(page);
-  await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
+  await page.getByRole('button', { name: 'महेश सर ने यहाँ रोका' }).click();
   // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
   await button(page, 'अभी नहीं').click();
   const tryIt = button(page, 'खुद कोशिश करो');
@@ -439,14 +439,14 @@ test('a coach game shows where the coach stopped the child, and its accuracy in 
   await expect(page.locator('summary', { hasText: 'पुराने गेम' })).toHaveCount(0);
   await seed(page);
   const past = page.locator('.games button');
-  await expect(past).toContainText('कोच: ठीक ठाक');
-  await expect(past).toContainText('इस बार कोच जीता');
+  await expect(past).toContainText('महेश सर: ठीक ठाक');
+  await expect(past).toContainText('इस बार महेश सर जीते');
   await expect(past).not.toContainText('सटीकता');
   await past.click();
   await expect(page.locator('.analysing')).toHaveCount(0, { timeout: 30_000 });
   await begin(page);
   await expect(moves(page)).toHaveCount(3);
-  await page.getByRole('button', { name: 'कोच ने यहाँ रोका' }).click();
+  await page.getByRole('button', { name: 'महेश सर ने यहाँ रोका' }).click();
   // The coach asks what the move was for first; that is tested in good-coach.spec.ts.
   await button(page, 'अभी नहीं').click();
   await expect(page.locator('.review .now')).toContainText('पहली कोशिश: g4');
@@ -471,7 +471,7 @@ test('an engine that fails gives a calm message, and trying again works', async 
   await tab(page, 'मैं').click();
   await openRow(page, 'पुराने गेम');
   await page.locator('.games button').click();
-  await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया', { timeout: 40_000 });
+  await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाए', { timeout: 40_000 });
   await expect(button(page, 'रिव्यू शुरू करें')).toBeVisible();
   await page.context().unroute('**/engine/stockfish*');
   await page.getByRole('button', { name: 'दोबारा कोशिश कीजिए' }).click();
@@ -485,7 +485,7 @@ test('if the review screen cannot be loaded, a calm message leads home', async (
   await seed(page);
   await page.route('**/assets/Review-*.js', r => r.abort());
   await openReview(page);
-  await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाया');
+  await expect(page.getByRole('alert')).toContainText('जाँच पूरी नहीं कर पाए');
   await page.locator('#main').getByRole('button', { name: 'होम', exact: true }).click();
   await onTab(page, 'आज');
 });

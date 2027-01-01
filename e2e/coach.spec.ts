@@ -1,8 +1,8 @@
 // The coach under the board (PRD 6.3): face, last words and four buttons that are always there.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame, openRow, noOverflow, resumeGame } from './helpers.ts';
+import { fakeVoice, move, piece, said, watchErrors, tab, onTab, onboard, freshGame, openRow, openSteps, noOverflow, resumeGame } from './helpers.ts';
 
-/** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip below the near rank. */
+/** Board, coach strip, buttons and (in a lesson) the lesson bar all on screen, the strip clear of the board. */
 async function fits(page: Page, h: number) {
   const box = async (s: string) => (await page.locator(s).boundingBox())!;
   const parts = ['#stage', '#coach', '#tools'];
@@ -12,9 +12,9 @@ async function fits(page: Page, h: number) {
     expect(r.y, `${s} top`).toBeGreaterThanOrEqual(0);
     expect(r.y + r.height, `${s} bottom`).toBeLessThanOrEqual(h);
   }
-  // Below the near rank, or beside the board on a landscape phone
+  // Above the board on an upright phone, below the near rank, or beside the board on a landscape one
   const near = await box('#board [data-s=e1]'), coach = await box('#coach'), stage = await box('#stage');
-  expect(coach.y >= near.y + near.height || coach.x >= stage.x + stage.width, 'coach strip clear of the board').toBe(true);
+  expect(coach.y + coach.height <= stage.y || coach.y >= near.y + near.height || coach.x >= stage.x + stage.width, 'coach strip clear of the board').toBe(true);
 }
 
 /** Two parts of the screen do not cover each other. */
@@ -30,7 +30,7 @@ test('first open: the level path to the lesson board, hello spoken once', async 
   await page.goto('/');
   const start = page.getByRole('button', { name: 'शुरू करें', exact: true });
   await expect(start).toBeVisible();
-  await expect(page.locator('#main [role=img][aria-label="कोच"]')).toBeVisible();
+  await expect(page.locator('#main [role=img][aria-label="महेश सर"]')).toBeVisible();
   await start.click();
   const hellos = async () => (await said(page)).filter(x => /कंप्यूटर प्रोग्राम/.test(x)).length;
   await expect.poll(hellos).toBe(1);
@@ -72,7 +72,7 @@ test('the lesson shows its goal and progress, and the Speak tip shows once', asy
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 740, height: 360 });
   await tab(page, 'सीखें').click();
-  await page.locator('.path').getByRole('button', { name: /^रूक,/ }).click();
+  await page.locator('.steps2').getByRole('button', { name: /^रूक,/ }).click();
   await piece(page, 'a1', 'wr');
   await expect(page.locator('#goal')).toHaveText(/0\/3$/);
   await expect(tip).toHaveCount(0);
@@ -119,22 +119,27 @@ test('home is today\'s class', async ({ page }) => {
 
   const main = page.locator('#main .main');
   await expect(main).toHaveCount(1);
-  // The coach says where we are, the goal and how (spec 2026-12-29 coach route)
-  const route = page.locator('.mine .route li');
-  await expect(route).toHaveText([/^अभी पड़ाव 1, मोहरों की चाल: 6 में से 1 सबक/, /^लक्ष्य हर मोहरा सही चलाना/, /^कैसे रोज़ एक क्लास। इस पड़ाव के बाकी सबक: 5।$/]);
   await expect(page.locator('.home-coach')).toContainText('रूक का सबक हो गया। अब: तारे बटोरो।');
-  await expect(page.locator('.track [aria-current=step]')).toContainText('पड़ाव 1');
-  await expect(page.locator('.idea')).toContainText('1 / 3 हो गए');
+  await expect(page.locator('.idea .dots')).toHaveAttribute('aria-label', '1 / 3 हो गए');
+  // The steps are one tap away on a phone
+  await expect(page.locator('.cls-steps')).toBeHidden();
+  await openSteps(page);
   const rows = page.locator('.cls-steps li');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute('data-st', 'done');
   await expect(rows.nth(0)).toContainText('हो गया');
   await expect(rows.nth(1).locator('button')).toHaveAttribute('aria-current', 'step');
-  // A later step's number is readable: the dark ink on the light row
-  await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(27, 42, 65)');
+  // A later step's number is readable: the light ink on the dark row
+  await expect(rows.nth(2).locator('.pmark')).toHaveCSS('color', 'rgb(243, 247, 245)');
   await expect(main).toHaveText('आगे: तारे बटोरो');
   await expect(page.locator('#main')).not.toContainText('रेटिंग');
-  await expect(page.getByRole('button', { name: /सारे सबक देखें · 1 \/ 72/ })).toBeVisible();
+  // Where the learner is, and what comes next, is on Learn
+  await tab(page, 'सीखें').click();
+  await expect(page.locator('#stage-h')).toHaveText('मोहरों की चाल');
+  await expect(page.locator('.stage .dots')).toHaveAttribute('aria-label', '6 में से 1 सबक हुए');
+  await expect(page.locator('.nx h3')).toHaveText('बिशप');
+  await tab(page, 'आज').click();
+  await openSteps(page);
 
   // A row starts its own step
   await rows.nth(1).locator('button').click();
@@ -165,9 +170,9 @@ test('play has one main button and the strength sits in a chip', async ({ page }
   await page.getByText('और विकल्प').click();
   await expect(page.getByRole('switch', { name: /बिना मदद खेलो/ })).toBeVisible();
   // The card promises the coach stops on mistakes only while it will
-  await expect(page.locator('.play-txt p')).toHaveText('गलती होने पर कोच रोककर समझाएगा');
+  await expect(page.locator('.play-txt p')).toHaveText('गलती होने पर सर रोककर समझाएँगे');
   await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
-  await expect(page.locator('.play-txt p')).toHaveText('पूरे पॉइंट, पर कोच गलती नहीं रोकेगा');
+  await expect(page.locator('.play-txt p')).toHaveText('पूरे पॉइंट, पर महेश सर गलती नहीं रोकेंगे');
   await page.getByRole('switch', { name: /बिना मदद खेलो/ }).click();
   await page.getByRole('button', { name: 'गेम शुरू करें', exact: true }).click();
   await piece(page, 'e2', 'wp');
@@ -196,12 +201,12 @@ test('profile fits in about two screens and hides what is empty', async ({ page 
   await openRow(page, 'सारे बैज');
   await expect(page.locator('.badges li')).toHaveCount(19);
   await expect(page.locator('.badges li').first()).toBeVisible();
-  await openRow(page, 'मम्मी');
+  await openRow(page, 'मेरी रिपोर्ट');
   await expect(page.locator('#rep')).toContainText('इस हफ़्ते की चेस रिपोर्ट');
   await expect(page.getByRole('button', { name: 'सेटिंग' })).toBeVisible();
 });
 
-test('the coach sits under the board with its words and the buttons', async ({ page }) => {
+test('the coach sits beside the board with its words and the buttons', async ({ page }) => {
   const errs = watchErrors(page);
   await fakeVoice(page);
   await page.setViewportSize({ width: 360, height: 640 });
@@ -210,7 +215,7 @@ test('the coach sits under the board with its words and the buttons', async ({ p
   await piece(page, 'a1', 'wr');
 
   // On arrival: face, words and the buttons, with no tap first
-  await expect(page.locator('#coach [role=img][aria-label="कोच"]')).toBeVisible();
+  await expect(page.locator('#coach [role=img][aria-label="महेश सर"]')).toBeVisible();
   await expect(page.locator('#cap')).not.toBeEmpty();
   await expect(page.locator('#tools').getByRole('button', { name: 'वापस: आज', exact: true })).toBeVisible();
   await expect(page.locator('#tools').getByRole('button', { name: 'बोलिए', exact: true })).toBeVisible();
@@ -227,11 +232,11 @@ test('the coach sits under the board with its words and the buttons', async ({ p
   await page.waitForTimeout(500);
   await fits(page, 640);
 
-  // A long line stays within three lines and keeps the buttons on screen
+  // A long line stays within five lines and keeps the buttons on screen
   await page.locator('#cap').evaluate(el => { el.textContent = 'ये चाल अच्छी नहीं है, क्योंकि इसके बाद आपका घोड़ा बिना बचाव के रह जाता है और काला उसे ले सकता है। '.repeat(3); });
   const cap = (await page.locator('#cap').boundingBox())!;
   const line = await page.locator('#cap').evaluate(el => parseFloat(getComputedStyle(el).lineHeight));
-  expect(cap.height).toBeLessThanOrEqual(line * 3 + 1);
+  expect(cap.height).toBeLessThanOrEqual(line * 5 + 1);
   await fits(page, 640);
 
   // A tap outside the board does not start listening; Speak does

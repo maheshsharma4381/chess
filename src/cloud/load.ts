@@ -14,7 +14,9 @@ export function makeLoader(pick: () => Promise<Cloud | null>): () => Promise<Clo
 
 /** A way in that needs the server set up first, so the build turns it on with its flag ('1'); the e2e fake has it unless
  * told not to (`cloud-fake-no<way>`). */
+const PROTO = import.meta.env?.VITE_PROTO === '1';
 function wayOn(way: 'email' | 'google' | 'reset', store: Pick<Storage, 'getItem'> | undefined, flag: string | undefined): boolean {
+  if (PROTO) return way !== 'email';
   if (store?.getItem('cloud-fake') === '1') return store.getItem('cloud-fake-no' + way) !== '1';
   return flag === '1';
 }
@@ -31,9 +33,10 @@ export const googleLogin = () => googleOn(globalThis.localStorage, import.meta.e
 
 const server = () => ({ url: import.meta.env.VITE_SUPABASE_URL as string | undefined, key: import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined });
 /** Known at once, before the client has loaded: whether this build has a server (or the e2e fake) to load. */
-export const hasServer = (): boolean => globalThis.localStorage?.getItem('cloud-fake') === '1' || !!(server().url && server().key);
+export const hasServer = (): boolean => PROTO || globalThis.localStorage?.getItem('cloud-fake') === '1' || !!(server().url && server().key);
 
 export const loadCloud = makeLoader(async () => {
+  if (PROTO) return (await import('./fake.ts')).fakeCloud((await import('../proto/store.ts')).protoStore);
   // e2e turns the fake on, the same way it fakes the voice.
   if (globalThis.localStorage?.getItem('cloud-fake') === '1') return (await import('./fake.ts')).fakeCloud();
   const { url, key } = server();

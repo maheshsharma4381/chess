@@ -242,6 +242,9 @@ export class Session {
   }
   get turn(): Color { return this.g.turn(); }
   get over() { return this.g.isGameOver(); }
+  /** The moves played so far, for the list beside the board; only in whole games. */
+  get moves(): Move[] { return this.opts.mode === 'free' || this.friend ? this.g.history({ verbose: true }) : []; }
+  get listsMoves(): boolean { return this.opts.mode === 'free' || this.friend; }
   /** How far the learner is with the lesson's goal, for the lesson bar. Learn mode only; null otherwise. */
   get goalProgress(): { kind: GoalKind; done: number; total: number } | null {
     if ((this.opts.mode === 'set' || this.opts.mode === 'test') && this.st) return { kind: this.opts.mode, done: this.st.i, total: this.st.list.length };
