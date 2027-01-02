@@ -92,7 +92,7 @@ describe('today\'s class', () => {
     markStep(s, 'learn', 100);
     s.games = games('missesPin', 'missesPin');
     expect(classFor(s, 100).id).toBe('skewer');
-    expect(shownPicks(s).map(p => p.id)).toEqual(['skewer', 'pin', 'defender']);
+    expect(shownPicks(s).map(p => p.id)).toEqual(['skewer', 'pin', 'centre']);
     s.cls = { id: 'opera', d: 100, done: ['learn'] };
     expect(shownPicks(s)[0]).toEqual({ id: 'opera', why: { key: 'today' } });
     expect(shownPicks(s)).toHaveLength(3);

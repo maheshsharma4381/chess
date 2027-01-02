@@ -10,7 +10,7 @@ const list = data as Lesson[];
 export const LESSONS: Record<string, Lesson> = Object.fromEntries(list.map(l => [l.id, l]));
 export const LESSON_IDS: string[] = list.map(l => l.id);
 export const lessonsIn = (s: Stage): string[] => list.filter(l => l.stage === s).map(l => l.id);
-/** Without the deep lessons of the last stages: what a boss or a stage badge asks for. */
+/** Without the lessons added later (`deep`): what a boss or a stage badge asks for. */
 export const coreIn = (s: Stage): string[] => lessonsIn(s).filter(id => !LESSONS[id]!.deep);
 export const lesson = (id: string): Lesson => {
   const l = LESSONS[id];
@@ -28,5 +28,7 @@ export const LESSON_THEME: Record<string, Theme | null> = {
   opposition: 'pawnEndgame', lucena: 'rookEndgame', queenmate: 'mateIn1', tworooks: 'mateIn1', rookmate: 'mateIn1', square: 'pawnEndgame', breakthrough: 'pawnEndgame',
   catalan: null, nimzo: null, greekgift: 'mateIn2', twobishops: 'mateIn2', windmill: 'discoveredAttack',
   triangle: 'pawnEndgame', philidor: 'rookEndgame', queenpawn: null,
-  slav: null, evans: null, anastasia: 'mateIn3', doublecheck: 'doubleCheck', xray: 'xRayAttack', boden: 'mateIn3', wrongbishop: 'bishopEndgame', pawnrace: 'pawnEndgame', najdorf: null, english: null, interference: 'interference', clearance: 'clearance', zwischenzug: 'intermezzo', attraction: 'attraction', zugzwang: 'zugzwang', reti: 'pawnEndgame', grunfeld: null, vienna: null, trapped: 'trappedPiece', kinghunt: 'attraction', overload: 'deflection', underpromotion: 'underPromotion', saavedra: 'rookEndgame', simplify: 'queenEndgame'
+  slav: null, evans: null, anastasia: 'mateIn3', doublecheck: 'doubleCheck', xray: 'xRayAttack', boden: 'mateIn3', wrongbishop: 'bishopEndgame', pawnrace: 'pawnEndgame', najdorf: null, english: null, interference: 'interference', clearance: 'clearance', zwischenzug: 'intermezzo', attraction: 'attraction', zugzwang: 'zugzwang', reti: 'pawnEndgame', grunfeld: null, vienna: null, trapped: 'trappedPiece', kinghunt: 'attraction', overload: 'deflection', underpromotion: 'underPromotion', saavedra: 'rookEndgame', simplify: 'queenEndgame',
+  // The defensive puzzles start at 1100: too hard beside the stage 3 lessons, which ask their own positions.
+  threat: null, fiveways: null, centre: null, escape: 'defensiveMove', kingwall: null, worstpiece: null
 };

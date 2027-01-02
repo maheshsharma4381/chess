@@ -71,7 +71,7 @@ export function classSummary(c: ClassData): { part: GamePhase; n: number; lesson
 /** Lessons that teach the idea behind a weakness. A weakness with no entry gets no lesson. */
 export const FACT_LESSON: Partial<Record<FactId, string>> = {
   allowsFork: 'fork', missesFork: 'fork', breaksPin: 'pin', missesPin: 'pin', backRankWeak: 'backrank', losesOpposition: 'opposition',
-  kingStuckInCentre: 'castling', openFileForRook: 'openfile', passedPawn: 'breakthrough', allowsMate: 'checkmate', missesMate: 'checkmate'
+  kingStuckInCentre: 'castling', openFileForRook: 'openfile', givesUpCentre: 'centre', passedPawn: 'breakthrough', allowsMate: 'checkmate', missesMate: 'checkmate'
 };
 
 /** Up to three lessons for this student: two not yet done in the weakest part, then the one for the weakness. */

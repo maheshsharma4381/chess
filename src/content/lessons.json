@@ -2636,5 +2636,278 @@
         "win": "You had counted the race before trading queens. Your new queen came with check, and that was the difference."
       }
     }
+  },
+  {
+    "id": "threat",
+    "stage": "middlegame",
+    "side": "b",
+    "piece": "bn",
+    "goal": "line",
+    "line": [
+      "e4",
+      "e5",
+      "Qh5",
+      "Nc6",
+      "Bc4",
+      "g6",
+      "Qf3",
+      "Nf6"
+    ],
+    "previewPly": 5,
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "ख़तरा पहचानिए",
+        "steps": [
+          "आप काले हैं। प्यादा e5 पर लाइए, और अब से हर चाल पर देखिए कि मैं क्या चाहता हूँ।",
+          "मेरी क्वीन h5 पर आई, और वो e5 वाला प्यादा मारना चाहती है। घोड़ा c6 पर लाकर उसे बचाइए।",
+          "अब मेरी क्वीन और बिशप दोनों f7 पर देख रहे हैं, और अगली चाल में मात है। प्यादा g6 पर लाइए, क्वीन का रास्ता बंद हो जाएगा।",
+          "क्वीन f3 पर गई, पर उसकी नज़र फिर f7 पर है। घोड़ा f6 पर लाकर रास्ता फिर बंद कीजिए।"
+        ],
+        "win": "तीन बार ख़तरा आया, और तीनों बार आपने उसे पहले ही रोक दिया। हर चाल से पहले पूछिए, सामने वाला अब क्या करना चाहता है।"
+      },
+      "en": {
+        "title": "See the danger",
+        "steps": [
+          "You are Black. Move the pawn to e5, and from now on look at every move for what I want.",
+          "My queen came to h5, and she wants to take your pawn on e5. Guard it with the knight on c6.",
+          "Now my queen and bishop both look at f7, and it is mate next move. Move the pawn to g6 and the queen's path is shut.",
+          "The queen went to f3, but she looks at f7 again. Put the knight on f6 and shut the path once more."
+        ],
+        "win": "The danger came three times, and each time you stopped it first. Before every move ask what the other side wants to do now."
+      }
+    }
+  },
+  {
+    "id": "fiveways",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wb",
+    "goal": "line",
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "line": [
+      "d3",
+      "Bb4+",
+      "c3",
+      "Bc5",
+      "O-O",
+      "Na5",
+      "b4",
+      "Bxf2+",
+      "Rxf2",
+      "Nxc4",
+      "dxc4",
+      "Nxe4",
+      "Re2"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "बचने के पाँच तरीके",
+        "steps": [
+          "मेरा घोड़ा आपका e4 वाला प्यादा मारना चाहता है। पहला तरीका सहारा देना है, प्यादा d3 पर लाइए।",
+          "बिशप से चेक। दूसरा तरीका बीच में आना है, प्यादा c3 पर लाइए, जो मेरे बिशप को भी भगाता है।",
+          "अभी आपका कोई मोहरा ख़तरे में नहीं है। ऐसे में अपना काम कीजिए, कैसल।",
+          "मेरा घोड़ा आपके बिशप पर हमला कर रहा है। तीसरा तरीका उलटा हमला है, प्यादा b4 पर बढ़ाइए, वो मेरे दो मोहरों पर एक साथ है।",
+          "मैंने बिशप से प्यादा मारकर चेक दिया। चौथा तरीका हमला करने वाले को मारना है, रूक से f2 वाला बिशप मारिए।",
+          "मैंने आपका बिशप मार लिया। प्यादे से मेरा घोड़ा मारकर हिसाब लीजिए।",
+          "अब मेरा घोड़ा आपके रूक पर है। पाँचवाँ तरीका हटना है, रूक e2 पर ले जाइए, वहाँ से वो मेरे घोड़े पर हमला भी करता है।"
+        ],
+        "win": "सहारा देना, बीच में आना, उलटा हमला, मारना और हटना। आपके मोहरे पर हमला हो, तो पाँचों देखकर सबसे अच्छा चुनिए।"
+      },
+      "en": {
+        "title": "Five ways to save a piece",
+        "steps": [
+          "My knight wants to take your pawn on e4. The first way is to guard it, so move the pawn to d3.",
+          "Check from the bishop. The second way is to step in between, so move the pawn to c3, which also chases my bishop.",
+          "Nothing of yours is in danger now. So do your own work and castle.",
+          "My knight attacks your bishop. The third way is to hit back, so push the pawn to b4, where it attacks two of my pieces at once.",
+          "I took a pawn with the bishop, with check. The fourth way is to take the attacker, so take the bishop on f2 with the rook.",
+          "I took your bishop. Take my knight with the pawn to get something back.",
+          "Now my knight attacks your rook. The fifth way is to move away, so take the rook to e2, where it attacks my knight too."
+        ],
+        "win": "Guard, step in between, hit back, take, move away. When a piece of yours is attacked, look at all five and choose the best."
+      }
+    }
+  },
+  {
+    "id": "centre",
+    "stage": "opening",
+    "side": "w",
+    "piece": "wp",
+    "goal": "line",
+    "line": [
+      "e4",
+      "Nc6",
+      "d4",
+      "Nf6",
+      "d5",
+      "Ne5",
+      "f4",
+      "Ng6",
+      "e5",
+      "Ng8",
+      "Nf3"
+    ],
+    "previewPly": 3,
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "बीच पर कब्ज़ा",
+        "steps": [
+          "बीच के चार घर सबसे काम के हैं, e4, d4, e5 और d5। पहला प्यादा e4 पर लाइए।",
+          "मैं बीच में कोई प्यादा नहीं लाया। मौका लीजिए, दूसरा प्यादा d4 पर लाइए।",
+          "मेरा घोड़ा e4 वाले प्यादे पर है, पर आप ख़ुद हमला कर सकते हैं। प्यादा d5 पर बढ़ाइए, मेरे c6 वाले घोड़े को हटना पड़ेगा।",
+          "घोड़ा बीच में तो आया, पर वो वहाँ टिक नहीं सकता। प्यादा f4 पर लाकर उसे फिर भगाइए।",
+          "अब मेरे दूसरे घोड़े की बारी है। प्यादा e5 पर बढ़ाइए।",
+          "मेरा घोड़ा वापस घर चला गया, और आपके प्यादे आगे हैं। घोड़ा f3 पर लाकर e5 को सहारा दीजिए।"
+        ],
+        "win": "बीच के प्यादों ने मेरे घोड़ों को बार-बार भगाया, और आपको जगह मिल गई। पर आगे बढ़े प्यादों को सहारा चाहिए, इसलिए अब अपने बाकी मोहरे जल्दी निकालिए।"
+      },
+      "en": {
+        "title": "Take the centre",
+        "steps": [
+          "The four squares in the middle matter most, e4, d4, e5 and d5. Move the first pawn to e4.",
+          "I brought no pawn to the centre. Take your chance and move a second pawn to d4.",
+          "My knight attacks the pawn on e4, but you can attack too. Push the pawn to d5 and my knight on c6 has to move.",
+          "The knight came to the centre, but it cannot stay there. Move the pawn to f4 and chase it again.",
+          "Now it is my other knight's turn. Push the pawn to e5.",
+          "My knight went back home, and your pawns are far ahead. Bring the knight to f3 to guard e5."
+        ],
+        "win": "Your centre pawns chased my knights again and again, and you gained space. But pawns that far ahead need support, so bring out the rest of your pieces soon."
+      }
+    }
+  },
+  {
+    "id": "escape",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "line",
+    "fen": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+    "line": [
+      "Nxe4",
+      "d5",
+      "Bd3",
+      "dxe4",
+      "Bxe4",
+      "Bg4",
+      "h3",
+      "Bxf3",
+      "Qxf3"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "फोर्क और पिन से निकलना",
+        "steps": [
+          "मेरे घोड़े ने आपका e4 वाला प्यादा मार लिया। अपने घोड़े से उसे मारिए।",
+          "मेरा एक प्यादा अब आपके घोड़े और बिशप दोनों पर है, यही फोर्क है। बिशप d3 पर ले जाइए, ताकि मैं घोड़ा मारूँ तो आप प्यादा वापस ले सकें।",
+          "मैंने घोड़ा मार लिया। बिशप से वो प्यादा मारिए, हिसाब बराबर हो जाएगा।",
+          "आपका घोड़ा अब पिन है, क्योंकि उसके पीछे क्वीन है। प्यादा h3 पर लाकर मेरे बिशप पर हमला कीजिए।",
+          "मैंने घोड़ा मार लिया। क्वीन से बिशप मारिए, और पिन भी ख़त्म।"
+        ],
+        "win": "फोर्क में दोनों न बचें, तो ऐसी चाल ढूँढिए कि एक के बदले कुछ मिले। पिन में बाँधने वाले मोहरे पर हमला कीजिए।"
+      },
+      "en": {
+        "title": "Out of a fork and a pin",
+        "steps": [
+          "My knight took your pawn on e4. Take it with your knight.",
+          "One pawn of mine now attacks your knight and your bishop, and that is a fork. Move the bishop to d3, so that if I take the knight you can take the pawn back.",
+          "I took the knight. Take that pawn with the bishop and we are even.",
+          "Your knight is pinned now, because the queen stands behind it. Move the pawn to h3 and attack my bishop.",
+          "I took the knight. Take the bishop with the queen, and the pin is gone too."
+        ],
+        "win": "When a fork will cost you one of the two, find the move that gets something back for it. In a pin, attack the piece that pins you."
+      }
+    }
+  },
+  {
+    "id": "kingwall",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wk",
+    "goal": "line",
+    "fen": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2QK2R w KQ - 0 7",
+    "line": [
+      "Bh4",
+      "g5",
+      "Nxg5",
+      "hxg5",
+      "Bxg5",
+      "d6",
+      "Qf3",
+      "Bg4",
+      "Qxf6",
+      "Qxf6",
+      "Bxf6"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "किंग की दीवार",
+        "steps": [
+          "मेरे किंग के सामने के प्यादे उसकी दीवार हैं, और h6 वाला आपके बिशप पर है। बिशप h4 पर हटाइए, वहाँ से भी वो मेरे घोड़े को देखता है।",
+          "मैंने बिशप को भगाने के लिए g5 चल दिया, और दीवार में छेद हो गया। घोड़े से वो प्यादा मारिए।",
+          "मैंने घोड़ा मार लिया। बिशप से दूसरा प्यादा मारिए, अब मेरे किंग के आगे रास्ता खुला है।",
+          "मेरा f6 वाला घोड़ा पिन है, क्योंकि उसके पीछे क्वीन है। क्वीन f3 पर लाकर उस पर दूसरा हमला कीजिए।",
+          "मैंने आपकी क्वीन पर हमला किया, पर मेरा घोड़ा अब भी वहीं है। क्वीन से घोड़ा मारिए।",
+          "मैंने क्वीन ले ली। बिशप से मेरी क्वीन मारिए, आप दो प्यादे आगे हैं और मेरा किंग खुला है।"
+        ],
+        "win": "मेरी मुसीबत तब शुरू हुई, जब मैंने अपने किंग के सामने का प्यादा आगे बढ़ाया। अपने किंग की दीवार के प्यादे बिना ठोस वजह के मत हिलाइए।"
+      },
+      "en": {
+        "title": "The wall around the king",
+        "steps": [
+          "The pawns in front of my king are its wall, and the one on h6 attacks your bishop. Move the bishop to h4, where it still looks at my knight.",
+          "I played g5 to chase the bishop, and now the wall has a hole. Take that pawn with the knight.",
+          "I took the knight. Take a second pawn with the bishop, and the way to my king is open.",
+          "My knight on f6 is pinned, because the queen stands behind it. Bring the queen to f3 and attack it a second time.",
+          "I attacked your queen, but my knight is still there. Take the knight with the queen.",
+          "I took the queen. Take my queen with the bishop, and you are two pawns ahead while my king stands open."
+        ],
+        "win": "My trouble began when I pushed the pawn in front of my king. Do not move the pawns of your own king's wall without a solid reason."
+      }
+    }
+  },
+  {
+    "id": "worstpiece",
+    "stage": "middlegame",
+    "side": "w",
+    "piece": "wn",
+    "goal": "line",
+    "fen": "r1bq1rk1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N1P/PP3PP1/RNBQR1K1 w - - 0 10",
+    "line": [
+      "Nbd2",
+      "Re8",
+      "Nf1",
+      "Be6",
+      "Ng3",
+      "Bxb3",
+      "Qxb3"
+    ],
+    "deep": true,
+    "text": {
+      "hi": {
+        "title": "सबसे कमज़ोर मोहरा सुधारिए",
+        "steps": [
+          "अभी कोई सीधा हमला नहीं है, तो वो मोहरा ढूँढिए जो कुछ नहीं कर रहा। आपका b1 वाला घोड़ा अब तक घर में है, उसे d2 पर लाइए।",
+          "d2 रास्ता है, मंज़िल नहीं। घोड़ा f1 पर ले जाइए, आपके रूक ने वो घर पहले ही खाली कर दिया है।",
+          "अब घोड़ा g3 पर लाइए। वहाँ से उसकी नज़र f5 और h5 पर है, मेरे किंग के पास।",
+          "मैंने आपका बिशप मारा। क्वीन से वापस मारिए, वहाँ से वो मेरे b7 वाले प्यादे पर भी है।"
+        ],
+        "win": "जो घोड़ा घर में बैठा था, वो तीन चाल में मेरे किंग की तरफ़ पहुँच गया। जब कुछ न सूझे, तो सबसे कमज़ोर मोहरा ढूँढकर उसे अच्छी जगह दीजिए।"
+      },
+      "en": {
+        "title": "Improve your worst piece",
+        "steps": [
+          "There is no direct attack now, so find the piece that does nothing. Your knight on b1 is still at home, so bring it to d2.",
+          "d2 is the road, not the goal. Take the knight to f1, a square your rook has already left free.",
+          "Now bring the knight to g3. From there it looks at f5 and h5, near my king.",
+          "I took your bishop. Take back with the queen, which also attacks my pawn on b7."
+        ],
+        "win": "The knight that sat at home reached my king's side in three moves. When you have no idea, find your worst piece and give it a good square."
+      }
+    }
   }
 ]

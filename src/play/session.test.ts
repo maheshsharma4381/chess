@@ -1160,6 +1160,18 @@ describe('class sets (spec 2026-12-27)', () => {
     await s.play('g1', 'f3'); await flush(); await flush();
     expect(results[0]).toMatchObject({ kind: 'set', step: 'ask', right: 0, total: 1 });
   });
+  test('the stage test, on a line position: a sound other move is right, a bad one is wrong and saved', async () => {
+    const p = linePositions(lesson('italian'))[0]!;
+    const before = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w', nc3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b', g4 = 'rnbqkbnr/pppp1ppp/8/4p3/4P1P1/8/PPPP1P1P/RNBQKBNR b';
+    const engine = () => fakeEngine({ [before]: [{ cp: 30, pv: ['g1f3'] }, { cp: 28, pv: ['b1c3'] }], [nc3]: [{ cp: -28, pv: ['g8f6'] }], [g4]: [{ cp: 250, pv: ['d7d5'] }] });
+    for (const [to, ok] of [[['b1', 'c3'], true], [['g2', 'g4'], false]] as const) {
+      const st = ready(), { s, results } = setup(st, engine());
+      await s.begin({ mode: 'test', test: [p], exam: { n: 3, lessons: ['italian'] } });
+      await s.play(to[0], to[1]); await flush(); await flush();
+      expect(results[0], to[1]).toMatchObject({ kind: 'test', right: [ok] });
+      expect(st.slips, to[1]).toHaveLength(ok ? 0 : 1);
+    }
+  });
   test('results carry the class step', async () => {
     const { s, results } = setup();
     await s.begin({ mode: 'learn', id: 'rook', cls: 'learn' });

@@ -28,7 +28,7 @@ export interface Lesson {
   best?: string;
   /** For line lessons: how many plies of the line the home-screen preview shows. */
   previewPly?: number;
-  /** A lesson of the last stage: it does not count for the bosses and badges. */
+  /** A lesson added after the first 40: it does not count for the bosses and badges. */
   deep?: boolean;
   text: Record<Lang, LessonText>;
   reviewedBy?: string;

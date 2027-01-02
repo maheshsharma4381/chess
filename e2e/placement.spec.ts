@@ -88,7 +88,7 @@ test('choosing a level says where we are, the goal and how; the path opens at th
   await page.locator('.opts button').nth(0).click();
   await expect(page.locator('.route')).toContainText('पहला: रूक।');
   await page.locator('.opts button').nth(3).click();
-  await expect(page.locator('.route')).toContainText('पड़ाव 4, मज़बूत खेल: 8 में से 0 सबक हुए।');
+  await expect(page.locator('.route')).toContainText('पड़ाव 4, मज़बूत खेल: 12 में से 0 सबक हुए।');
   // On a small phone the three lines and the button come into view by themselves
   await expect(page.locator('.route')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'पहला सबक शुरू करें', exact: true })).toBeInViewport({ ratio: 1 });
@@ -100,14 +100,14 @@ test('choosing a level says where we are, the goal and how; the path opens at th
   await expect(page.locator('#main h1')).toBeFocused();
   // One stage at a time, the learner's own first, with one next lesson
   await expect(page.locator('#stage-h')).toHaveText('मज़बूत खेल');
-  await expect(page.locator('.steps2 button')).toHaveCount(8);
+  await expect(page.locator('.steps2 button')).toHaveCount(12);
   await expect(page.locator('.steps2 [aria-current=step]')).toHaveCount(1);
   await expect(page.locator('#main button.main')).toHaveCount(1);
   await expect(page.locator('#main button.main')).toBeInViewport({ ratio: 1 });
-  // Ten stages, 72 lessons; the ones below are said to be known, and none is locked
+  // Ten stages, 78 lessons; the ones below are said to be known, and none is locked
   let n = 0;
   for (let i = 1; i <= 10; i++) { await toStage(page, i); n += await page.locator('.steps2 button').count(); await noOverflow(page); }
-  expect(n).toBe(72);
+  expect(n).toBe(78);
   await expect(page.getByRole('button', { name: 'अगला पड़ाव', exact: true })).toBeDisabled();
   await toStage(page, 1);
   await expect(page.getByRole('button', { name: 'पिछला पड़ाव', exact: true })).toBeDisabled();
