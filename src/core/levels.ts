@@ -5,8 +5,8 @@ import type { AppState } from './types.ts';
 export const LEVELS: string[][] = [
   ['rook', 'bishop', 'queen', 'king', 'knight', 'pawn'],
   ['check', 'checkmate', 'values', 'castling', 'stalemate', 'enpassant'],
-  ['fork', 'pin', 'weakf7', 'queenmate', 'backrank', 'italian', 'tworooks'],
-  ['skewer', 'defender', 'rookmate', 'london', 'discovered', 'opposition', 'opera', 'square'],
+  ['fork', 'pin', 'threat', 'weakf7', 'queenmate', 'fiveways', 'backrank', 'italian', 'tworooks'],
+  ['skewer', 'centre', 'defender', 'escape', 'rookmate', 'london', 'kingwall', 'discovered', 'opposition', 'worstpiece', 'opera', 'square'],
   ['deflection', 'openfile', 'caro', 'sacrifice', 'breakthrough', 'queens', 'scotch'],
   ['smothered', 'lucena', 'ruylopez', 'sicilian', 'french', 'kingsindian'],
   ['greekgift', 'philidor', 'catalan', 'twobishops', 'triangle', 'nimzo', 'windmill', 'queenpawn'],

@@ -242,7 +242,7 @@ Full design: `docs/superpowers/specs/2026-12-27-fun-games-design.md`. A tile on 
 - **राजा बचाओ / Save the king:** 10 seeded check positions; the coach asks one way out (move the king, block, take the checker). Another way counts as a mistake and resets. Up to 1 mistake gives 3 stars, up to 3 gives 2. Opens after the `check` lesson.
 - **Bosses (बॉस):** one per stage, opened when every lesson of the stage has stars (the 32 deep lessons of stages 7 to 10 do not count). Basics: K+Q mate in 15 moves. Opening: a level-1 game against the coach, judged after its reply to move 10 (develop, castle, material). Middlegame: fork, pin and discovered attack puzzles rated 1000 to 1300 with no wrong move. Endgame: K+R mate in 25 moves. Hints yes, take back no, no easing. A boss is not a real game: no rating, game list, notebook entry or game XP. The first win gives 50 XP, a badge and a card; later wins give 10 XP.
 - **Day credit:** every finished level, round or boss attempt counts in the day's log, so it keeps the streak; it is not a lesson, game or puzzle.
-- **मेरे पत्ते / My cards:** 80 cards (72 lessons, 4 games, 4 bosses), worked out from the saved state, never stored. Two across at 360 px. An earned card opens large; a locked card says how to earn it and reads as "बंद, {how}".
+- **मेरे पत्ते / My cards:** 86 cards (78 lessons, 4 games, 4 bosses), worked out from the saved state, never stored. Two across at 360 px. An earned card opens large; a locked card says how to earn it and reads as "बंद, {how}".
 Accept: works at 360 px; every control reachable by keyboard with a label; an old profile with no games record loads unchanged.
 
 ### 6.7 Openings explorer (Phase 3)
@@ -489,7 +489,7 @@ type Lesson = { id: string; stage: 'basics'|'opening'|'middlegame'|'endgame'; si
   reviewedBy?: string }
 ```
 
-Target for launch: 40 lessons. Eight deeper ones (stage 7) were added on 1 January 2027, and 24 more (stages 8 to 10) the same day, 72 in all; a line lesson may start from a position (`fen` with `line`). Add check, checkmate and stalemate, castling, piece values, two-rook mate, skewer, discovered attack, deflection, weak squares, trading when ahead, open files, pawn structure, Philidor, passed pawns, and four openings (Scotch, French, Sicilian basics, King's Indian setup).
+Target for launch: 40 lessons. Eight deeper ones (stage 7) were added on 1 January 2027, and 24 more (stages 8 to 10) the same day, and six on defending and planning (stages 3 and 4) on 2 January 2027, 78 in all; a line lesson may start from a position (`fen` with `line`). Add check, checkmate and stalemate, castling, piece values, two-rook mate, skewer, discovered attack, deflection, weak squares, trading when ahead, open files, pawn structure, Philidor, passed pawns, and four openings (Scotch, French, Sicilian basics, King's Indian setup).
 
 ### 10.2 `verify-content` script (must pass in CI)
 - Every position is legal; every line is playable; steps match the learner's moves.

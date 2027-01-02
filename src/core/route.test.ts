@@ -23,15 +23,15 @@ describe('routeOf: where the learner is and what is left', () => {
     });
   });
   test('it counts what is done, and moves to the next level when one is finished', () => {
-    expect(routeOf(at(2, ['fork', 'pin']))).toMatchObject({ goal: 3, done: 2, left: 5 });
+    expect(routeOf(at(2, ['fork', 'pin']))).toMatchObject({ goal: 3, done: 2, left: 7 });
     expect(routeOf(at(2, LEVELS[2]))).toMatchObject({ goal: 4, done: 0 });
   });
   test('with the whole route done the goal is stars, then real games', () => {
     const s = at(3, order(at(3)));
-    expect(routeOf(s)).toEqual({ goal: 'stars', done: 0, total: 60, left: 60, next: null });
+    expect(routeOf(s)).toEqual({ goal: 'stars', done: 0, total: 66, left: 66, next: null });
     s.done.fork = 3;
-    expect(routeOf(s)).toMatchObject({ goal: 'stars', done: 1, left: 59 });
-    expect(routeOf(at(3, order(at(3)), 3))).toEqual({ goal: 'play', done: 60, total: 60, left: 0, next: null });
+    expect(routeOf(s)).toMatchObject({ goal: 'stars', done: 1, left: 65 });
+    expect(routeOf(at(3, order(at(3)), 3))).toEqual({ goal: 'play', done: 66, total: 66, left: 0, next: null });
   });
 });
 
