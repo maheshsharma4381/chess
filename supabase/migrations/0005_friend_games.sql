@@ -250,7 +250,7 @@ begin
     end if;
   elsif act = 'say' then
     m := case when p_act ->> 'm' ~ '^[0-4]$' then (p_act ->> 'm')::int end;
-    if g.state in ('playing', 'over') and m is not null and n_now - case when w = 'h' then g.h_said else g.g_said end >= interval '3 seconds' then
+    if g.state in ('playing', 'over') and m is not null and n_now - (case when w = 'h' then g.h_said else g.g_said end) >= interval '3 seconds' then
       if w = 'h' then g.h_said := n_now; else g.g_said := n_now; end if;
       g.say := jsonb_build_object('n', coalesce((g.say ->> 'n')::int, 0) + 1, 'who', w, 'm', m);
       changed := true;
