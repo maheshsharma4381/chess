@@ -828,7 +828,17 @@ export class Session {
 
   /** A test: one move per position, right or not, and no teaching. A wrong move in a stage's test is kept to practise. */
   private async testMove(m: Move, fen0: string, id: number) {
-    const p = this.opts.puzzle!, ok = m.lan === p.moves[this.pz.step] || this.g.isCheckmate();
+    const p = this.opts.puzzle!;
+    let ok = m.lan === p.moves[this.pz.step] || this.g.isCheckmate();
+    // A position from a lesson can have other moves as good as the lesson's: those are right too.
+    if (!ok && p.theme === 'line') {
+      this.mood = 'think'; this.emit();
+      const lines = await this.analyse(fen0, 3, 500); if (id !== this.run) return;
+      const after = this.g.isGameOver() ? null : await this.analyse(this.g.fen(), 1, 450); if (id !== this.run) return;
+      this.mood = 'idle';
+      const k = judge(lines, m.lan, after).kind;
+      ok = !!lines[0] && k !== 'danger' && k !== 'missed';
+    }
     if (!ok && this.opts.exam) { const w = uciMove(p.moves[this.pz.step]!); addSlip(this.S, { fen: fen0, played: [m.from, m.to], best: [w.from, w.to] }); this.d.save(); }
     this.testAnswer(ok, id);
   }
