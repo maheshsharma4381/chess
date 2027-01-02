@@ -22,7 +22,7 @@ The owner is not a programmer. Explain in simple Hinglish, without jargon. Give 
 - Put engine calls outside the `Engine` interface, or voice calls outside `Voice` and `Listener`.
 - Show anything except the board on the board screen, apart from what PRD 6.3 allows.
 - Let the coach state a reason that was not computed. If no fact is found, say so.
-- Collect a child's name, phone, email or voice. Data leaves the device only for a profile whose logged-in adult (18+) chose to save it online, and live board data only while that profile is in a class.
+- Collect a child's name, phone, email or voice. Data leaves the device only for a profile whose logged-in adult (18+) chose to save it online, and live board data only while that profile is in a class. The one exception (owner, 1 January 2027): a game joined by an invite link sends its moves, clock, ready-made messages, the picture and a name from our own list, also for a friend without an account; never a typed name or free text (spec `docs/superpowers/specs/2027-01-01-friend-live-design.md`).
 - Commit secrets.
 
 ## Stack

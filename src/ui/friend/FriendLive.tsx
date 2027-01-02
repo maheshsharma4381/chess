@@ -1,192 +1,151 @@
-// A live game with a friend by a link (spec 2027-01-01 friend live). PROTOTYPE: no server yet, the computer moves for the friend.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Chess, type Move } from 'chess.js';
+// A live game with a friend by a link (spec 2027-01-01 friend live): inviting, the friend's first page, letting them in, then the game.
+// The inviter's adult is logged in; the friend needs no account. Only a name from our own list and the picture go to the other phone.
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { Cloud } from '../../cloud/Cloud.ts';
 import type { Color } from '../../core/types.ts';
+import { PUBLIC_URL } from '../../core/card.ts';
+import { waLink } from '../../core/invite.ts';
+import { codeName, isKey, MINUTES, nameCode, newKey, playLink, playText, type EndWhy, type Face, type Minutes } from '../../core/friendGame.ts';
 import { raw } from '../../content/i18n/index.ts';
+import type { Avatar as Look } from '../../data/store.ts';
 import { useApp } from '../ctx.tsx';
-import { Avatar, MiniBoard, Page, Seg, Tabs } from '../bits.tsx';
-import { CoachFace } from '../CoachFace.tsx';
-import { Ico, MoveStrip, PlayerRow } from '../game/Moves.tsx';
-import { makeSounds } from '../sound.ts';
-import { land, lift, squares, type Drag } from '../screens/BoardScreen.tsx';
-import { friendStart, sampleMove, type Stage } from './sample.ts';
+import { Avatar, MiniBoard, Page, Seg } from '../bits.tsx';
+import { AFTER_LOGIN, useCloud } from '../account/useCloud.ts';
+import { LangButtons } from '../screens/Welcome.tsx';
+import { FriendBoard } from './FriendBoard.tsx';
+import { useFriendGame } from './useFriendGame.ts';
+import { keepSeat, PLAY, readSeat, type SeatKey } from './seat.ts';
 
-const sounds = makeSounds();
-const other = (c: Color): Color => c === 'w' ? 'b' : 'w';
-const FRIEND = { piece: 'b', colour: 'blue' } as const;
-const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-type End = { r: 'win' | 'lose' | 'tie'; why: 'mate' | 'time' | 'resign' | 'draw' };
-type Sheet = 'menu' | 'msg' | 'resign' | null;
+const ENDS: EndWhy[] = ['mate', 'draw', 'time', 'left', 'resign'];
+const useT = () => { const { tr } = useApp(); return (k: string, v?: Record<string, string | number>) => tr('ui.friendLive.' + k, v); };
+
+function Frame({ side = 'w', note, onBack, children }: { side?: Color; note?: string; onBack?: () => void; children: ReactNode }) {
+  return <Page here="friend" onBack={onBack}><div className="fl-page"><div className="fl-board"><MiniBoard side={side} /></div><section className="fl-panel">{children}</section></div>{note && <p className="toast" role="status">{note}</p>}</Page>;
+}
+function Versus({ friend, own }: { friend?: { name: string; avatar: Look } | null; own?: string }) {
+  const { me } = useApp(), T = useT();
+  return <div className="versus"><span><Avatar a={me.avatar} size={72} /><b>{own ?? me.name}</b></span><em>{T('vs')}</em>
+    <span>{friend ? <Avatar a={friend.avatar} size={72} /> : <span className="av none" aria-hidden="true">?</span>}<b>{friend ? codeName(friend.name) : '…'}</b></span></div>;
+}
 
 export function FriendLive() {
-  const { tr, lang, me, s, go, start: startBoard } = useApp();
-  const T = (k: string, v?: Record<string, string | number>) => tr('ui.friendLive.' + k, v);
-  const from = useRef(friendStart.take());
-  const [stage, setStage] = useState<Stage>(from.current === 'over' ? 'game' : from.current);
-  const [mins, setMins] = useState(10);
-  const [side, setSide] = useState<Color | 'r'>('w');
-  const [mine, setMine] = useState<Color>('w');
-  const game = useRef(new Chess());
-  const [moves, setMoves] = useState<Move[]>([]);
-  const [ply, setPly] = useState<number | null>(null);
-  const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<Sheet>(null);
-  const [end, setEnd] = useState<End | null>(null);
-  const [seen, setSeen] = useState(false); // the result was closed: the last board can be looked at
-  const [off, setOff] = useState(0);
-  const [note, setNote] = useState('');
-  const [say, setSay] = useState<{ me?: string; fr?: string }>({});
-  const clock = useRef({ w: 0, b: 0, at: 0 });
-  const [, beat] = useState(0);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
-  const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  useEffect(() => stop, []);
-  const friend = T('name'), tell = (x: string) => { setNote(x); later(() => setNote(''), 2600); };
-  const pop = (who: 'me' | 'fr', text: string) => { setSay(x => ({ ...x, [who]: text })); later(() => setSay(x => ({ ...x, [who]: undefined })), 2800); };
+  const { me } = useApp(), { cloud } = useCloud(), T = useT();
+  const [seat, setSeat] = useState<SeatKey | null>(() => readSeat(me.id));
+  const [invite, setInvite] = useState(() => sessionStorage.getItem(PLAY));
+  const keep = useCallback((x: SeatKey | null) => { keepSeat(me.id, x); setSeat(x); }, [me.id]);
+  const used = useCallback(() => { sessionStorage.removeItem(PLAY); setInvite(null); }, []);
+  // Another link opened while this page shows: readHash in App has put its key away.
+  useEffect(() => { const on = () => setInvite(sessionStorage.getItem(PLAY)); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
+  const own = !!seat?.id && seat.invite === invite;
+  useEffect(() => { if (own) used(); }, [own, used]);
 
-  const begin = (c: Color, sans: string[] = []) => {
-    stop();
-    const g = game.current = new Chess();
-    for (const m of sans) g.move(m);
-    setMine(c); setMoves(g.history({ verbose: true })); setPly(null); setSel(null); setSheet(null); setEnd(null); setSeen(false); setOff(0); setSay({}); setStage('game');
-    clock.current = { w: mins * 6e4, b: mins * 6e4, at: Date.now() };
-    if (!sans.length) later(() => pop('fr', raw<string[]>(lang, 'ui.friendLive.msgs')[0]!), 1200);
+  if (!cloud) return <Frame><h1>{T('title')}</h1><p aria-busy="true">{T('looking')}</p></Frame>;
+  if (invite && !own) return seat?.id
+    ? <Frame><h1>{T('title')}</h1><p role="alert">{T('busyLink')}</p><div className="fl-end"><button className="main wide" onClick={used}>{T('toGame')}</button></div></Frame>
+    : <Invited key={invite} cloud={cloud} invite={invite} seat={seat?.invite === invite ? seat : null} keep={keep} used={used} />;
+  return seat?.id ? <Live key={seat.id} cloud={cloud} seat={seat} keep={keep} /> : <Setup cloud={cloud} keep={keep} />;
+}
+
+/** The inviter: time, colour, then the link. */
+function Setup({ cloud, keep }: { cloud: Cloud; keep(x: SeatKey | null): void }) {
+  const { lang, me, go, start } = useApp(), { account } = useCloud(), T = useT();
+  const [mins, setMins] = useState<Minutes>(0), [side, setSide] = useState<Color | 'r'>('w');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [name] = useState(() => nameCode(me.name, lang)), [keys] = useState(() => ({ id: '', key: newKey(), invite: newKey() }));
+  const make = async () => {
+    if (!account) { sessionStorage.setItem(AFTER_LOGIN, 'friend'); go('login'); return; }
+    setBusy(true); setErr('');
+    try {
+      const id = await cloud.friendMake({ ...keys, mins, side: side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side, face: { name, avatar: me.avatar } });
+      keep({ ...keys, id });
+    } catch (e) { setErr(T((e as Error).message === 'limit' ? 'limit' : 'fail')); setBusy(false); }
   };
-  const invite = () => { setStage('invite'); if (!from.current || from.current === 'setup') later(() => setStage(x => x === 'invite' ? 'came' : x), 4000); };
-  const reset = () => { stop(); from.current = 'setup'; setStage('setup'); setEnd(null); };
-  useEffect(() => {
-    if (from.current !== 'game' && from.current !== 'over') return;
-    begin('w', 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 h6 Bh4 Bg4 c3 Qd7 Nbd2 Nh5 h3 Bxf3 Qxf3'.split(' '));
-    if (from.current === 'over') setEnd({ r: 'win', why: 'resign' });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const G = game.current, live = stage === 'game' && !end, turn = G.turn() as Color, my = live && turn === mine;
-  const move = (a: string, b: string, slide = true) => {
-    const m = game.current.move({ from: a, to: b, promotion: 'q' }), g = game.current;
-    if (!slide) dragged.current = true;
-    if (s.sounds) sounds.play(g.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
-    setMoves(g.history({ verbose: true })); setPly(null); setSel(null);
-    if (g.isCheckmate()) setEnd({ r: m.color === mine ? 'win' : 'lose', why: 'mate' }); else if (g.isGameOver()) setEnd({ r: 'tie', why: 'draw' });
-  };
-  // The friend's move.
-  useEffect(() => {
-    if (!live || turn === mine || off) return;
-    const h = setTimeout(() => { const m = sampleMove(game.current); if (m) move(m.from, m.to); }, 900 + Math.random() * 1300);
-    return () => clearTimeout(h);
-  }, [moves.length, live, mine, off]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The clock starts after both first moves, and stands still while the friend's internet is away.
-  useEffect(() => {
-    if (!live) return;
-    clock.current.at = Date.now();
-    const h = setInterval(() => {
-      const c = clock.current, now = Date.now(), t = game.current.turn() as Color;
-      if (mins && !off && game.current.history().length > 1) { c[t] = Math.max(0, c[t] - (now - c.at)); if (!c[t]) setEnd({ r: t === mine ? 'lose' : 'win', why: 'time' }); }
-      c.at = now; beat(x => x + 1);
-    }, 200);
-    return () => clearInterval(h);
-  }, [live, mins, off, mine, moves.length]);
-
-  // ---- the board ----
-  const at = ply ?? moves.length, B = ply === null ? G : new Chess(ply ? moves[ply - 1]!.after : undefined), last = at ? [moves[at - 1]!.from, moves[at - 1]!.to] as string[] : [];
-  const look = (n: number) => { setSel(null); setPly(n >= moves.length ? null : Math.max(0, n)); };
-  const targets = sel && my && ply === null ? G.moves({ square: sel as never, verbose: true }) : [];
-  const own = (sq: string) => my && ply === null && G.get(sq as never)?.color === mine;
-  const all = squares(mine), board = useRef<HTMLDivElement>(null), drag = useRef<Drag | null>(null), dragged = useRef(false);
-  const press = (sq: string) => {
-    if (ply !== null) return look(moves.length);
-    if (sel && targets.some(t => t.to === sq)) return move(sel, sq);
-    setSel(own(sq) && sel !== sq ? sq : null);
-  };
-  useEffect(() => {
-    const mv = (e: PointerEvent) => { const d = drag.current; if (!d?.el || e.pointerId !== d.id) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.go = true; if (!d.go) return; if (!d.ghost) lift(d); d.ghost!.style.translate = `${e.clientX - d.size! / 2}px ${e.clientY - d.size! * .65}px`; };
-    const up = (e: PointerEvent) => {
-      const d = drag.current; if (!d || e.pointerId !== d.id) return; drag.current = null; land(d);
-      if (!d.go) { if (d.was) setSel(null); return; }
-      const to = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.q[data-s]')?.dataset.s;
-      if (to && to !== d.s && game.current.moves({ square: d.s as never, verbose: true }).some(m => m.to === to)) move(d.s, to, false);
-    };
-    const no = () => { land(drag.current); drag.current = null; };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', no);
-    return () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); };
-  });
-  useLayoutEffect(() => {
-    if (dragged.current || !moves.length || matchMedia('(prefers-reduced-motion: reduce)').matches) { dragged.current = false; return; }
-    const m = moves.at(-1)!, a = all.indexOf(m.from), b = all.indexOf(m.to), el = board.current?.querySelector<HTMLElement>(`[data-s="${m.to}"] i`);
-    if (!el || ply !== null) return;
-    el.parentElement!.style.zIndex = '3';
-    el.animate([{ translate: `${(a % 8 - b % 8) * 100}% ${(Math.floor(a / 8) - Math.floor(b / 8)) * 100}%` }, { translate: '0% 0%' }], { duration: 200, easing: 'ease-out' }).finished.then(() => { if (el.parentElement) el.parentElement.style.zIndex = ''; }, () => {});
-  }, [moves.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const foe = <Avatar a={FRIEND} size={36} />, self = <Avatar a={me.avatar} size={36} />;
-  const versus = (known: boolean) => <div className="versus"><span><Avatar a={me.avatar} size={72} /><b>{me.name}</b></span><em>{T('vs')}</em><span>{known ? <Avatar a={FRIEND} size={72} /> : <span className="av none" aria-hidden="true">?</span>}<b>{known ? friend : T('friend')}</b></span></div>;
-  const frame = (body: ReactNode) => <Page here="friend" onBack={stage === 'setup' ? undefined : reset}><div className="fl-page"><div className="fl-board"><MiniBoard side={side === 'b' ? 'b' : 'w'} /></div><section className="fl-panel">{body}</section></div>{note && <p className="toast" role="status">{note}</p>}</Page>;
-
-  if (stage === 'setup') return frame(<>
-    <h1>{T('title')}</h1>{versus(false)}
-    <h2>{T('time')}</h2><Seg value={mins} values={[0, 10, 15]} labels={raw(lang, 'ui.friendLive.times')} label={T('time')} onPick={setMins} />
+  return <Frame side={side === 'b' ? 'b' : 'w'}>
+    <h1>{T('title')}</h1><Versus />
+    <h2>{T('time')}</h2><Seg<Minutes> value={mins} values={[...MINUTES]} labels={raw(lang, 'ui.friendLive.times')} label={T('time')} onPick={setMins} />
     <h2>{T('side')}</h2><Seg<Color | 'r'> value={side} values={['w', 'r', 'b']} labels={raw(lang, 'ui.friendLive.sides')} label={T('side')} onPick={setSide} />
-    <div className="fl-end"><button className="main wide" onClick={invite}>{T('make')}</button><button className="link" onClick={() => startBoard({ mode: 'friend', flip: false })}>{T('onePhone')}</button></div>
-  </>);
-  if (stage === 'invite') return frame(<>
-    <h1>{T('ready')}</h1><p>{T('readyN')}</p>{versus(false)}
-    <p className="fl-wait" role="status"><u aria-hidden="true" />{T('wait')}</p>
-    <div className="fl-end"><button className="main wide" onClick={() => tell(T('copied'))}>{T('wa')}</button><button className="wide" onClick={() => tell(T('copied'))}>{T('copy')}</button><button className="link" onClick={reset}>{T('cancel')}</button></div>
-  </>);
-  if (stage === 'came') return frame(<>
-    <h1>{T('came', { name: friend })}</h1><p>{T('cameN')}</p>{versus(true)}
-    <div className="fl-end"><button className="main wide" onClick={() => begin(side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : side)}>{T('start')}</button><button className="wide" onClick={reset}>{T('notMine')}</button></div>
-  </>);
+    {codeName(name) !== me.name && <p className="small">{T('shown', { name: codeName(name) })}</p>}
+    {!account && <p className="small">{T('needLogin')}</p>}
+    {err && <p className="err" role="alert">{err}</p>}
+    <div className="fl-end"><button className="main wide" disabled={busy} aria-busy={busy} onClick={() => void make()}>{T(busy ? 'making' : account ? 'make' : 'login')}</button><button className="link" onClick={() => start({ mode: 'friend', flip: false })}>{T('onePhone')}</button></div>
+  </Frame>;
+}
 
-  const lastM = moves.at(-1), line = ply !== null ? tr('ui.game.old') : off ? T('off', { name: friend }) : end ? T('end.' + end.r, { name: friend }) : my ? T(G.inCheck() ? 'check' : 'yours') : T('theirs', { name: friend });
-  const sub = ply !== null ? '' : off ? T('offN', { t: mmss(Math.max(0, off - Date.now())) }) : lastM ? `${lastM.color === mine ? me.name : friend}: ${tr('ui.pieces.' + lastM.piece)} ${lastM.from} → ${lastM.to}` : tr('ui.game.none');
-  const shown = moves.slice(0, at), time = (c: Color) => mins ? mmss(clock.current[c] || (stage === 'game' && !end ? 0 : clock.current[c])) : undefined;
-  const again = <div className="row"><button onClick={() => begin(other(mine))}>{T('again')}</button><button onClick={reset}>{T('another')}</button></div>;
-  const review = <button className="main wide" onClick={() => go('profile')}>{tr('ui.review')}</button>;
-  return (
-    <>
-      <main id="game" className="vs friend" data-s="">
-        <h1 className="sr">{T('title')}</h1>
-        <PlayerRow pos="foe" name={friend} picture={foe} colour={other(mine)} moves={shown} sub={off ? T('away') : T('online')} clock={time(other(mine))} low={!!mins && clock.current[other(mine)] < 3e4} turn={live && turn !== mine} say={say.fr} />
-        <PlayerRow pos="own" name={me.name} picture={self} colour={mine} moves={shown} sub={tr(mine === 'w' ? 'review.white' : 'review.black')} clock={time(mine)} low={!!mins && clock.current[mine] < 3e4} turn={my} say={say.me} />
-        <div id="stage"><div id="plane"><div id="board" ref={board} role="grid" aria-label={tr('ui.boardLabel')}>
-          {all.map((sq, i) => {
-            const p = B.get(sq as never), t = targets.find(x => x.to === sq);
-            return <button key={sq} data-s={sq} aria-label={sq + (p ? `, ${tr('ui.' + (p.color === 'w' ? 'white' : 'black'))} ${tr('ui.pieces.' + p.type)}` : '')} aria-pressed={sel === sq}
-              className={'q' + ((sq.charCodeAt(0) + Number(sq[1])) % 2 ? '' : ' d') + (last.includes(sq) ? ' last' : '') + (sel === sq ? ' sel' : '') + (t ? ' to' + (t.captured ? ' cap' : '') : '') + (p?.type === 'k' && p.color === B.turn() && B.inCheck() ? ' bad' : '')}
-              onPointerDown={e => { if (e.button !== 0) return; land(drag.current); if (own(sq)) { const was = sel === sq; setSel(sq); drag.current = { id: e.pointerId, s: sq, was, x: e.clientX, y: e.clientY, el: e.currentTarget.querySelector('i') }; } else press(sq); }}
-              onClick={e => { if (e.detail === 0) press(sq); }}>
-              {p && <i className={p.color + p.type} />}{i > 55 && <span className="f" aria-hidden="true">{sq[0]}</span>}{i % 8 === 0 && <span className="r" aria-hidden="true">{sq[1]}</span>}
-            </button>;
-          })}
-        </div></div></div>
-        <div id="side">
-        <MoveStrip moves={moves} at={at} onPick={look} />
-        <div id="coach" className="fl-info">
-          {sheet === 'msg' ? <div className="fl-chips">{raw<string[]>(lang, 'ui.friendLive.msgs').map(m => <button key={m} onClick={() => { setSheet(null); pop('me', m); }}>{m}</button>)}</div>
-            : sheet === 'menu' ? <div className="fl-pair"><button onClick={() => { setSheet(null); tell(T('drawSent')); later(() => tell(T('drawNo', { name: friend })), 1800); }}><Ico n="draw" />{T('draw')}</button><button onClick={() => setSheet('resign')}><Ico n="flag" />{T('resign')}</button></div>
-            : sheet === 'resign' ? <><strong>{T('sure')}</strong><div className="fl-pair"><button className="red" onClick={() => { setSheet(null); setEnd({ r: 'lose', why: 'resign' }); }}>{T('yes')}</button><button onClick={() => setSheet(null)}>{T('stay')}</button></div></>
-            : <p role="status" className={my && ply === null ? 'my' : ''}><strong>{line}</strong>{sub && <span>{sub}</span>}</p>}
-          {end && seen && <div className="fl-after">{review}{again}</div>}
-          {live && !off && <button className="link fl-net" onClick={() => { setOff(Date.now() + 18e4); later(() => setOff(0), 6000); }}>{T('tryOff')}</button>}
-        </div>
-        <div id="tools">
-          <button disabled={!!end} aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? null : 'menu')}><Ico n="opt" /><span>{T('opt')}</span></button>
-          <button disabled={!!end} aria-expanded={sheet === 'msg'} onClick={() => setSheet(sheet === 'msg' ? null : 'msg')}><Ico n="msg" /><span>{T('msg')}</span></button>
-          <button disabled={at === 0} onClick={() => look(at - 1)}><Ico n="prev" /><span>{tr('ui.game.prev')}</span></button>
-          <button disabled={ply === null} onClick={() => look(at + 1)}><Ico n="next" /><span>{tr('ui.game.next')}</span></button>
-        </div>
-        </div>
-        {end && !seen && <div className="pcard-veil"><section className={'fl-over ' + end.r} role="dialog" aria-modal="true" aria-label={T('end.' + end.r, { name: friend })}>
-          <button className="fl-x" aria-label={T('close')} onClick={() => setSeen(true)}>×</button>
-          <h2>{T('end.' + end.r, { name: friend })}</h2><p>{T('why.' + end.why)}</p>
-          <div className="versus"><span><Avatar a={me.avatar} size={56} /><b>{me.name}</b></span><em>{end.r === 'win' ? '1 : 0' : end.r === 'lose' ? '0 : 1' : '½ : ½'}</em><span><Avatar a={FRIEND} size={56} /><b>{friend}</b></span></div>
-          <div className="say"><CoachFace state="" label={tr('ui.coach.face')} /><p className="bubble">{T('coach')}</p></div>
-          {review}{again}
-        </section></div>}
-        {note && <p className="toast" role="status">{note}</p>}
-      </main>
-      <Tabs here="play" />
-    </>
-  );
+/** The friend's first page: who invites, one button, no questions. */
+function Invited({ cloud, invite, seat, keep, used }: { cloud: Cloud; invite: string; seat: SeatKey | null; keep(x: SeatKey | null): void; used(): void }) {
+  const { s, lang, me, profiles, editProfile, go, update } = useApp(), T = useT();
+  const [found, setFound] = useState<'looking' | 'none' | 'fail' | { face: Face; mins: Minutes }>('looking');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [n, setN] = useState(0);
+  // A phone that has never been set up gets a fun name, as everyone does.
+  const [fun] = useState(() => { const taken = profiles.list.map(p => p.name), free = raw<string[]>(lang, 'ui.funNames').filter(x => !taken.includes(x)); return free[Math.floor(Math.random() * free.length)] ?? me.name; });
+  const [pick] = useState(Math.random), code = nameCode(s.ready ? me.name : fun, lang, pick, typeof found === 'object' ? found.face.name : '');
+  useEffect(() => {
+    let open = true;
+    setFound('looking');
+    // The key went out but no answer came back: the seat may be taken by this very phone, so ask for it again.
+    const first = seat ? cloud.friendJoin(invite, seat.key, { name: code, avatar: me.avatar }).then(id => { if (open) { keep({ ...seat, id }); used(); } return true; }, () => false) : Promise.resolve(false);
+    void first.then(async got => {
+      if (got || !open) return;
+      if (!isKey(invite)) { setFound('none'); return; }
+      try { const x = await cloud.friendLook(invite); if (open) setFound(x ?? 'none'); } catch { if (open) setFound('fail'); }
+    });
+    return () => { open = false; };
+  }, [cloud, invite, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const join = async () => {
+    const x = seat ?? { id: '', key: newKey(), invite };
+    setBusy(true); setErr(''); keep(x);
+    if (!s.ready) editProfile(me.id, codeName(code), me.avatar);
+    try { const id = await cloud.friendJoin(invite, x.key, { name: code, avatar: me.avatar }); keep({ ...x, id }); used(); } catch (e) {
+      if ((e as Error).message === 'gone') { keep(null); setFound('none'); } else setErr(T('fail'));
+      setBusy(false);
+    }
+  };
+  const out = () => { used(); keep(null); if (!s.ready) update(x => { x.greeted = true; }); go(s.ready ? 'learn' : 'welcome'); };
+  return <Frame onBack={out}>
+    {!s.ready && <LangButtons />}
+    {found === 'looking' ? <><h1>{T('title')}</h1><p aria-busy="true">{T('looking')}</p></>
+      : found === 'none' ? <><h1>{T('title')}</h1><p role="alert">{T('noLink')}</p><div className="fl-end"><button className="main wide" onClick={out}>{T('learn')}</button></div></>
+      : found === 'fail' ? <><h1>{T('title')}</h1><p role="alert">{T('fail')}</p><div className="fl-end"><button className="main wide" onClick={() => setN(x => x + 1)}>{T('retry')}</button></div></>
+      : <>
+        <h1>{T('from', { name: codeName(found.face.name) })}</h1><Versus friend={found.face} own={s.ready ? me.name : codeName(code)} />
+        <p>{raw<string[]>(lang, 'ui.friendLive.times')[MINUTES.indexOf(found.mins)]}</p>
+        <p className="small">{T('fromN', { name: codeName(code) })}</p>
+        {err && <p className="err" role="alert">{err}</p>}
+        <div className="fl-end"><button className="main wide" disabled={busy} aria-busy={busy} onClick={() => void join()}>{T('joinGo')}</button><button className="link" onClick={out}>{T('cant')}</button></div>
+      </>}
+  </Frame>;
+}
+
+/** From the link on: waiting, letting in, the game, and what is said when it closes. */
+function Live({ cloud, seat, keep }: { cloud: Cloud; seat: SeatKey; keep(x: SeatKey | null): void }) {
+  const { s, lang, go, update } = useApp(), T = useT();
+  const link = useFriendGame(cloud, seat.id, seat.key), v = link.view;
+  const [note, setNote] = useState('');
+  useEffect(() => { if (!note) return; const h = setTimeout(() => setNote(''), 2600); return () => clearTimeout(h); }, [note]);
+  const quit = async () => { await link.send({ do: 'quit' }); keep(null); };
+  const learn = () => { void quit(); update(x => { x.greeted = true; }); go(s.ready ? 'learn' : 'welcome'); };
+  const copy = () => { void (async () => { try { await navigator.clipboard.writeText(playLink(PUBLIC_URL, seat.invite)); setNote(T('copied')); } catch { setNote(T('copyFail')); } })(); };
+  const board = !!v && v.round > 0 && (v.state === 'playing' || v.state === 'over' || ENDS.includes(v.why as EndWhy));
+
+  if (board && !link.gone) return <FriendBoard link={link} view={v} gameId={seat.id} mute={!!seat.mute} onMute={x => keep({ ...seat, mute: x })} onLeave={() => void quit()} onLearn={learn} />;
+  if (link.gone || v?.state === 'closed') return <Frame>
+    <h1>{T('title')}</h1><p role="alert">{T('closed.' + (link.gone ? 'gone' : v!.why))}</p>
+    <div className="fl-end">{s.ready ? <button className="main wide" onClick={() => keep(null)}>{T('another')}</button> : <button className="main wide" onClick={learn}>{T('learn')}</button>}</div>
+  </Frame>;
+  if (!v) return <Frame><h1>{T('title')}</h1>{link.net ? <p aria-busy="true">{T('looking')}</p> : <p role="alert">{T('noNet')}</p>}</Frame>;
+  const bad = !link.net && <p className="err" role="alert">{T('noNet')}</p>;
+  if (v.me === 'g') return <Frame side={v.side}>
+    <h1>{T('from', { name: codeName(v.friend!.name) })}</h1><Versus friend={v.friend} />
+    <p className="fl-wait" role="status"><u aria-hidden="true" />{T('waitIn', { name: codeName(v.friend!.name) })}</p>{bad}
+    <div className="fl-end"><button className="link" onClick={learn}>{T('leave')}</button></div>
+  </Frame>;
+  if (v.state === 'came') return <Frame side={v.side}>
+    <h1>{T('came', { name: codeName(v.friend!.name) })}</h1><p>{T('cameN')}</p><Versus friend={v.friend} />{bad}
+    <div className="fl-end"><button className="main wide" onClick={() => void link.send({ do: 'admit' })}>{T('start')}</button><button className="wide" onClick={() => void quit()}>{T('notMine')}</button></div>
+  </Frame>;
+  return <Frame side={v.side} note={note}>
+    <h1>{T('ready')}</h1><p>{T('readyN')}</p><Versus />
+    <p className="fl-wait" role="status"><u aria-hidden="true" />{T('wait')}</p>{bad}
+    <div className="fl-end"><a className="btn main wide" href={waLink(playText(lang, PUBLIC_URL, seat.invite))} target="_blank" rel="noopener noreferrer">{T('wa')}</a><button className="wide" onClick={copy}>{T('copy')}</button><button className="link" onClick={() => void quit()}>{T('cancel')}</button></div>
+  </Frame>;
 }

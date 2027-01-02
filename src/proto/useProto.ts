@@ -11,7 +11,6 @@ import type { Options, Result } from '../play/session.ts';
 import type { Route } from '../ui/ctx.tsx';
 import type { CloudApi } from '../ui/account/useCloud.ts';
 import { LOGIN_MODE } from '../ui/account/useCloud.ts';
-import { friendStart, type Stage } from '../ui/friend/sample.ts';
 import { protoStore } from './store.ts';
 import { buildCard } from '../core/card.ts';
 import { learner, ME, nameOf, profile, serverRows } from './sample.ts';
@@ -66,7 +65,7 @@ export function useProto(deps: Deps) {
         kinggame: { mode: 'mini', mini: { game: 'king', seed: 3 }, from: 'games' }, fix: { mode: 'fix', fen: s.slips[0]?.fen }, 'one-phone': { mode: 'friend' }, placement: { mode: 'test', test: PLACEMENT },
         puzzle: { mode: 'puzzle', puzzle: { id: 'sample', fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', moves: ['a7a6', 'h5f7'], rating: 800, theme: 'mateIn1' } }
       };
-      if (id.startsWith('friend-')) { friendStart.set(id.slice(7) as Stage); go('friend'); }
+      if (id.startsWith('friend')) go('friend');
       else if (board[id]) start(board[id]!);
       else if (id === 'review' || id === 'review-walk') { openReview(s.games[0]!.id, 'profile'); if (id === 'review-walk') { await pause(900); document.querySelector<HTMLElement>('.report .main')?.click(); await pause(300); document.querySelector('.movelist [data-mark=blunder]')?.closest('li')?.querySelector<HTMLElement>('button[data-mark=blunder]')?.click(); await pause(50); scrollTo(0, 0); } }
       else if (id === 'res-win') result({ kind: 'game', won: true, slips: [], fen: MATE, side: 'w', gameId: s.games[1]!.id, rating: { value: 640, delta: 38, helped: false }, badges: ['firstWin'] });

@@ -38,6 +38,8 @@ jobs:
           VITE_GOOGLE_LOGIN: ${{ vars.GOOGLE_LOGIN }}
           # A new password by email, once the mailer and its template are in (owner setup step 4): set PASSWORD_RESET to 1.
           VITE_PASSWORD_RESET: ${{ vars.PASSWORD_RESET }}
+          # A live game with a friend, once 0005_friend_games.sql is on the server: set FRIEND_GAME to 1.
+          VITE_FRIEND_GAME: ${{ vars.FRIEND_GAME }}
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
   deploy:

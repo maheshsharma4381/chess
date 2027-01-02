@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { raw } from '../../content/i18n/index.ts';
 import { useApp } from '../ctx.tsx';
+import { friendGame } from '../../cloud/load.ts';
 
 export function Terms() {
   const { tr, lang } = useApp();
@@ -13,7 +14,7 @@ export function Terms() {
     {createPortal(<dialog ref={box} className="terms" aria-labelledby="terms-h" onClick={e => { e.stopPropagation(); if (e.target === box.current) box.current?.close(); }} onKeyDown={e => e.stopPropagation()}>
       <div>
         <h2 id="terms-h">{tr('ui.account.what')}</h2>
-        <ul>{raw<string[]>(lang, 'ui.account.whatList').map((x, k) => <li key={k}>{x}</li>)}</ul>
+        <ul>{raw<string[]>(lang, 'ui.account.whatList').map((x, k) => <li key={k}>{x}</li>)}{friendGame() && <li>{tr('ui.friendLive.terms')}</li>}</ul>
         <button type="button" className="main" onClick={() => box.current?.close()}>{tr('ui.account.whatClose')}</button>
       </div>
     </dialog>, document.body)}

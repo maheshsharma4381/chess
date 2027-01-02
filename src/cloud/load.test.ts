@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { emailOn, googleOn, makeLoader, resetOn } from './load.ts';
+import { emailOn, friendOn, googleOn, makeLoader, resetOn } from './load.ts';
 import type { Cloud } from './Cloud.ts';
 
 test('a failed load is not kept: it rejects, the next call tries again, and a loaded cloud is kept', async () => {
@@ -44,4 +44,12 @@ test('a new password by email shows only when the build turns it on', () => {
   expect(resetOn(store({}), undefined)).toBe(false);
   expect(resetOn(store({}), '1')).toBe(true);
   expect(resetOn(store({ 'cloud-fake': '1', 'cloud-fake-noreset': '1' }), '1')).toBe(false);
+});
+
+test('a live game with a friend shows only when the build turns it on', () => {
+  const store = (o: Record<string, string>) => ({ getItem: (k: string) => o[k] ?? null });
+  expect(friendOn(store({}), undefined)).toBe(false);
+  expect(friendOn(store({}), '1')).toBe(true);
+  expect(friendOn(store({ 'cloud-fake': '1' }), undefined)).toBe(true);
+  expect(friendOn(store({ 'cloud-fake': '1', 'cloud-fake-nofriend': '1' }), '1')).toBe(false);
 });

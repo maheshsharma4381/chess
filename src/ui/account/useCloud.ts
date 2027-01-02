@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { AppState } from '../../core/types.ts';
 import type { Account, ClassInfo, Cloud } from '../../cloud/Cloud.ts';
-import { loadCloud } from '../../cloud/load.ts';
+import { friendGame, loadCloud } from '../../cloud/load.ts';
 import { makeSyncer } from '../../cloud/syncer.ts';
 import { decide, forget, planLogin, type OnlineProfile } from '../../core/sync.ts';
 import { fresh, restore } from '../../core/srs.ts';
@@ -185,7 +185,7 @@ export function useCloudSetup(deps: CloudDeps): { api: CloudApi; touch(): void }
     const a = cloud?.account();
     if (!cloud || !a || !syncer) return;
     const { store } = dep.current;
-    await cloud.acceptTerms(raw<number>(dep.current.state.current.lang, 'ui.account.termsV'));
+    await cloud.acceptTerms(raw<number>(dep.current.state.current.lang, 'ui.account.termsV') + (friendGame() ? 1 : 0)); // the friend game adds a line to the terms
     const was = await store.profiles();
     const local = await Promise.all(was.list.map(async p => ({ p, s: await store.load(p.id) })));
     const online = await cloud.pullProfiles();

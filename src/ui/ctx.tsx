@@ -49,7 +49,7 @@ export interface Ctx {
   erase(): Promise<void>;
   /** The game on the review screen. */
   reviewId: string | null;
-  openReview(id: string, from: 'result' | 'profile'): void;
+  openReview(id: string, from: 'result' | 'profile' | 'friend'): void;
   /** Where the review was when "try it yourself" left it; cleared when a review is opened afresh. */
   reviewView: MutableRefObject<View | null>;
   /** The current profile, held for work that outlasts a screen: `save` does nothing once another profile is open. */
